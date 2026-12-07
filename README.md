@@ -2,15 +2,17 @@
 
 Pitapat——鼠鼠们啪嗒啪嗒地跑来跑去，my heart went pitapat。基于 mousecrew 开发的 harness，让鼠鼠施工队来帮你工作吧！
 
-*Pitapat is a desktop app (macOS on Apple silicon, Windows x64) where a small crew of AI agents works for you: one main agent you talk to, the others take orders, review and merge each other's work.*
+*Pitapat puts AI agents from different providers into one small crew that works for you: one main agent you talk to, the others take orders, review and merge each other's work. Desktop apps for macOS (Apple silicon) and Windows x64, plus a mobile web front end, Telegram bots, and an API for your own front end.*
 
 ## Pitapat 是什么
 
-Pitapat 是一个桌面 App，让几只 AI 小机像一个小施工队一样帮你干活。每只小机有自己的岗位，叫一个**工作区**，就是电脑上的一个文件夹，放着这只小机的说明书和它干活的东西。
+Pitapat 让不同服务商的 AI 组成一支小施工队帮你干活：Claude、ChatGPT、Kiro，还有填 API 接进来的几十家，登录好、开了窗口就自动在同一个群里，一起写、一起审。
+
+它有 Mac 和 Windows 的桌面 App，也有手机网页版；每扇窗口还能连一个 Telegram Bot，离开电脑也能接着聊；想自己做前端，可以接它后台的接口。
 
 ### 鼠鼠施工队：一个主 agent 带一支小施工队
 
-你只跟主窗里的主 agent 说话：它盯着所有在做的事，替你对接每一条线程，只有要你拍板的才来找你，你不用一直盯着。动手之前，它先拿功能清单和人话版的图跟你对齐，你点头了才派小机去干。谁写、谁审、谁合进去，照「交付流程」走：有三种现成的填法（主 agent 全包 / 独立审计 / 你自己把关），每一格也能自己选。每只小机在干什么，群聊、看板、工单里都看得到。
+你只跟主窗里的主 agent 说话：它盯着所有在做的事，替你对接每一条线程，只有要你拍板的才来找你，你不用一直盯着。动手之前，它先拿功能清单和人话版的图跟你对齐，你点头了才派小机去干。谁写、谁审、谁合进去，照「交付流程」走：有三种现成的填法（主 agent 全包 / 独立审计 / 你自己把关），每一格也能自己选。施工队里的小机可以来自不同的服务商，比如 Claude 写、ChatGPT 审。每只小机在干什么，群聊、看板、工单里都看得到。
 
 ### 线程和副窗：多线程并发
 
@@ -20,7 +22,7 @@ Pitapat 是一个桌面 App，让几只 AI 小机像一个小施工队一样帮�
 
 会话由 Pitapat 自己存一份哪家都认得的，换到哪家就现拼成那家的格式。所以同一扇窗口能随时换成另一家的模型接着聊，聊过的不丢：Claude 额度用完了，换 ChatGPT 接着干。以前在 Claude Code、Codex、pi 里聊过的会话，也能导进来接着用。
 
-Claude、ChatGPT 用浏览器登你已有的订阅，用的是订阅里的额度；另外几十家服务商填 API key 就能用，真要按次付费时会先问你。常用的几个模型放在输入框旁边，一键切换。
+Claude、ChatGPT 用浏览器登你已有的订阅，用的是订阅里的额度；另外几十家服务商填 API key 就能用，真要按次付费时会先问你；这台电脑上跑着 magpie 的话，App 会自己认出来，直接列出它的供应商和模型，不用一个个填。常用的几个模型放在输入框旁边，一键切换。
 
 ### Companion 区：几个模型轮流陪你聊
 
@@ -38,12 +40,14 @@ Claude、ChatGPT 用浏览器登你已有的订阅，用的是订阅里的额度
 - **陪伴**：写一份压缩块，记着你们聊了什么、你的心情，新窗口还是那个 TA。
 - **工作+陪伴**：压缩块照写、开窗就带；另外写一份工作交接，TA 要干活时自己去翻。
 
-### 多设备：手机、几台电脑、远处的服务器
+### 不只是桌面：手机、Telegram、自己的前端、几台电脑、远处的服务器
 
-- **手机**：扫码配对，在手机上看消息和进度、回话。
+- **手机**：扫码配对，用手机网页版看消息和进度、回话。
+- **Telegram**：每扇窗口可以连一个你自己的 Telegram Bot，离开电脑也能在 Telegram 里接着跟它聊（消息经过 Telegram 的服务器）。
+- **自己做前端**：后台有一套接口，可以接你自己写的 App 或网页（接口这一版还会改，不保证兼容）。
 - **两台电脑一起用**：一台当家，群聊、看板和记录都留在家里；也能打开「跨设备接力」，换一台电脑接着聊。
 - **远处只有命令行的 Linux 机器**：经 SSH 替它把后台装好，小机就能在那台上干活，以后跟着升级。
-- 设备之间都走 Tailscale，不对公网开放。
+- 手机和电脑、电脑和电脑之间都走 Tailscale，不对公网开放。
 
 ### 还有
 
