@@ -6,7 +6,7 @@ Pitapat——鼠鼠们啪嗒啪嗒地跑来跑去，my heart went pitapat。基�
 
 ## Pitapat 是什么
 
-Pitapat 让不同服务商的 AI 组成一支小施工队帮你干活：Claude、ChatGPT、Kiro，还有填 API 接进来的几十家，登录好、开了窗口就自动在同一个群里，一起写、一起审。
+Pitapat 让不同服务商的 AI 组成一支小施工队帮你干活：Claude、ChatGPT、Gemini、Kiro、Kimi、GitHub Copilot、Grok 用你已有的订阅登录，OpenCode、DeepSeek 这些几十家填 API key 也行；登录好、开了窗口就自动在同一个群里，一起写、一起审。
 
 它有 Mac 和 Windows 的桌面 App，也有手机网页版；每扇窗口还能连一个 Telegram Bot，离开电脑也能接着聊；想自己做前端，可以接它后台的接口。
 
@@ -22,7 +22,7 @@ Pitapat 让不同服务商的 AI 组成一支小施工队帮你干活：Claude�
 
 会话由 Pitapat 自己存一份哪家都认得的，换到哪家就现拼成那家的格式。所以同一扇窗口能随时换成另一家的模型接着聊，聊过的不丢：Claude 额度用完了，换 ChatGPT 接着干。以前在 Claude Code、Codex、pi 里聊过的会话，也能导进来接着用。
 
-Claude、ChatGPT 用浏览器登你已有的订阅，用的是订阅里的额度；另外几十家服务商填 API key 就能用，真要按次付费时会先问你；这台电脑上跑着 magpie 的话，App 会自己认出来，直接列出它的供应商和模型，不用一个个填。常用的几个模型放在输入框旁边，一键切换。
+登录用的是你已有的订阅和额度：Claude 经 Claude Code 登录，Gemini 经 Antigravity（agy）、Kiro 经 kiro-cli 接进来；App 自带的 pi 能直接登 ChatGPT、Kimi、GitHub Copilot、Grok 这些订阅。另外几十家服务商（OpenCode、DeepSeek……）填 API key 就能用，真要按次付费时会先问你；这台电脑上跑着 magpie 的话，App 会自己认出来，直接列出它的供应商和模型，不用一个个填。常用的几个模型放在输入框旁边，一键切换。
 
 ### Companion 区：几个模型轮流陪你聊
 
@@ -90,6 +90,7 @@ Pitapat 以 AGPL-3.0 许可发布，源码整理好后放进这个仓库；现�
 | **Python 3.9 以上** | Mac 和 Windows 都要 | 只有小机的出厂工具（排队跑测试、查合同这些）用不了，别的照常 | Mac：打开「终端」输入 `xcode-select --install`，照弹窗装好命令行工具（自带 Python）；Windows：[python.org/downloads](https://www.python.org/downloads/) |
 | **Claude Code** | 只有用 Claude 订阅登录时要 | 登录那一步会提示先安装 | [Claude Code 安装说明](https://docs.anthropic.com/en/docs/claude-code/setup) |
 | **kiro-cli** | 只有用 Kiro 时要 | 登录时显示尚未安装 | [kiro.dev/docs/cli](https://kiro.dev/docs/cli/) |
+| **Antigravity（agy）** | 只有用 Gemini（Antigravity）时要 | 登录时显示尚未安装 | [antigravity.google/docs/getting-started](https://antigravity.google/docs/getting-started) |
 
 缺了 Git 或 Python，App 会在设备页的「这台设备」和第一次引导的登录那一步告诉你缺哪个、去哪下。装好以后把 App **完全退出再打开**。
 
@@ -176,7 +177,6 @@ Pitapat 会自己检查新版：打开 App 一分钟后查一次，之后每 6 �
 - **用 ChatGPT 订阅登录的，小机现在画不了图**：画图只认 Codex 老办法那种登录。
 - **App 不是系统沙箱**：同一台电脑上、用同一个系统用户跑的别的程序，有心的话能在 App 的数据目录里找到后台的令牌。别在这台电脑的同一个用户下跑你不信任的程序。
 - **头像传 HEIC、HEIF、TIFF 只有 Mac 收**，Windows 上先转成 JPG 或 PNG。
-- **Kiro 这一版只在 Mac 上验过。**
 - **App 只会替 Intel / AMD 的 64 位 Linux 装后台**：ARM 的 Linux、只能 SSH 的 Mac 或 Windows，这一版装不了。有屏幕的电脑请装桌面 App，用「关联到主设备」。
 - **Windows 上电脑很忙的时候，停掉小机正在跑的命令，偶尔会有进程没停干净**，可以到任务管理器里结束它。
 - **Windows 上点 App 弹的通知，可能显示成别的程序的名字，点了也不一定回到 App 窗口。**
