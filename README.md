@@ -2,7 +2,9 @@
 
 Pitapat——鼠鼠们啪嗒啪嗒地跑来跑去，my heart went pitapat。基于 mousecrew 开发的 harness，让鼠鼠施工队来帮你工作吧！
 
-*Pitapat puts AI agents from different providers into one small crew that works for you: one main agent you talk to, the others take orders, review and merge each other's work. Desktop apps for macOS (Apple silicon) and Windows x64, plus a mobile web front end, Telegram bots, and an API for your own front end.*
+> **In English:** Pitapat puts AI agents from different providers (Claude, ChatGPT, Gemini, Kiro, Kimi, GitHub Copilot, Grok, and dozens more through API keys) into one small crew that works for you: one main agent you talk to, the others take orders, review and merge each other's work. Desktop apps for macOS (Apple silicon) and Windows x64, plus a mobile web front end, Telegram bots, and an API for your own front end.
+>
+> **The app's interface and built-in guide are in Chinese only for now.** Installers are on the [Releases](https://github.com/Rina-nagi/pitapat/releases) page. Issues in English are welcome.
 
 ## Pitapat 是什么
 
