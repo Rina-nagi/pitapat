@@ -1,0 +1,25 @@
+.mobile-model-controls { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; }
+.mobile-model-controls .choice-selector { position: static; min-width: 0; }
+.mobile-model-controls .choice-selector.model { flex: 1; }
+.mobile-model-controls .choice-trigger { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: var(--control-touch-size); padding: 8px 0; background: transparent; color: var(--ink-muted); font: var(--font-control)/var(--line-control) var(--ui); text-align: left; }
+.mobile-model-controls .choice-trigger span { min-width: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-model-controls .choice-trigger svg { flex: none; }
+.mobile-model-controls .choice-selector .choice-popover { position: absolute; z-index: 5; top: 100%; bottom: auto; left: 0; right: 0; width: auto; max-height: min(420px, 50dvh); overflow-y: auto; margin-top: 4px; padding: 10px; border: 1px solid var(--border-card); border-radius: var(--radius-input); background: var(--surface-dialog); color: var(--ink); box-shadow: var(--shadow-popup); }
+.mobile-model-controls .choice-title { padding: 2px 8px 8px; color: var(--ink-muted); }
+.mobile-model-controls .choice-option { min-height: var(--control-touch-size); padding: 8px; color: var(--ink); font: var(--font-control)/var(--line-control) var(--ui); }
+.mobile-model-controls .choice-option[aria-pressed=true] { background: var(--surface-selected); }
+.mobile-model-controls .model-custom { padding: 10px 0 0; border-color: var(--border-light); }
+.mobile-model-controls .model-custom label, .mobile-model-controls .model-custom p { color: var(--ink-muted); font-size: var(--font-aux); line-height: var(--line-aux); }
+.mobile-model-controls .model-custom input { min-height: var(--control-touch-size); border-color: var(--border-input); background: var(--surface-input); color: var(--ink); font: var(--font-input)/var(--line-input) var(--ui); }
+.mobile-model-controls .model-custom button { min-height: var(--control-touch-size); border-color: var(--border-card); background: var(--surface-button); color: var(--ink-accent); font-size: var(--font-control); line-height: var(--line-control); }
+.mobile-model-controls .model-save-status { flex-basis: 100%; position: static; max-width: none; width: auto; margin: 8px 0 0; padding: 0; background: transparent; box-shadow: none; color: var(--ink-muted); font-size: var(--font-aux); line-height: var(--line-aux); }
+.mobile-model-controls .model-save-status.error { color: var(--ink-accent); }
+.mobile-shell button.ui-button{min-width:var(--control-touch-size);min-height:var(--control-touch-size)}
+.mobile-shell button.close-button.close-button { --close-hit-size: var(--control-touch-size); --close-hit-width: var(--control-touch-size); }
+.mobile-shell .ui-field-control{min-height:var(--control-touch-size);padding:var(--space-2)}
+.mobile-shell button.ui-icon-button{--icon-button-size:var(--control-touch-size)}
+.mobile-shell button.ui-switch{width:var(--switch-touch-width);min-width:var(--control-touch-size);min-height:var(--control-touch-size);padding:var(--space-1);border:0;background:transparent}
+.mobile-shell .ui-switch-track{border-radius:var(--radius-round);border-color:transparent;background:color-mix(in srgb,var(--ink-muted) 35%,var(--surface))}
+.mobile-shell .ui-switch-track::after{background:var(--surface)}
+.mobile-shell button.ui-switch[aria-checked=true] .ui-switch-track{background:var(--accent-tint);border-color:transparent}
+.mobile-shell button.ui-switch[aria-checked=true] .ui-switch-track::after{background:var(--surface)}

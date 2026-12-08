@@ -1,0 +1,103 @@
+.ordinary-conversation {
+  --message-inline-padding: var(--space-1);
+  --conversation-mark-width: var(--space-4);
+  --conversation-row-gap: var(--space-1);
+  --conversation-row-inset: var(--message-inline-padding);
+  --conversation-group-gap: var(--space-6);
+  --conversation-inner-gap: var(--space-1);
+  --conversation-content-inset: var(--space-2);
+  gap: var(--conversation-group-gap);
+}
+.ordinary-conversation > .assistant-message { padding-inline: var(--message-inline-padding); }
+.ordinary-conversation .message-body { --conversation-row-inset: 0px; }
+.ordinary-conversation :is(.turn-process-summary, section.activity-indicator > .activity-heading, .compaction-notice, .wash-progress, .wash-hint, .flow-event.is-standalone:not(details), .flow-event.is-standalone > summary) {
+  position: relative;
+  box-sizing: border-box;
+  gap: var(--conversation-row-gap);
+  padding: 0 var(--conversation-row-inset);
+  align-items: center;
+  text-align: start;
+  line-height: var(--line-body);
+}
+.ordinary-conversation :is(.compaction-notice, .wash-progress, .wash-hint, .delivery-notice) { margin: 0; }
+.ordinary-conversation .delivery-notice:not(.delivery-notice-centered) {
+  display: grid;
+  grid-template-columns: var(--conversation-mark-width) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1) calc(var(--space-2) + var(--message-inline-padding));
+  align-items: center;
+  align-self: stretch;
+  box-sizing: border-box;
+  text-align: start;
+}
+.ordinary-conversation .delivery-notice-centered {
+  padding: 0 var(--conversation-row-inset);
+  line-height: var(--line-body);
+  text-align: center;
+}
+.ordinary-conversation :is(.compaction-notice, .wash-progress, .wash-hint) { display: flex; justify-content: start; overflow-wrap: anywhere; }
+.ordinary-conversation :is(.compaction-notice > svg, :is(.wash-progress, .wash-hint) > .conversation-notice-slot, section.activity-indicator .activity-mark, .flow-event.is-standalone .flow-glyph, .turn-process-summary .process-summary-mark) {
+  flex: 0 0 var(--conversation-mark-width);
+  justify-items: start;
+  text-align: start;
+}
+.ordinary-conversation .compaction-notice { color: var(--ink-soft); font: var(--font-control)/var(--line-body) var(--ui); }
+.ordinary-conversation :is(.compaction-failed, .compaction-unknown, .wash-hint) { color: var(--warning-ink); }
+.ordinary-conversation .wash-hint { font: var(--font-control)/var(--line-body) var(--ui); }
+.ordinary-conversation .wash-progress.is-auto-start { justify-content: center; text-align: center; }
+.ordinary-conversation .delivery-notice > .conversation-notice-slot { justify-self: center; }
+.ordinary-conversation :is(.flow-event.is-standalone, section.activity-indicator, .turn-process-group, .chat-message.timeline-continuation) { margin: 0; }
+.ordinary-conversation section.activity-indicator { padding: 0; }
+.ordinary-conversation .flow-event.is-standalone { border-inline-start: 0; }
+.ordinary-conversation .flow-event.is-standalone :is(.flow-glyph, .stderr-chevron) { width: var(--conversation-mark-width); }
+.ordinary-conversation .flow-event.is-standalone:is(.flow-retry, .flow-recovered) { box-shadow: inset 2px 0 var(--warning-ink); }
+.ordinary-conversation .flow-event.is-standalone:is(.flow-error, .flow-process-error) { box-shadow: inset 2px 0 var(--danger-ink); }
+.ordinary-conversation .turn-process-summary > .process-summary { position: relative; gap: var(--conversation-row-gap); overflow: visible; white-space: normal; }
+.ordinary-conversation .process-summary-mark .background-task-dot { margin: 0; }
+.ordinary-conversation .turn-process-summary .process-summary .process-rollup-mark { justify-items: center; text-align: center; }
+.ordinary-conversation .process-rollup-mark ~ .trace-outcome { margin-inline-end: var(--space-2); }
+.ordinary-conversation .turn-process-summary :is(.trace-title, .activity-label, .flow-text):not(:where(.process-current-tool > .trace-title)),
+.ordinary-conversation section.activity-indicator .activity-label { white-space: normal; overflow-wrap: anywhere; }
+.ordinary-conversation .turn-process-items { padding: var(--conversation-inner-gap) 0 0 calc(var(--conversation-row-inset) + var(--conversation-content-inset)); }
+.ordinary-conversation .turn-process-item :is(.trace-block > summary, .trace-block > .trace-heading, .thought-row:not(details), .thought-row > summary, .background-task-action-heading) {
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--conversation-row-gap);
+  padding: 0;
+  min-height: var(--line-body);
+  line-height: var(--line-body);
+}
+.ordinary-conversation .turn-process-item .trace-block > :is(summary, .trace-heading) { padding-inline-end: var(--space-1); }
+.ordinary-conversation .turn-process-item :is(.trace-block, .thought-row) { margin-block: 0; }
+.ordinary-conversation .turn-process-item details.thought-row { padding: 0; }
+.ordinary-conversation .turn-process-item :is(.trace-indicator, .thought-mark) { width: var(--conversation-mark-width); }
+.ordinary-conversation .turn-process-item .background-task-action-heading .background-task-dot {
+  align-self: center;
+  margin: 0 calc((var(--conversation-mark-width) - var(--background-task-dot-size)) / 2);
+}
+.mobile-messages.ordinary-conversation .turn-process-item :is(.trace-block > summary, .trace-block > .trace-heading, .thought-row > summary) { min-height: var(--control-touch-size); }
+.ordinary-conversation .turn-process-item button.background-task-action-heading { min-height: var(--space-6); }
+.ordinary-conversation .turn-timeline { row-gap: var(--conversation-inner-gap); }
+.ordinary-conversation .turn-text + .turn-process-group:has(+ .turn-text) { margin-block-start: var(--space-3); }
+.ordinary-conversation .turn-process-group + .turn-text > .message-text { margin-block-start: 0; }
+.ordinary-conversation .turn-process-group + .message-text { margin-block-start: var(--conversation-inner-gap); }
+.ordinary-conversation > :is(.timeline-interrupted, :has(+ .timeline-continuation), .turn-process-group, .main-window-message:not(.is-incoming), .compaction-notice, .flow-event.is-standalone, .wash-progress, .wash-hint, .delivery-notice:not(.delivery-notice-centered), section.activity-indicator):not(:last-child):not(:has(+ :is(.desktop-private-shelf, .mobile-private-shelf, .main-window-message.is-incoming, .delivery-notice-centered))),
+.ordinary-conversation > :not(.main-window-message.is-incoming, .delivery-notice-centered):has(+ :is(.turn-process-group, .main-window-message:not(.is-incoming, [data-phase=started], [data-phase=done], [data-phase=failed], [data-phase=unconfirmed]), .compaction-notice, .flow-event.is-standalone, .wash-progress, .wash-hint, .delivery-notice:not(.delivery-notice-centered), section.activity-indicator)) {
+  margin-block-end: calc(var(--conversation-inner-gap) - var(--conversation-group-gap));
+}
+.ordinary-conversation > :is(.main-window-message.is-incoming, .delivery-notice-centered) + :is(.main-window-message.is-incoming, .delivery-notice-centered) {
+  margin-block-start: calc(var(--space-2) - var(--conversation-group-gap));
+}
+.ordinary-conversation :is(.turn-process-summary, summary.main-window-message-heading, .flow-event.is-standalone > summary) { min-height: max(var(--line-body), var(--space-6)); }
+.mobile-messages.ordinary-conversation :is(.turn-process-summary, summary.main-window-message-heading, .flow-event.is-standalone > summary) { min-height: var(--control-touch-size); }
+@keyframes conversation-arc-rotation { to { transform: rotate(1turn); } }
+@keyframes conversation-arc-length { to { stroke-dasharray: 72 100; } }
+.ordinary-conversation .activity-arc svg { display: block; width: 100%; height: 100%; }
+.ordinary-conversation .activity-arc circle { stroke-dasharray: 24 100; }
+.ordinary-conversation .activity-arc.is-spinning { animation: conversation-arc-rotation 1.4s linear infinite; }
+.ordinary-conversation .activity-arc.is-spinning circle { animation: conversation-arc-length .7s ease-in-out infinite alternate; }
+.ordinary-conversation .trace-spinner.activity-arc { border: 0; color: var(--ink-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .ordinary-conversation .activity-arc.is-spinning,
+  .ordinary-conversation .activity-arc.is-spinning circle { animation: none; }
+}

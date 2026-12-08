@@ -1,0 +1,57 @@
+@import '../src/close-button.css';
+
+.mobile-windows h2 { font-size: var(--font-section); }
+.mobile-windows .mobile-device-fold { display: flex; align-items: center; gap: var(--space-2); width: 100%; text-align: start; }
+.mobile-device-fold > span:not(.status-dot) { min-width: 0; overflow-wrap: anywhere; }
+.mobile-device-fold > span:has(+ .mobile-device-detail) { flex-shrink: 0; max-width: 50%; }
+.mobile-device-fold > svg { flex: none; margin-inline-start: auto; }
+.mobile-device-fold[aria-expanded=false] > svg { transform: rotate(-90deg); }
+.mobile-device-windows > section + section { margin-top: var(--space-6); }
+.mobile-device-windows h2 small { font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--ink-muted); }
+.mobile-projects .project-sidebar-group h3 { margin: var(--space-2) var(--space-1) var(--space-1); font: var(--font-aux)/var(--line-aux) var(--ui); }
+.mobile-projects .project-rest-toggle { width: 100%; margin: var(--space-2) 0 var(--space-1); }
+.mobile-device-picker { flex: none; padding: var(--space-2) var(--space-4); }
+.mobile-device-picker select { width: 100%; }
+.mobile-window small.human-review-hold-label { display: block; font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--warning-ink); white-space: normal; overflow-wrap: anywhere; }
+.mobile-residence-notice { margin: 0; padding: var(--space-2) var(--space-4); color: var(--ink-soft); font: var(--font-aux)/var(--line-aux) var(--ui); overflow-wrap: anywhere; }
+.mobile-contact-card > .mobile-window + .collected-side-windows { border-top: 1px solid var(--line); }
+:where(.mobile-contact-card .collected-side-list) > .mobile-window, :where(.mobile-contact-card .collected-side-list) > .mobile-window.ui-button { position: relative; margin: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.mobile-contact-card .collected-side-list > .mobile-window::before { content: ''; position: absolute; top: 0; left: calc(var(--space-4) + 48px + var(--space-3)); right: 0; height: 1px; background: var(--line); pointer-events: none; }
+
+.mobile-shell .terminal-board { display: flex; flex-direction: column; flex: 1; padding: 12px; }
+.mobile-shell .terminal-board:focus-visible { outline: none; box-shadow: var(--focus-inset); }
+.mobile-shell .board-stream { overscroll-behavior-y: contain; }
+.mobile-shell .board-line > span:last-child { min-width: 0; }
+.mobile-shell .board-input-row { display: flex; align-items: center; gap: 6px; }
+.mobile-shell .board-input-row > label { flex: 1; min-width: 0; }
+.mobile-shell .board-input-row > button { min-height: var(--control-touch-size); min-width: var(--control-touch-size); }
+.mobile-shell .board-input-row textarea { height: var(--control-height-compact); min-height: var(--control-height-compact); max-height: var(--control-height-compact); resize: none; }
+.mobile-shell .board-composer textarea { font-size: var(--font-input); }
+.mobile-shell .board-attachments { max-height: 16dvh; overflow: auto; overflow-wrap: anywhere; }
+.mobile-shell .command-picker { position: absolute; z-index: 2; bottom: 100%; left: 0; right: 0; max-height: 40dvh; overflow: auto; padding: 8px; border: 1px solid var(--border-light); border-radius: 18px; background: var(--surface-dialog); box-shadow: var(--shadow-popup); }
+.mobile-shell .command-picker-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.mobile-shell .command-picker-item { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.mobile-shell .command-picker-hints { display: none; }
+.mobile-session-list { display: grid; gap: 0; margin-bottom: 24px; }
+.mobile-session-list button { display: flex; justify-content: space-between; gap: 12px; text-align: left; overflow-wrap: anywhere; border: 0; border-radius: 0; padding: 14px; background: transparent; }
+.mobile-session-list button + button { border-top: 1px solid var(--line); }
+.mobile-session-list button[aria-current] { background: var(--surface-selected); }
+.mobile-session-list button > span:first-child { min-width: 0; }
+.mobile-session-list small { display: block; margin-top: 6px; color: var(--ink-muted); }
+.mobile-shell .window-settings { --dialog-viewport-gap: calc(env(safe-area-inset-top) + var(--space-8)); inset: auto 0 0; width: 100%; max-width: none; height: calc(100dvh - var(--dialog-viewport-gap)); margin: auto 0 0; padding-bottom: env(safe-area-inset-bottom); border-width: 0; border-radius: var(--radius-dialog) var(--radius-dialog) 0 0; }
+.mobile-shell .window-settings .ui-dialog-heading { position: static; inset: auto; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-2); }
+.mobile-shell .window-settings .ui-dialog-heading h2 { position: static; inline-size: auto; block-size: auto; min-width: 0; overflow: visible; clip-path: none; white-space: normal; overflow-wrap: anywhere; }
+.mobile-shell .window-settings .ui-dialog-content { flex: 1; }
+.mobile-shell .window-settings .ui-dialog-body { display: flex; flex-direction: column; flex: 1; }
+.mobile-shell .window-settings .settings-tab-pages { flex: 1; min-height: 0; padding-inline: var(--space-4); }
+.mobile-shell .window-settings .settings-tab-heading { min-block-size: 0; padding-inline-end: 0; }
+.mobile-shell .window-settings .settings-tab-heading h3 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mobile-shell .window-settings .settings-tab-heading p { margin: 0; }
+.mobile-shell .profile-error { color: var(--danger-ink); }
+.mobile-setting-confirm { padding: 14px; margin: 12px 0; }
+.mobile-setting-confirm p { color: var(--warning-ink); }
+.mobile-setting-confirm button + button { margin-left: 8px; }
+.mobile-side-identity { display: block; min-width: 0; }
+.mobile-header .mobile-heading .mobile-side-identity strong { margin-bottom: 0; }
+.mobile-header small.mobile-conversation-thread { display: block; margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-muted); font: var(--font-aux)/var(--line-aux) var(--ui); }
+.mobile-sheet-drag { display: contents; }

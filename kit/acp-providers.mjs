@@ -1,0 +1,40 @@
+// Behaviour code must read this table instead of naming a family itself.
+export const ACP_PROVIDERS = Object.freeze({
+  kiro: Object.freeze({
+    name: 'Kiro',
+    command: 'kiro-cli',
+    installPaths: Object.freeze({
+      win32: Object.freeze([Object.freeze({ env: 'LOCALAPPDATA', path: Object.freeze(['Kiro-Cli', 'kiro-cli.exe']) })]),
+      posix: Object.freeze(['~/.local/bin/kiro-cli']),
+    }),
+    loginArgs: Object.freeze(['login']),
+    args: Object.freeze(['acp', '--agent-engine', 'v2']),
+    neverArgs: Object.freeze(['-a']),
+    efforts: Object.freeze([]),
+    billing: 'points',
+    env: Object.freeze({}),
+    modelAtSpawn: true,
+    reportsQuota: true,
+    modelsWithoutImages: Object.freeze(['amazon-ergo']),
+    slowStartNotice: '还在准备，第一次用可能要下载几分钟',
+    capabilities: Object.freeze({ directImages: false, interjectMode: 'none', handoffPrewrite: true }),
+  }),
+  antigravity: Object.freeze({
+    name: 'Antigravity',
+    command: 'agy',
+    installPaths: Object.freeze({
+      win32: Object.freeze([Object.freeze({ env: 'LOCALAPPDATA', path: Object.freeze(['agy', 'bin', 'agy.exe']) })]),
+      posix: Object.freeze(['~/.local/bin/agy']),
+    }),
+    loginArgs: Object.freeze(['acp', '--login']),
+    args: Object.freeze(['acp', '--process-per-session']),
+    neverArgs: Object.freeze(['--dangerously-skip-permissions']),
+    efforts: Object.freeze([]),
+    billing: 'none',
+    env: Object.freeze({ AGY_CLI_DISABLE_AUTO_UPDATE: 'true' }),
+    modelAtSpawn: false,
+    reportsQuota: false,
+    slowStartNotice: null,
+    capabilities: Object.freeze({ directImages: true, interjectMode: 'steer', handoffPrewrite: true }),
+  }),
+});

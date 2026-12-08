@@ -1,0 +1,257 @@
+{
+  "newSession": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": true
+  },
+  "switchSession": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": true
+  },
+  "importWithoutFork": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": true
+  },
+  "runnerChange": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": true,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  },
+  "tokenHeld": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  },
+  "tokenEnded": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": true
+  },
+  "tokenCancelled": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  },
+  "rotateQueued": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": true,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  },
+  "rotatePending": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": "pending_confirmation",
+      "rotationWaitMs": "<elapsed>",
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": true
+  },
+  "prewriteFailed": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": true,
+      "washFailure": {
+        "reason": "prewrite_failed",
+        "detail": null,
+        "at": "2026-10-24T00:00:00.000Z",
+        "current": 10,
+        "limit": 20,
+        "by": "tokens",
+        "stage": "prewrite_failed"
+      }
+    },
+    "canArchive": true
+  },
+  "fallbackRunning": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": true,
+      "washFailure": {
+        "reason": "prewrite_failed",
+        "detail": null,
+        "at": "2026-10-24T00:00:00.000Z",
+        "current": 10,
+        "limit": 20,
+        "by": "tokens",
+        "stage": "fallback_running"
+      }
+    },
+    "canArchive": false
+  },
+  "fallbackFailed": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": true,
+      "washFailure": {
+        "reason": "prewrite_failed",
+        "detail": null,
+        "at": "2026-10-24T00:00:00.000Z",
+        "current": 10,
+        "limit": 20,
+        "by": "tokens",
+        "stage": "fallback_failed",
+        "fallbackReason": "no_file"
+      }
+    },
+    "canArchive": true
+  },
+  "retrying": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": true,
+      "washFailure": {
+        "reason": "prewrite_failed",
+        "detail": null,
+        "at": "2026-10-24T00:00:00.000Z",
+        "current": 10,
+        "limit": 20,
+        "by": "tokens",
+        "stage": "retrying",
+        "fallbackReason": "no_file"
+      }
+    },
+    "canArchive": true
+  },
+  "piArmed": {
+    "tokenAvailable": false,
+    "gate": true,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  },
+  "piStopped": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  },
+  "piTurnEnded": {
+    "tokenAvailable": true,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": false,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": true
+  },
+  "repeatedCrash": {
+    "tokenAvailable": false,
+    "gate": false,
+    "status": {
+      "rotationStatus": null,
+      "rotationWaitMs": null,
+      "lastRotate": null,
+      "rotateQueued": true,
+      "washLocked": false,
+      "washFailure": null
+    },
+    "canArchive": false
+  }
+}

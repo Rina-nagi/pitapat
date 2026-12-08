@@ -1,0 +1,112 @@
+method	path	description	flags
+GET	/api/messages/search	聊天记录字面搜索、20条一页、游标往旧翻	
+POST	/api/agent/:id/abort	看板页的停止键、设备页小机卡的「停下」	
+POST	/api/agent/:id/approval/:requestId	对话页/看板页点同意或拒绝确认卡	
+GET	/api/agent/:id/attachment	对话里看小机发来的附件/图	binary
+GET	/api/agent/:id/background-tasks	打开某窗口时自动读后台任务（手机界面没有单独展示它，请求照发）	
+POST	/api/agent/:id/chat	私聊页发消息	
+POST	/api/agent/:id/command	看板页输入框发 / 命令	
+GET	/api/agent/:id/commands	看板页输入 / 时读命令清单	
+GET	/api/agent/:id/history	私聊页读聊天记录（含向上翻页）；不查窗口在不在，编号对不上任何窗口也照这个编号读、不报 404（回空不代表窗口不存在）；带 around 时那条消息找不到回 404；默认和带 before 回 messages、older，带 after 回 messages、newer，带 around 回 messages、older、newer、target	id-any=messages[].id
+POST	/api/agent/:id/restart	设备页小机卡「重启」（会打断这一轮；要先点确认）；需后台 agent-restart-wake 能力	
+GET	/api/agent/:id/rounds	私聊页读每轮边界，给「重新生成/撤回」按钮用	
+POST	/api/agent/:id/rounds/regenerate	私聊页某轮「重新生成」（删这一轮和后面的对话再重答）	
+POST	/api/agent/:id/rounds/retract	私聊页某轮「撤回」（删这一轮和后面的对话，不留备份）	
+GET	/api/agent/:id/todo	窗口顶栏「待办」	
+POST	/api/agent/:id/wake	设备页小机卡「唤醒」	
+PATCH	/api/agents/:id	私聊页点名字改小机名（仅 local 窗口）	
+GET	/api/agents/:id/avatar	各处显示小机头像	binary
+PUT	/api/agents/:id/avatar	私聊页点头像换小机头像（仅 local 窗口）	
+GET	/api/agents/:id/seat	读一扇窗口的设置和当前型号（model、effort、modelProvider、capabilities 等）	strip=claudeHome,claudeHomeExplicit,pi.sessionDir
+POST	/api/agents/:id/session/new	设备页/记录页「新建会话（洗脸）」	
+POST	/api/agents/:id/session/switch	记录页点某条历史会话切过去	
+GET	/api/agents/:id/sessions	记录页读会话列表	
+PATCH	/api/agents/:id/settings	窗口设置里改模型、权限(用工具前先问我)、闲时叫醒、自动洗脸、交接模式等；回这次改了的字段，另带 restart，换型号或改 autoWash 时还带 autoWash、washRule、autoWashActive；不核型号在不在可选清单里；档位按窗口的服务商核（Kiro、Antigravity 窗口不收档位）；窗口 transport 不是 local 回 409	
+GET	/api/agents/:id/status	后台状态补读（兜底分支）	
+GET	/api/agents/events	小机状态/确认卡的实时事件流（SSE）	stream
+GET	/api/agents/seats	批量读窗口的设置和当前型号（每扇同 seat）：不带参数回没收起的、按窗口 id 作键；带 limit/cursor 按页回全部	keyed paged=seats strip=claudeHome,claudeHomeExplicit,pi.sessionDir
+GET	/api/agents/status	小机列表/状态点的总表，手机最核心的一条读	keyed
+GET	/api/asks	待拍板列表、首页「N 件等你拍」、通知点开时取单条	id-any=id
+POST	/api/asks/:id/dismiss	待拍板卡片上的「收起」	
+POST	/api/asks/:id/reply	待拍板卡片「同意」、回复页「发送」	
+GET	/api/asks/recipients	待拍板回复时「回给谁、抄送谁」名单	
+GET	/api/attachments/limits	发附件前读条数上限	
+POST	/api/board/thread/forward	线详情页「和主窗聊」把线交给工作区主窗	
+POST	/api/board/thread/side-window	线详情页「开副窗聊」	
+GET	/api/browser/owner	后台自动读「谁占着浏览器」；手机界面不展示 browserOwner，只是请求会发	
+GET	/api/device/prerequisites	设备页「这台设备」下的前置条件警告	
+GET	/api/device/resources	设备页磁盘、内存剩余	
+GET	/api/files/directory	手机「文件 · 只读」里点进文件夹	
+GET	/api/files/file	看文本文件、聊天里点路径打开文件页	
+GET	/api/files/image	看图片文件	binary
+GET	/api/files/locations	文件页根目录的位置列表	
+GET	/api/group-names	群列表读群名	
+GET	/api/group/attachment	工单群里看附件	binary
+POST	/api/group/chat	工单群发消息	
+GET	/api/group/events	群通道 SSE，同时决定 projectsReady（手机「连上了没」靠它）	stream
+GET	/api/group/history	工单群读历史	
+GET	/api/home-group	「家里的群」读群信息	
+GET	/api/home-group/attachment	家里群里看附件	binary
+POST	/api/home-group/chat	「家里的群」发消息	
+GET	/api/home-group/events	家里群实时流	stream
+GET	/api/home-group/history	家里群往前翻页	
+GET	/api/login/models	窗口卡片换模型：按 provider 读可选型号；provider 必填，取窗口 seat 的 modelProvider，Claude 窗口回空清单（型号名自己填）；每个模型还可能带 input、thinkingLevels，contextWindow 可能是 null，这里只列测试见过的字段	
+GET	/api/logs	设备日志页	
+GET	/api/main-agent	线详情页读主 Agent；手机设置页读主 Agent 设置	
+PUT	/api/main-agent	手机设置页「主 Agent 工作区」下拉改选（手机真能改）	
+GET	/api/main-agent/brains	手机工作区设置「模型和环境」里选兜底模型的目录	
+PUT	/api/main-agent/orders/:id/flow	工单详情「交付流程 · 改这张」保存	
+GET	/api/main-agent/workspaces/:workspace/fallback	手机工作区设置读兜底配置	
+PUT	/api/main-agent/workspaces/:workspace/fallback	手机工作区设置保存或清除兜底模型（手机真能改）	
+GET	/api/maps/:project	项目卡进度、功能地图页、线详情上的地图项文字	
+GET	/api/meeting-requests	工单群里会议申请卡、群列表「会议待批准 N」	
+GET	/api/meeting-requests/:id	补读单条会议申请	
+POST	/api/meeting-requests/:id/approve	工单群里批准会议申请（可改主题/成员）	
+POST	/api/meeting-requests/:id/reject	工单群里拒绝会议申请	
+GET	/api/meeting-requests/resolved	读最近处理过的会议申请	
+GET	/api/meetings	群页读会议室列表	
+GET	/api/meetings/:id/history	手机会议室读历史、向上翻页	id-any=messages[].id
+POST	/api/meetings/:id/chat	手机会议室输入框「发送」	id-any=messageId
+POST	/api/meetings/:id/pause	手机会议室「停一下」	
+POST	/api/meetings/:id/close	手机会议室「结束」并选纪要鼠	
+POST	/api/meetings/:id/members	手机会议室「加人」	
+DELETE	/api/meetings/:id/members/:windowId	手机会议室成员栏「移出」	
+GET	/api/orders	待拍板里「等你验收」列表、工单栏分页列表	by-query
+GET	/api/orders/:id	工单详情；通过前重读一次单	
+POST	/api/orders/:id/accept	submitted 状态时点「通过」先发的那一下	
+POST	/api/orders/:id/transition	通过 accepted 或退回 rejected	
+GET	/api/orders/meta/states	工单栏状态筛选下拉	
+GET	/api/project-tree/projects/:project/documents/:document	文件页读项目文档（功能地图、架构图）	
+GET	/api/phone/offers	手机回前台时查有没有电脑发来的直连卡	
+DELETE	/api/phone/offers/:id	手机上点「忽略」或连上后清卡	empty
+POST	/api/phone/pair	拿配对码换钥匙（不带钥匙）；码缺、错、过期、用过都回 401；正文不是合法 JSON 或超过大小上限时，全局解析层先回 400（不是这个口子自己回的）	
+DELETE	/api/phone/push	手机设置里关推送	empty
+GET	/api/phone/push	手机设置里读推送状态	
+PUT	/api/phone/push	手机设置里开推送	empty
+PUT	/api/phone/push/webhook	自建前端登记推送接收地址并换签名密钥	
+GET	/api/phone/push/webhook	自建前端读自己的推送接收地址	
+DELETE	/api/phone/push/webhook	自建前端删除自己的推送接收地址	empty
+POST	/api/preview	在手机文件页打开 .html 的网页预览	
+GET	/api/profile	读她的名字头像资料	
+GET	/api/profile/avatar	读她的头像图	binary
+PUT	/api/profile/avatar	手机设置或聊天里换她自己的头像	
+PUT	/api/profile/name	手机设置里改她的名字	
+GET	/api/project-tree/projects	文件页「项目」目录的项目摘要	
+GET	/api/projects	看板项目栏、项目卡名称、侧栏项目列表	
+GET	/api/side-windows	读副窗列表	
+GET	/api/threads	看板「线」栏、项目卡线数、侧栏线列表	id-any=map_item
+GET	/api/threads/:name	线详情、更早日志、讨论卡	
+GET	/api/usage	设备用量页（按小机、按型号）	
+GET	/api/usage/balances	用量页 API 栏的余额	
+GET	/api/usage/rows	用量页 API 按次详情	
+GET	/api/workspace-archives	手机设置页「已归档的工作区」列表	
+POST	/api/workspace-archives/:id/restore	手机设置页恢复已归档工作区	
+GET	/api/workspaces	小机列表按工作区分组	
+PATCH	/api/workspaces/:id	工作区设置里改名、鼠名、陪伴开关	
+POST	/api/workspaces/:id/archive	工作区设置「数据管理」里归档整个工作区（有确认框）	
+GET	/api/workspaces/:id/docs	工作区设置「系统提示词」页读五份说明书状态	
+GET	/api/workspaces/:id/docs-sync	工作区设置里两台设备说明书不一致的提示	
+DELETE	/api/workspaces/:id/docs/:key	手机上清空 SP 三段/CLAUDE.md/AGENTS.md（点保存才发）	
+GET	/api/workspaces/:id/docs/:key	手机上打开某份说明书编辑器读正文	
+PUT	/api/workspaces/:id/docs/:key	手机上改写/覆盖说明书并保存	
+PUT	/api/workspaces/:id/side-limit	工作区设置「副窗设置」里副窗上限加减	

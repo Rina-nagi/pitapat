@@ -1,0 +1,33 @@
+method	path	reason
+GET	/api/agent/:id/recall	动态段展开出来的：手机读窗口的待办、后台任务、轮次共用 /api/agent/<窗口>/<哪样>，哪样只有 todo、background-tasks、rounds 三种，不读召回
+POST	/api/agent/:id/shell/abort	桌面终端 ! 命令的中止，手机没有 ! 命令入口
+POST	/api/agents/:id/archive	桌面侧栏归档窗口；手机只能归档整个工作区（另一条路由）
+DELETE	/api/agents/:id/avatar	门按路径对、不认方法：手机只读窗口头像、换头像（GET、PUT 同一个地址），不删
+POST	/api/agents/:id/brain-favorites/switch	桌面模型选择器里的「常用模型」一键换号；手机的模型选择不带它
+DELETE	/api/agents/:id/telegram	桌面窗口菜单里的 Telegram 绑定
+GET	/api/agents/:id/telegram	同上
+POST	/api/agents/:id/telegram	同上
+GET	/api/brain-favorites	桌面常用模型表
+POST	/api/brain-favorites	桌面加常用模型
+DELETE	/api/brain-favorites/:id	桌面删常用模型
+PUT	/api/group-names	桌面给群改名；手机只读不改
+POST	/api/meeting-requests	门按路径对、不认方法：手机只读会议申请列表（GET 同一个地址），申请由小机发起
+POST	/api/meetings	桌面发起新会议；手机只能进已有会议室
+PATCH	/api/meetings/:id	桌面会议室改名
+POST	/api/side-windows/:id/resume	桌面登录流程里恢复被收起的副窗
+GET	/api/window-open-options	桌面「登录并开窗」流程
+POST	/api/workspaces	桌面新建工作区
+GET	/api/workspaces/:id/hooks	桌面工作区设置的 Hook 页；手机设置不加这一页，linkedDeviceAccess 的 hooks 一项在手机上藏
+GET	/api/workspaces/:id/hooks/claude	桌面换模型时的 Hook 提醒；手机到不了换模型（canLogin 挡着）
+POST	/api/asks/:id/close	前端任何一端都没有调用点（手机、桌面都不会发）
+DELETE	/api/maps/:id	前端（桌面手机）都不发；地图删改不在前端
+PATCH	/api/maps/:id	前端（桌面手机）都不发
+POST	/api/orders	前端任何一端都没有调用点
+POST	/api/phone/offers	电脑上给手机发「直连这台设备」的卡
+POST	/api/project-tree/projects	桌面文件页「新建项目」，手机看不到按钮
+POST	/api/project-tree/projects/:project/documents/:document/confirm	手机文件页只读（手机首页的文件浏览器不给确认按钮），确认文档只在桌面
+POST	/api/projects	桌面新建项目；手机只读
+POST	/api/projects/:id/archive	桌面项目归档与找回；手机看不到
+POST	/api/threads	前端任何一端都没有调用点（线的新建不在前端）
+PATCH	/api/threads/:name	前端任何一端都没有调用点（改线不在前端）
+POST	/api/agents/:id/session/rotate	桌面「开新会话？」里选「开空白会话」；手机开新会话照旧走 session/new，没有这个选项

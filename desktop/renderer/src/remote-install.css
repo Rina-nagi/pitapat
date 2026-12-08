@@ -1,0 +1,6 @@
+.remote-install{display:grid;gap:var(--space-3);min-width:0;margin:var(--space-3) 0;font:var(--font-body)/var(--line-body) var(--ui);overflow-wrap:anywhere;color:var(--ink-soft)}
+.remote-install p{margin:0}.remote-install>.ui-button,.remote-install-linger>.ui-button{justify-self:start;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.remote-install-progress{display:grid;gap:var(--space-3);min-width:0}.remote-install-progress progress{width:100%;accent-color:var(--ink-accent)}
+.remote-install .remote-install-note{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted)}.remote-install-bytes{font-variant-numeric:tabular-nums}.remote-install-result{color:var(--ink)}
+.remote-install-linger{display:grid;gap:var(--space-3);padding-left:var(--space-3);border-left:var(--control-border-width) solid var(--warning-ink)}
+.remote-install-confirm h2,.remote-install-confirm li{overflow-wrap:anywhere}

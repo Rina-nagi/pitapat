@@ -1,0 +1,77 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "dbPath": "./data/mousecrew.db",
+  "archivePath": "./data/group-archive.jsonl",
+
+  "// projectsDir": "Folders and Markdown documents shown by the Desktop App project tree.",
+  "projectsDir": "~/mousecrew/projects",
+
+  "// tokenFile": "Bearer token for every API call. Keep this file OUTSIDE any git tree, mode 0600.",
+  "tokenFile": "~/.config/mousecrew/auth.json",
+
+  "// projects": "The source of truth for work-order projects and their unique ID prefixes.",
+  "projects": [
+    { "id": "app", "name": "Application", "prefix": "APP" },
+    { "id": "docs", "name": "Documentation", "prefix": "DOC" }
+  ],
+
+  "// verifyRepos": "Repo name to local read-only clones used to verify submitted commits. An empty list explicitly means this machine has no clone.",
+  "verifyRepos": {
+    "server": ["~/worktrees/server-dev", "~/worktrees/server-audit"],
+    "desktop": []
+  },
+
+  "// deployTrees": "Optional repo name to the git tree that actually runs in production. restart-done verifies recorded commits against its HEAD.",
+  "deployTrees": {
+    "server": "~/services/server"
+  },
+
+  "// nudge": "Chase whoever currently owes an action on an open order.",
+  "nudge": {
+    "enabled": true,
+    "scanMs": 300000,
+    "claimIdleMs": 600000,
+    "progressIdleMs": 2400000,
+    "baseIntervalMs": 1800000,
+    "backoffCapMs": 14400000,
+    "backoffAfter": 3
+  },
+
+  "// delivery": "Terminal-window agents only: back-pressure, input-box protection, batching, long-message storage, and one forced attempt at expiry.",
+  "delivery": {
+    "stalePendingMs": 600000,
+    "maxPending": 200,
+    "batchGroup": true,
+    "inlineLimit": 600,
+    "forceOnExpiry": true,
+    "forcedGraceMs": 120000,
+    "draftQuietMs": 120000,
+    "forcedDraftHoldMs": 90000,
+    "wakeDir": null,
+    "wakeMaxContent": 600,
+    "wakeSettleMs": 5000,
+    "// rotationPollMs": "How often terminal session-rotation rules are measured.",
+    "rotationPollMs": 300000
+  },
+
+  "// contextWatch": "Warn an agent when its context window is close to full.",
+  "contextWatch": {
+    "enabled": true,
+    "thresholdTurns": 10,
+    "thresholdTokens": null,
+    "handoffDir": "./data/handoff"
+  },
+
+  "// notify": "How to reach the human. 'none' | 'webhook' (POST {title, body}).",
+  "notify": {
+    "type": "none",
+    "url": ""
+  },
+
+  "// remoteBridge": "WebSocket endpoint for agents running on another machine.",
+  "remoteBridge": {
+    "enabled": true,
+    "reconnectWaitMs": 60000
+  }
+}

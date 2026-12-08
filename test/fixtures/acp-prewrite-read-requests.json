@@ -1,0 +1,28 @@
+{
+  "kiro": {
+    "toolCall": {
+      "toolCallId": "tooluse_1nQvTx5khAsLlD7hxGXfey",
+      "title": "Reading SKILL.md:1",
+      "rawInput": {
+        "__tool_use_purpose": "读取指定文件获取暗号内容",
+        "operations": [{ "mode": "Line", "path": "{skill}" }]
+      }
+    },
+    "options": [
+      { "optionId": "allow_once", "name": "Yes", "kind": "allow_once" },
+      { "optionId": "allow_always", "name": "Always", "kind": "allow_always" },
+      { "optionId": "reject_once", "name": "No", "kind": "reject_once" }
+    ]
+  },
+  "antigravity": {
+    "sessionUpdate": "tool_call",
+    "toolCallId": "call_9945178336894823046",
+    "name": "read_file",
+    "args": { "Path": "{skill}" },
+    "status": "in_progress",
+    "kind": "read",
+    "title": "File SKILL.md",
+    "locations": [{ "path": "{skill}" }],
+    "rawInput": { "Path": "{skill}" }
+  }
+}

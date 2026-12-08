@@ -1,0 +1,2 @@
+mobile/MobileApp.jsx	1	记录当前是键盘还是指针操作，不关闭浮层
+mobile/MobileComposer.jsx	1	手机编辑区并行施工，迁到共用浮层后删本行

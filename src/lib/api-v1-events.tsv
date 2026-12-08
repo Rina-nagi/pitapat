@@ -1,0 +1,22 @@
+# /api/v1/agents/events 上承诺不改的事件。表里没有的 type、行里没列的字段一律可能变。
+# 格式：type<TAB>phase<TAB>required<TAB>optional<TAB>missing<TAB>note
+# required/optional 是逗号分隔的 字段名:类型；类型只认 string/number/boolean/object/array/null/any；没有写 -。
+# missing 是 该行缺这段的牌子（Brand:Claude 或 Brand:pi），都发就写 -。
+# 信封：state、chunk、thinking、tool、approval、approval:resolved、reply、error 另带 windowId、seq、ts；hello、stale、turn 是连接框，字段见各行。
+# phase 只对 thinking / tool 有值，其余写 -。窗口事件里 turnId、group、background、showReply 等控制字段不在承诺内。
+type	phase	required	optional	missing	note
+hello	-	server:string,seq:number,reset:boolean	-	-	连接建立那一刻的切点。server 不对、since 没带或不是非负整数、或 since 大于这一条的 seq 时 reset=true，客户端整份重置，并给每扇正在跑一轮的窗口补一条 turn；同一个 server、since 合法时 reset=false，从 since 的下一条开始补。
+stale	-	windowId:string,turn:any	-	-	同一个 server、since 合法时，某扇窗口在 since 之后的事件已被挤出缓冲：连接不整份重置（hello.reset=false），这扇窗口先收一条 stale，它到 hello.seq 为止的事件不再补，客户端按 stale 带的 turn 重置这一扇窗口；别的窗口照常补。turn 是该窗口当前轮快照，那扇窗口没有在跑的轮时是 null（不是对象）。
+turn	-	windowId:string,turn:object	-	-	连上时已有窗口正在跑一轮，先补它的当前轮快照；turn 内部结构不承诺。
+state	-	state:string	-	-	窗口状态：idle/busy/waiting_model/waiting_approval/error 等。
+chunk	-	text:string	turnId:string	-	流式正文的一段（内部 type 叫 delta，v1 里是 chunk）。
+thinking	start	id:string,startedAt:number	turnId:string	-	思考开始。id 形如 thought-N。
+thinking	delta	id:string,text:string	turnId:string	-	思考正文增量。
+thinking	end	id:string,durationMs:number	turnId:string	-	思考结束。
+tool	start	id:string,name:string,input:string	display:object	-	工具开始。input 截到 300；display 是给界面的友好名/文件名，可有可无。
+tool	update	id:string,name:string,output:string	-	Brand:Claude	工具执行中的输出增量，output 截到 2000；name 与同一 id 的 start 相同（end 可能更准，以 end 为准）。Claude 没有 update 段。
+tool	end	id:string,output:string,isError:boolean	name:string	-	工具结束，output 截到 2000。pi 的 MCP 代理调用到 end 才拿到规范名，可能跟 start / update 不同，以 end 为准。Claude 续跑没见 start 时 name 可能没有，按 id 对 start 补。
+approval	-	requestId:string,tool:string,source:string	title:string,input:string,server:string	-	等用户确认：某工具要先批准。source 目前是 builtin 或 mcp；input 是截到 1000 的 JSON 文本，server 只有 MCP 带。
+approval:resolved	-	requestId:string,decision:string	-	-	确认已处理。decision=allow/allow_session/deny/cancelled 等。
+reply	-	text:string	attachments:array,turn:object,incomplete:boolean	-	这一轮的回话正文；turn 是整轮快照，内部不承诺。
+error	-	-	reported:boolean,text:string	-	出错。reported=true 表示另处已报（此时不带 text），否则带一句 text。

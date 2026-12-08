@@ -1,0 +1,5 @@
+.message-copy-status{flex-shrink:0;padding:var(--space-2) var(--space-3);color:var(--ink-soft);background:var(--surface);font:var(--font-aux)/var(--line-aux) var(--ui);overflow-wrap:anywhere}
+.mobile-shell .home-message-meta:has(.message-copy-button){flex-wrap:nowrap;align-items:center}
+.mobile-shell .home-message-meta>.message-copy-button{margin-inline-start:auto}
+.mobile-shell .home-message-meta > strong{min-width:0;overflow-wrap:anywhere}
+.mobile-shell .home-message-meta > time{flex:none}

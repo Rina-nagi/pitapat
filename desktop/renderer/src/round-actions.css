@@ -1,0 +1,3 @@
+.message-tail,.round-actions{display:flex;align-items:center;gap:var(--space-1)}
+.message-tail:empty{display:none}
+.round-confirm .activity-mark{color:inherit}

@@ -1,0 +1,11213 @@
+{
+ "GET /api/agents/events": {
+  "kind": "stream",
+  "contentType": [
+   "text/event-stream"
+  ]
+ },
+ "GET /api/attachments/limits": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "count": {
+     "t": [
+      "number"
+     ]
+    },
+    "fileBytes": {
+     "t": [
+      "number"
+     ]
+    },
+    "totalBytes": {
+     "t": [
+      "number"
+     ]
+    },
+    "requestBytes": {
+     "t": [
+      "number"
+     ]
+    },
+    "imageTypes": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "GET /api/agents/status": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "*": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "transport": {
+       "t": [
+        "string"
+       ]
+      },
+      "runner": {
+       "t": [
+        "string"
+       ]
+      },
+      "quota": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "provider": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "billing": {
+         "t": [
+          "string"
+         ]
+        },
+        "windows": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "object"
+          ],
+          "f": {
+           "minutes": {
+            "t": [
+             "number"
+            ]
+           },
+           "usedPercent": {
+            "t": [
+             "number"
+            ]
+           },
+           "resetsAt": {
+            "t": [
+             "string"
+            ]
+           }
+          }
+         }
+        },
+        "observedAt": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "now": {
+         "t": [
+          "string"
+         ]
+        },
+        "account": {
+         "t": [
+          "string"
+         ]
+        },
+        "resetCredits": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "availableCount": {
+           "t": [
+            "number"
+           ]
+          },
+          "cards": {
+           "t": [
+            "array"
+           ],
+           "i": {
+            "t": [
+             "object"
+            ],
+            "f": {
+             "id": {
+              "t": [
+               "string"
+              ]
+             },
+             "expiresAt": {
+              "t": [
+               "null"
+              ]
+             },
+             "title": {
+              "t": [
+               "string"
+              ]
+             }
+            }
+           }
+          },
+          "observedAt": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       }
+      },
+      "state": {
+       "t": [
+        "string"
+       ]
+      },
+      "humanReviewHold": {
+       "t": [
+        "null"
+       ]
+      },
+      "modelFailure": {
+       "t": [
+        "null"
+       ]
+      },
+      "queueLength": {
+       "t": [
+        "number"
+       ]
+      },
+      "processAlive": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "login": {
+       "t": [
+        "null"
+       ]
+      },
+      "activity": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "f": {
+        "phase": {
+         "t": [
+          "string"
+         ]
+        },
+        "since": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "turn": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "f": {
+        "startedAt": {
+         "t": [
+          "string"
+         ]
+        },
+        "lastActivityAt": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "process": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "f": {
+        "reason": {
+         "t": [
+          "string"
+         ]
+        },
+        "at": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "restartAttempt": {
+         "t": [
+          "number"
+         ]
+        },
+        "nextRestartAt": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "shell": {
+       "t": [
+        "null"
+       ]
+      },
+      "sessionId": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "localSessionId": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "context": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "tokens": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "limit": {
+         "t": [
+          "number"
+         ]
+        },
+        "window": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "sessionBytes": {
+         "t": [
+          "null"
+         ]
+        }
+       }
+      },
+      "sessionMessages": {
+       "t": [
+        "number"
+       ]
+      },
+      "compactions": {
+       "t": [
+        "number"
+       ]
+      },
+      "speed": {
+       "t": [
+        "null"
+       ]
+      },
+      "lastRotate": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "f": {
+        "at": {
+         "t": [
+          "string"
+         ]
+        },
+        "ok": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "from": {
+         "t": [
+          "string"
+         ]
+        },
+        "to": {
+         "t": [
+          "string"
+         ]
+        },
+        "waitedMs": {
+         "t": [
+          "number"
+         ]
+        },
+        "forced": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "rotationStatus": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "rotationWaitMs": {
+       "t": [
+        "null"
+       ]
+      },
+      "rotateQueued": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "washLocked": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "washFailure": {
+       "t": [
+        "null"
+       ]
+      },
+      "backgroundTasksActive": {
+       "t": [
+        "number"
+       ]
+      },
+      "approvals": {
+       "t": [
+        "array"
+       ]
+      },
+      "stats": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "messages": {
+         "t": [
+          "number"
+         ]
+        },
+        "errors": {
+         "t": [
+          "number"
+         ]
+        },
+        "lastActiveAt": {
+         "t": [
+          "null",
+          "string"
+         ]
+        }
+       }
+      },
+      "autoWash": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "enabled": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "by": {
+         "t": [
+          "string"
+         ]
+        },
+        "limit": {
+         "t": [
+          "number"
+         ]
+        }
+       }
+      },
+      "washRule": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "modes": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "fixedLimit": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "hintTokens": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "hintOnlyWhenOff": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "autoWashActive": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "lastBrainSwitch": {
+       "t": [
+        "null"
+       ]
+      },
+      "avatarRevision": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "online": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "detail": {
+       "t": [
+        "null"
+       ]
+      },
+      "reportedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "residence": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "device": {
+         "t": [
+          "string"
+         ]
+        },
+        "name": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "mouse": {
+         "t": [
+          "string"
+         ]
+        },
+        "kind": {
+         "t": [
+          "string"
+         ]
+        },
+        "thread": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "collected": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "claudeAccount": {
+       "t": [
+        "string"
+       ]
+      },
+      "registeredAt": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/agents/:id/seat": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "id": {
+     "t": [
+      "string"
+     ]
+    },
+    "displayName": {
+     "t": [
+      "string"
+     ]
+    },
+    "runner": {
+     "t": [
+      "string"
+     ]
+    },
+    "permissions": {
+     "t": [
+      "string"
+     ]
+    },
+    "localMcp": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "kimiCu": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "compactKind": {
+     "t": [
+      "string"
+     ]
+    },
+    "idleShutdown": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "autoCompact": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "autoCompactAvailable": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "autoWash": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "enabled": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "by": {
+       "t": [
+        "string"
+       ]
+      },
+      "limit": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "washRule": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "modes": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "fixedLimit": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "hintTokens": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "hintOnlyWhenOff": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "compactionPercent": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "autoWashActive": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "lifetick": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "wakeMessage": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "workDir": {
+     "t": [
+      "string"
+     ]
+    },
+    "workDirOverride": {
+     "t": [
+      "string"
+     ]
+    },
+    "workspace": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "model": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "effort": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "extraArgs": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "contextLimit": {
+     "t": [
+      "number"
+     ]
+    },
+    "contextWindow": {
+     "t": [
+      "null",
+      "number"
+     ]
+    },
+    "capabilities": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "accountSelection": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "approvalCards": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "autoCompact": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "backgroundTasks": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "backgroundWake": {
+       "t": [
+        "string"
+       ]
+      },
+      "canImport": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "compactionCount": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "contextUsage": {
+       "t": [
+        "string"
+       ]
+      },
+      "directImages": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "fixedContextLimit": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "handoffPrewrite": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "idleShutdown": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "interjectMode": {
+       "t": [
+        "string"
+       ]
+      },
+      "interjectOnSlashCommand": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "liveCommandList": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "liveQuota": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "modelRequired": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "modelSelection": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "modelTurns": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "ownLogin": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "persistent": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "resume": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "retract": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "sessionFile": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "slashCommands": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "systemPrompt": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "textSegments": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "wakeItems": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "claudeDocs": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "modelProvider": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "wakeItems": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "path": {
+        "t": [
+         "string"
+        ]
+       },
+       "maxBytes": {
+        "t": [
+         "number"
+        ]
+       },
+       "command": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "timeoutMs": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "quotaSwap": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "provider": {
+       "t": [
+        "string"
+       ]
+      },
+      "from": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "runner": {
+         "t": [
+          "string"
+         ]
+        },
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        },
+        "account": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "to": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "runner": {
+         "t": [
+          "string"
+         ]
+        },
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "resetsAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "state": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "homeIdentity": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "aliases": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "pi": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "provider": {
+       "t": [
+        "string"
+       ]
+      },
+      "model": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "acp": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "provider": {
+       "t": [
+        "string"
+       ]
+      },
+      "model": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/workspaces": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspaces": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "displayName": {
+        "t": [
+         "string"
+        ]
+       },
+       "workDir": {
+        "t": [
+         "string"
+        ]
+       },
+       "conversationRelay": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "enabled": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "content": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "companion": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "defaultCompactKind": {
+        "t": [
+         "string"
+        ]
+       },
+       "activeMain": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "mouseName": {
+        "t": [
+         "string"
+        ]
+       },
+       "lockedMouse": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "windows": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "homeIdentity": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "id": {
+          "t": [
+           "string"
+          ]
+         },
+         "name": {
+          "t": [
+           "string"
+          ]
+         },
+         "aliases": {
+          "t": [
+           "array"
+          ],
+          "i": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       },
+       "sideLimit": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "PATCH /api/workspaces/:id": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspace": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "displayName": {
+       "t": [
+        "string"
+       ]
+      },
+      "workDir": {
+       "t": [
+        "string"
+       ]
+      },
+      "conversationRelay": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "enabled": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "content": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "companion": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "defaultCompactKind": {
+       "t": [
+        "string"
+       ]
+      },
+      "activeMain": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "mouseName": {
+       "t": [
+        "string"
+       ]
+      },
+      "lockedMouse": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "windows": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "homeIdentity": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        },
+        "aliases": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/main-agent/workspaces/:workspace/fallback": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspace": {
+     "t": [
+      "string"
+     ]
+    },
+    "fallback": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "brain": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "runner": {
+         "t": [
+          "string"
+         ]
+        },
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "at": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "swaps": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "provider": {
+        "t": [
+         "string"
+        ]
+       },
+       "resetsAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "fallback": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "runner": {
+          "t": [
+           "string"
+          ]
+         },
+         "provider": {
+          "t": [
+           "string"
+          ]
+         },
+         "model": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "windows": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "agent": {
+           "t": [
+            "string"
+           ]
+          },
+          "state": {
+           "t": [
+            "string"
+           ]
+          },
+          "from": {
+           "t": [
+            "object"
+           ],
+           "f": {
+            "runner": {
+             "t": [
+              "string"
+             ]
+            },
+            "provider": {
+             "t": [
+              "string"
+             ]
+            },
+            "model": {
+             "t": [
+              "string"
+             ]
+            },
+            "account": {
+             "t": [
+              "string"
+             ]
+            }
+           }
+          },
+          "to": {
+           "t": [
+            "object"
+           ],
+           "f": {
+            "runner": {
+             "t": [
+              "string"
+             ]
+            },
+            "provider": {
+             "t": [
+              "string"
+             ]
+            },
+            "model": {
+             "t": [
+              "string"
+             ]
+            }
+           }
+          },
+          "reason": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/chat": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "interjected": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "dmId": {
+     "t": [
+      "string"
+     ]
+    },
+    "inbox": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/rounds/retract": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "text": {
+     "t": [
+      "string"
+     ]
+    },
+    "attachments": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "type": {
+        "t": [
+         "string"
+        ]
+       },
+       "data": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "removed": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "rounds": {
+       "t": [
+        "number"
+       ]
+      },
+      "messageIds": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/agent/:id/rounds": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "rounds": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "messageId": {
+        "t": [
+         "number"
+        ]
+       },
+       "clientMessageId": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "turnId": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "directMessage": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    "next": {
+     "t": [
+      "null"
+     ]
+    },
+    "round": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "messageId": {
+       "t": [
+        "number"
+       ]
+      },
+      "clientMessageId": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "turnId": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "directMessage": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "after": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "reason": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/rounds/regenerate": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "removed": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "rounds": {
+       "t": [
+        "number"
+       ]
+      },
+      "messageIds": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/command": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "interjected": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/group/chat": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "mentions": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "GET /api/agents/:id/sessions": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "current": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "currentLocalSessionId": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "currentTitle": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "total": {
+     "t": [
+      "number"
+     ]
+    },
+    "sessions": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "localSessionId": {
+        "t": [
+         "string"
+        ]
+       },
+       "sessionId": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "startedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "lastActiveAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "runner": {
+        "t": [
+         "string"
+        ]
+       },
+       "orders": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "id": {
+           "t": [
+            "string"
+           ]
+          },
+          "title": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       },
+       "handoff": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agent/:id/history": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "messages": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "content": {
+        "t": [
+         "string"
+        ]
+       },
+       "metadata": {
+        "t": [
+         "string"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       },
+       "role": {
+        "t": [
+         "string"
+        ]
+       },
+       "sourceId": {
+        "t": [
+         "null",
+         "number"
+        ]
+       },
+       "pairGeneration": {
+        "t": [
+         "null",
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "older": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "newer": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "target": {
+     "t": [
+      "number",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/threads/:name": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "name": {
+     "t": [
+      "string"
+     ]
+    },
+    "owner": {
+     "t": [
+      "string"
+     ]
+    },
+    "space": {
+     "t": [
+      "string"
+     ]
+    },
+    "status": {
+     "t": [
+      "string"
+     ]
+    },
+    "kind": {
+     "t": [
+      "string"
+     ]
+    },
+    "goal": {
+     "t": [
+      "string"
+     ]
+    },
+    "next": {
+     "t": [
+      "string"
+     ]
+    },
+    "blocked_by": {
+     "t": [
+      "string"
+     ]
+    },
+    "needs_human": {
+     "t": [
+      "string"
+     ]
+    },
+    "snapshot": {
+     "t": [
+      "string"
+     ]
+    },
+    "design_doc": {
+     "t": [
+      "string"
+     ]
+    },
+    "settled": {
+     "t": [
+      "string"
+     ]
+    },
+    "prev": {
+     "t": [
+      "null"
+     ]
+    },
+    "project": {
+     "t": [
+      "string"
+     ]
+    },
+    "parent": {
+     "t": [
+      "string"
+     ]
+    },
+    "map_item": {
+     "t": [
+      "number",
+      "string"
+     ]
+    },
+    "holder": {
+     "t": [
+      "string"
+     ]
+    },
+    "archived_at": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "created_at": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "updated_at": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "archived": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "discussion_log_count": {
+     "t": [
+      "number"
+     ]
+    },
+    "progress": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "done": {
+       "t": [
+        "number"
+       ]
+      },
+      "total": {
+       "t": [
+        "number"
+       ]
+      },
+      "current_idx": {
+       "t": [
+        "null",
+        "number"
+       ]
+      }
+     }
+    },
+    "plan": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "idx": {
+        "t": [
+         "number"
+        ]
+       },
+       "done": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "order_id": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "order": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "log": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "at": {
+        "t": [
+         "string"
+        ]
+       },
+       "who": {
+        "t": [
+         "string"
+        ]
+       },
+       "what": {
+        "t": [
+         "string"
+        ]
+       },
+       "phase": {
+        "t": [
+         "string"
+        ]
+       },
+       "date": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "log_cursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "log_count": {
+     "t": [
+      "number"
+     ]
+    },
+    "branches": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "holder": {
+        "t": [
+         "string"
+        ]
+       },
+       "progress": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "done": {
+          "t": [
+           "number"
+          ]
+         },
+         "total": {
+          "t": [
+           "number"
+          ]
+         },
+         "current_idx": {
+          "t": [
+           "null"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "orders": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "n": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "asks": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "thread": {
+        "t": [
+         "string"
+        ]
+       },
+       "project": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "asked_by": {
+        "t": [
+         "string"
+        ]
+       },
+       "asked_at": {
+        "t": [
+         "string"
+        ]
+       },
+       "asked_at_estimated": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "order_id": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "state": {
+        "t": [
+         "string"
+        ]
+       },
+       "reply": {
+        "t": [
+         "null"
+        ]
+       },
+       "closed": {
+        "t": [
+         "null"
+        ]
+       },
+       "asker": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "window": {
+          "t": [
+           "string"
+          ]
+         },
+         "name": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "can_dismiss": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    "discussion_log": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "at": {
+        "t": [
+         "string"
+        ]
+       },
+       "who": {
+        "t": [
+         "string"
+        ]
+       },
+       "what": {
+        "t": [
+         "string"
+        ]
+       },
+       "date": {
+        "t": [
+         "string"
+        ]
+       },
+       "phase": {
+        "t": [
+         "string"
+        ]
+       },
+       "id": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "extra": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "preserved": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "source": {
+     "t": [
+      "string"
+     ]
+    },
+    "discussion_cursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/threads": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "array",
+    "object"
+   ],
+   "f": {
+    "threads": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "owner": {
+        "t": [
+         "string"
+        ]
+       },
+       "space": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "goal": {
+        "t": [
+         "string"
+        ]
+       },
+       "next": {
+        "t": [
+         "string"
+        ]
+       },
+       "blocked_by": {
+        "t": [
+         "string"
+        ]
+       },
+       "needs_human": {
+        "t": [
+         "string"
+        ]
+       },
+       "snapshot": {
+        "t": [
+         "string"
+        ]
+       },
+       "design_doc": {
+        "t": [
+         "string"
+        ]
+       },
+       "settled": {
+        "t": [
+         "string"
+        ]
+       },
+       "prev": {
+        "t": [
+         "null"
+        ]
+       },
+       "project": {
+        "t": [
+         "string"
+        ]
+       },
+       "parent": {
+        "t": [
+         "string"
+        ]
+       },
+       "map_item": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "holder": {
+        "t": [
+         "string"
+        ]
+       },
+       "archived_at": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "created_at": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "updated_at": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "archived": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "progress": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "done": {
+          "t": [
+           "number"
+          ]
+         },
+         "total": {
+          "t": [
+           "number"
+          ]
+         },
+         "current_idx": {
+          "t": [
+           "null",
+           "number"
+          ]
+         }
+        }
+       },
+       "goal_head": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "counts": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "project": {
+        "t": [
+         "string"
+        ]
+       },
+       "lines": {
+        "t": [
+         "number"
+        ]
+       },
+       "discussing_main": {
+        "t": [
+         "number"
+        ]
+       },
+       "building": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    }
+   },
+   "i": {
+    "t": [
+     "object"
+    ],
+    "f": {
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "owner": {
+      "t": [
+       "string"
+      ]
+     },
+     "space": {
+      "t": [
+       "string"
+      ]
+     },
+     "status": {
+      "t": [
+       "string"
+      ]
+     },
+     "kind": {
+      "t": [
+       "string"
+      ]
+     },
+     "goal": {
+      "t": [
+       "string"
+      ]
+     },
+     "next": {
+      "t": [
+       "string"
+      ]
+     },
+     "blocked_by": {
+      "t": [
+       "string"
+      ]
+     },
+     "needs_human": {
+      "t": [
+       "string"
+      ]
+     },
+     "snapshot": {
+      "t": [
+       "string"
+      ]
+     },
+     "design_doc": {
+      "t": [
+       "string"
+      ]
+     },
+     "settled": {
+      "t": [
+       "string"
+      ]
+     },
+     "prev": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "project": {
+      "t": [
+       "string"
+      ]
+     },
+     "parent": {
+      "t": [
+       "string"
+      ]
+     },
+     "map_item": {
+      "t": [
+       "number",
+       "string"
+      ]
+     },
+     "holder": {
+      "t": [
+       "string"
+      ]
+     },
+     "archived_at": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "created_at": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "updated_at": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "archived": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "progress": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "done": {
+        "t": [
+         "number"
+        ]
+       },
+       "total": {
+        "t": [
+         "number"
+        ]
+       },
+       "current_idx": {
+        "t": [
+         "null",
+         "number"
+        ]
+       }
+      }
+     },
+     "goal_head": {
+      "t": [
+       "string"
+      ]
+     },
+     "plan": {
+      "t": [
+       "array"
+      ],
+      "i": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "idx": {
+         "t": [
+          "number"
+         ]
+        },
+        "done": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        },
+        "order": {
+         "t": [
+          "string"
+         ]
+        },
+        "order_id": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     },
+     "log": {
+      "t": [
+       "array"
+      ]
+     },
+     "extra": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "preserved": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     },
+     "discussion_log": {
+      "t": [
+       "array"
+      ],
+      "i": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "date": {
+         "t": [
+          "string"
+         ]
+        },
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "what": {
+         "t": [
+          "string"
+         ]
+        },
+        "phase": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     },
+     "source": {
+      "t": [
+       "string"
+      ]
+     },
+     "branches": {
+      "t": [
+       "array"
+      ],
+      "i": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "status": {
+         "t": [
+          "string"
+         ]
+        },
+        "holder": {
+         "t": [
+          "string"
+         ]
+        },
+        "progress": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "done": {
+           "t": [
+            "number"
+           ]
+          },
+          "total": {
+           "t": [
+            "number"
+           ]
+          }
+         }
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     },
+     "pending_owner": {
+      "t": [
+       "string"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "GET /api/asks": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "asks": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "thread": {
+        "t": [
+         "string"
+        ]
+       },
+       "project": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "asked_by": {
+        "t": [
+         "string"
+        ]
+       },
+       "asked_at": {
+        "t": [
+         "string"
+        ]
+       },
+       "asked_at_estimated": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "order_id": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "state": {
+        "t": [
+         "string"
+        ]
+       },
+       "reply": {
+        "t": [
+         "null",
+         "object"
+        ],
+        "f": {
+         "to": {
+          "t": [
+           "string"
+          ]
+         },
+         "cc": {
+          "t": [
+           "array"
+          ]
+         },
+         "text": {
+          "t": [
+           "string"
+          ]
+         },
+         "at": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "closed": {
+        "t": [
+         "null",
+         "object"
+        ],
+        "f": {
+         "by": {
+          "t": [
+           "string"
+          ]
+         },
+         "decision": {
+          "t": [
+           "string"
+          ]
+         },
+         "at": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "asker": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "window": {
+          "t": [
+           "string"
+          ]
+         },
+         "name": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "can_dismiss": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/maps/:project": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "project": {
+     "t": [
+      "string"
+     ]
+    },
+    "progress": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "done": {
+       "t": [
+        "number"
+       ]
+      },
+      "total": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "items": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "project": {
+        "t": [
+         "string"
+        ]
+       },
+       "parent_id": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "idx": {
+        "t": [
+         "number"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "legacy_done": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "done": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "children": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "id": {
+           "t": [
+            "number"
+           ]
+          },
+          "project": {
+           "t": [
+            "string"
+           ]
+          },
+          "parent_id": {
+           "t": [
+            "number"
+           ]
+          },
+          "idx": {
+           "t": [
+            "number"
+           ]
+          },
+          "text": {
+           "t": [
+            "string"
+           ]
+          },
+          "legacy_done": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "done": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "children": {
+           "t": [
+            "array"
+           ],
+           "i": {
+            "t": [
+             "object"
+            ],
+            "f": {
+             "id": {
+              "t": [
+               "number"
+              ]
+             },
+             "project": {
+              "t": [
+               "string"
+              ]
+             },
+             "parent_id": {
+              "t": [
+               "number"
+              ]
+             },
+             "idx": {
+              "t": [
+               "number"
+              ]
+             },
+             "text": {
+              "t": [
+               "string"
+              ]
+             },
+             "legacy_done": {
+              "t": [
+               "boolean"
+              ]
+             },
+             "done": {
+              "t": [
+               "boolean"
+              ]
+             },
+             "children": {
+              "t": [
+               "array"
+              ]
+             },
+             "threads": {
+              "t": [
+               "array"
+              ],
+              "i": {
+               "t": [
+                "object"
+               ],
+               "f": {
+                "name": {
+                 "t": [
+                  "string"
+                 ]
+                },
+                "status": {
+                 "t": [
+                  "string"
+                 ]
+                },
+                "holder": {
+                 "t": [
+                  "string"
+                 ]
+                },
+                "progress": {
+                 "t": [
+                  "object"
+                 ],
+                 "f": {
+                  "done": {
+                   "t": [
+                    "number"
+                   ]
+                  },
+                  "total": {
+                   "t": [
+                    "number"
+                   ]
+                  },
+                  "current_idx": {
+                   "t": [
+                    "null"
+                   ]
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "threads": {
+           "t": [
+            "array"
+           ],
+           "i": {
+            "t": [
+             "object"
+            ],
+            "f": {
+             "name": {
+              "t": [
+               "string"
+              ]
+             },
+             "status": {
+              "t": [
+               "string"
+              ]
+             },
+             "holder": {
+              "t": [
+               "string"
+              ]
+             },
+             "progress": {
+              "t": [
+               "object"
+              ],
+              "f": {
+               "done": {
+                "t": [
+                 "number"
+                ]
+               },
+               "total": {
+                "t": [
+                 "number"
+                ]
+               },
+               "current_idx": {
+                "t": [
+                 "null",
+                 "number"
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "threads": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "name": {
+           "t": [
+            "string"
+           ]
+          },
+          "status": {
+           "t": [
+            "string"
+           ]
+          },
+          "holder": {
+           "t": [
+            "string"
+           ]
+          },
+          "progress": {
+           "t": [
+            "object"
+           ],
+           "f": {
+            "done": {
+             "t": [
+              "number"
+             ]
+            },
+            "total": {
+             "t": [
+              "number"
+             ]
+            },
+            "current_idx": {
+             "t": [
+              "null",
+              "number"
+             ]
+            }
+           }
+          }
+         }
+        }
+       },
+       "children_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "children_done": {
+        "t": [
+         "number"
+        ]
+       },
+       "thread_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "leaf_progress": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "done": {
+          "t": [
+           "number"
+          ]
+         },
+         "total": {
+          "t": [
+           "number"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "generated_at": {
+     "t": [
+      "string"
+     ]
+    },
+    "has_items": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "item": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "parent_id": {
+       "t": [
+        "number",
+        "string"
+       ]
+      },
+      "idx": {
+       "t": [
+        "number"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      },
+      "done": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "children_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "children_done": {
+       "t": [
+        "number"
+       ]
+      },
+      "thread_count": {
+       "t": [
+        "number"
+       ]
+      },
+      "leaf_progress": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "done": {
+         "t": [
+          "number"
+         ]
+        },
+        "total": {
+         "t": [
+          "number"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "threads": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "holder": {
+        "t": [
+         "string"
+        ]
+       },
+       "progress": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "done": {
+          "t": [
+           "number"
+          ]
+         },
+         "total": {
+          "t": [
+           "number"
+          ]
+         },
+         "current_idx": {
+          "t": [
+           "null"
+          ]
+         }
+        }
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "next": {
+        "t": [
+         "string"
+        ]
+       },
+       "blocked_by": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/orders/:id/transition": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "id": {
+     "t": [
+      "string"
+     ]
+    },
+    "project_id": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "parent_order_id": {
+     "t": [
+      "null"
+     ]
+    },
+    "title": {
+     "t": [
+      "string"
+     ]
+    },
+    "description": {
+     "t": [
+      "null"
+     ]
+    },
+    "status": {
+     "t": [
+      "string"
+     ]
+    },
+    "assignee": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "repo": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "priority": {
+     "t": [
+      "number"
+     ]
+    },
+    "commit_hash": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "git_branch": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "files_changed": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "blocked_by": {
+     "t": [
+      "null"
+     ]
+    },
+    "pause_reason": {
+     "t": [
+      "null"
+     ]
+    },
+    "needs_restart": {
+     "t": [
+      "number"
+     ]
+    },
+    "audit_revision": {
+     "t": [
+      "number"
+     ]
+    },
+    "frozen": {
+     "t": [
+      "number"
+     ]
+    },
+    "timeline": {
+     "t": [
+      "string"
+     ]
+    },
+    "created_by": {
+     "t": [
+      "string"
+     ]
+    },
+    "created_at": {
+     "t": [
+      "string"
+     ]
+    },
+    "updated_at": {
+     "t": [
+      "string"
+     ]
+    },
+    "completed_at": {
+     "t": [
+      "null"
+     ]
+    },
+    "thread": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "brain": {
+     "t": [
+      "null"
+     ]
+    },
+    "delivery_flow": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "commit_verify": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "verified": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "commit": {
+       "t": [
+        "string"
+       ]
+      },
+      "repo": {
+       "t": [
+        "string"
+       ]
+      },
+      "files": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "reason": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "blockedSkipped": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "original": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "to_status": {
+       "t": [
+        "string"
+       ]
+      },
+      "actor": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/phone/pair": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "token": {
+     "t": [
+      "string"
+     ]
+    },
+    "phone": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "origin": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "homePhoneId": {
+       "t": [
+        "null",
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "PATCH /api/agents/:id/settings": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "model": {
+     "t": [
+      "string"
+     ]
+    },
+    "autoWash": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "enabled": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "by": {
+       "t": [
+        "string"
+       ]
+      },
+      "limit": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "washRule": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "modes": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "fixedLimit": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "hintTokens": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "hintOnlyWhenOff": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "autoWashActive": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "restart": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "queued": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "homeIdentity": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "aliases": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "effort": {
+     "t": [
+      "string"
+     ]
+    },
+    "lifetick": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "wakeMessage": {
+     "t": [
+      "string"
+     ]
+    },
+    "permissions": {
+     "t": [
+      "string"
+     ]
+    },
+    "localMcp": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "kimiCu": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "wakeItems": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "path": {
+        "t": [
+         "string"
+        ]
+       },
+       "maxBytes": {
+        "t": [
+         "number"
+        ]
+       },
+       "command": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "timeoutMs": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "autoCompact": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "compactKind": {
+     "t": [
+      "string"
+     ]
+    },
+    "idleShutdown": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agents/:id/status": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "id": {
+     "t": [
+      "string"
+     ]
+    },
+    "transport": {
+     "t": [
+      "string"
+     ]
+    },
+    "runner": {
+     "t": [
+      "string"
+     ]
+    },
+    "quota": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "provider": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "billing": {
+       "t": [
+        "string"
+       ]
+      },
+      "windows": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "minutes": {
+          "t": [
+           "number"
+          ]
+         },
+         "usedPercent": {
+          "t": [
+           "number"
+          ]
+         },
+         "resetsAt": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       }
+      },
+      "observedAt": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "now": {
+       "t": [
+        "string"
+       ]
+      },
+      "resetCredits": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "availableCount": {
+         "t": [
+          "number"
+         ]
+        },
+        "cards": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "object"
+          ],
+          "f": {
+           "id": {
+            "t": [
+             "string"
+            ]
+           },
+           "expiresAt": {
+            "t": [
+             "null"
+            ]
+           },
+           "title": {
+            "t": [
+             "string"
+            ]
+           }
+          }
+         }
+        },
+        "observedAt": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "state": {
+     "t": [
+      "string"
+     ]
+    },
+    "humanReviewHold": {
+     "t": [
+      "null"
+     ]
+    },
+    "modelFailure": {
+     "t": [
+      "null"
+     ]
+    },
+    "queueLength": {
+     "t": [
+      "number"
+     ]
+    },
+    "processAlive": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "login": {
+     "t": [
+      "null"
+     ]
+    },
+    "activity": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "phase": {
+       "t": [
+        "string"
+       ]
+      },
+      "since": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "turn": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "startedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "lastActivityAt": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "process": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "reason": {
+       "t": [
+        "string"
+       ]
+      },
+      "at": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "restartAttempt": {
+       "t": [
+        "number"
+       ]
+      },
+      "nextRestartAt": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "shell": {
+     "t": [
+      "null"
+     ]
+    },
+    "sessionId": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "localSessionId": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "context": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "tokens": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "limit": {
+       "t": [
+        "number"
+       ]
+      },
+      "window": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "sessionBytes": {
+       "t": [
+        "null",
+        "number"
+       ]
+      }
+     }
+    },
+    "sessionMessages": {
+     "t": [
+      "number"
+     ]
+    },
+    "compactions": {
+     "t": [
+      "number"
+     ]
+    },
+    "speed": {
+     "t": [
+      "null"
+     ]
+    },
+    "lastRotate": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "at": {
+       "t": [
+        "string"
+       ]
+      },
+      "ok": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "from": {
+       "t": [
+        "string"
+       ]
+      },
+      "to": {
+       "t": [
+        "string"
+       ]
+      },
+      "waitedMs": {
+       "t": [
+        "number"
+       ]
+      },
+      "forced": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "rotationStatus": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "rotationWaitMs": {
+     "t": [
+      "null"
+     ]
+    },
+    "rotateQueued": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "washLocked": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "washFailure": {
+     "t": [
+      "null"
+     ]
+    },
+    "backgroundTasksActive": {
+     "t": [
+      "number"
+     ]
+    },
+    "approvals": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "type": {
+        "t": [
+         "string"
+        ]
+       },
+       "requestId": {
+        "t": [
+         "string"
+        ]
+       },
+       "tool": {
+        "t": [
+         "string"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "input": {
+        "t": [
+         "string"
+        ]
+       },
+       "source": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "stats": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "messages": {
+       "t": [
+        "number"
+       ]
+      },
+      "errors": {
+       "t": [
+        "number"
+       ]
+      },
+      "lastActiveAt": {
+       "t": [
+        "null",
+        "string"
+       ]
+      }
+     }
+    },
+    "autoWash": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "enabled": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "by": {
+       "t": [
+        "string"
+       ]
+      },
+      "limit": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "washRule": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "modes": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "fixedLimit": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "hintTokens": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "hintOnlyWhenOff": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "autoWashActive": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "lastBrainSwitch": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "agent": {
+       "t": [
+        "string"
+       ]
+      },
+      "by": {
+       "t": [
+        "string"
+       ]
+      },
+      "from": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "runner": {
+         "t": [
+          "string"
+         ]
+        },
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "account": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "to": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "runner": {
+         "t": [
+          "string"
+         ]
+        },
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        },
+        "account": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "ok": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "carried": {
+       "t": [
+        "string"
+       ]
+      },
+      "reason": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "wasWorking": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "crossedAccount": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "at": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "avatarRevision": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "online": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "registeredAt": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/abort": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "reason": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/restart": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "interrupted": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/wake": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "reason": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/projects": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "array"
+   ],
+   "i": {
+    "t": [
+     "object"
+    ],
+    "f": {
+     "id": {
+      "t": [
+       "string"
+      ]
+     },
+     "name": {
+      "t": [
+       "string"
+      ]
+     },
+     "prefix": {
+      "t": [
+       "string"
+      ]
+     },
+     "folder": {
+      "t": [
+       "string"
+      ]
+     },
+     "description": {
+      "t": [
+       "string"
+      ]
+     },
+     "archived": {
+      "t": [
+       "boolean"
+      ]
+     },
+     "repos": {
+      "t": [
+       "array",
+       "null"
+      ],
+      "i": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/orders?ids": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "array"
+   ],
+   "i": {
+    "t": [
+     "object"
+    ],
+    "f": {
+     "id": {
+      "t": [
+       "string"
+      ]
+     },
+     "project_id": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "parent_order_id": {
+      "t": [
+       "null"
+      ]
+     },
+     "title": {
+      "t": [
+       "string"
+      ]
+     },
+     "description": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "status": {
+      "t": [
+       "string"
+      ]
+     },
+     "assignee": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "repo": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "priority": {
+      "t": [
+       "number"
+      ]
+     },
+     "commit_hash": {
+      "t": [
+       "null"
+      ]
+     },
+     "git_branch": {
+      "t": [
+       "null"
+      ]
+     },
+     "files_changed": {
+      "t": [
+       "null"
+      ]
+     },
+     "blocked_by": {
+      "t": [
+       "null"
+      ]
+     },
+     "pause_reason": {
+      "t": [
+       "null"
+      ]
+     },
+     "needs_restart": {
+      "t": [
+       "number"
+      ]
+     },
+     "audit_revision": {
+      "t": [
+       "number"
+      ]
+     },
+     "frozen": {
+      "t": [
+       "number"
+      ]
+     },
+     "timeline": {
+      "t": [
+       "string"
+      ]
+     },
+     "created_by": {
+      "t": [
+       "string"
+      ]
+     },
+     "created_at": {
+      "t": [
+       "string"
+      ]
+     },
+     "updated_at": {
+      "t": [
+       "string"
+      ]
+     },
+     "completed_at": {
+      "t": [
+       "null"
+      ]
+     },
+     "thread": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "brain": {
+      "t": [
+       "null",
+       "string"
+      ]
+     },
+     "delivery_flow": {
+      "t": [
+       "null",
+       "object"
+      ],
+      "f": {
+       "review": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "who": {
+          "t": [
+           "string"
+          ]
+         },
+         "workspace": {
+          "t": [
+           "null",
+           "string"
+          ]
+         }
+        }
+       },
+       "merge": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "who": {
+          "t": [
+           "string"
+          ]
+         },
+         "workspace": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "after_merge": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "who": {
+          "t": [
+           "string"
+          ]
+         },
+         "workspace": {
+          "t": [
+           "null",
+           "string"
+          ]
+         }
+        }
+       },
+       "source": {
+        "t": [
+         "string"
+        ]
+       },
+       "at": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/orders/:id": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "id": {
+     "t": [
+      "string"
+     ]
+    },
+    "project_id": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "parent_order_id": {
+     "t": [
+      "null"
+     ]
+    },
+    "title": {
+     "t": [
+      "string"
+     ]
+    },
+    "description": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "status": {
+     "t": [
+      "string"
+     ]
+    },
+    "assignee": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "repo": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "priority": {
+     "t": [
+      "number"
+     ]
+    },
+    "commit_hash": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "git_branch": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "files_changed": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "blocked_by": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "pause_reason": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "needs_restart": {
+     "t": [
+      "number"
+     ]
+    },
+    "audit_revision": {
+     "t": [
+      "number"
+     ]
+    },
+    "frozen": {
+     "t": [
+      "number"
+     ]
+    },
+    "timeline": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "actor": {
+        "t": [
+         "string"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       },
+       "from": {
+        "t": [
+         "string"
+        ]
+       },
+       "comment": {
+        "t": [
+         "string"
+        ]
+       },
+       "cancelled": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "delivery_flow": {
+        "t": [
+         "string"
+        ]
+       },
+       "git_branch": {
+        "t": [
+         "string"
+        ]
+       },
+       "delivery_forced": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "reason": {
+          "t": [
+           "string"
+          ]
+         },
+         "problems": {
+          "t": [
+           "array"
+          ],
+          "i": {
+           "t": [
+            "object"
+           ],
+           "f": {
+            "line": {
+             "t": [
+              "string"
+             ]
+            },
+            "why": {
+             "t": [
+              "string"
+             ]
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "created_by": {
+     "t": [
+      "string"
+     ]
+    },
+    "created_at": {
+     "t": [
+      "string"
+     ]
+    },
+    "updated_at": {
+     "t": [
+      "string"
+     ]
+    },
+    "completed_at": {
+     "t": [
+      "null"
+     ]
+    },
+    "thread": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "brain": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "runner": {
+       "t": [
+        "string"
+       ]
+      },
+      "provider": {
+       "t": [
+        "string"
+       ]
+      },
+      "model": {
+       "t": [
+        "string"
+       ]
+      },
+      "permissions": {
+       "t": [
+        "string"
+       ]
+      },
+      "effort": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "delivery_flow": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "review": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "workspace": {
+         "t": [
+          "null",
+          "string"
+         ]
+        }
+       }
+      },
+      "merge": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "workspace": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "after_merge": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "workspace": {
+         "t": [
+          "null",
+          "string"
+         ]
+        }
+       }
+      },
+      "source": {
+       "t": [
+        "string"
+       ]
+      },
+      "at": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "allow_metered": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "timeline_count": {
+     "t": [
+      "number"
+     ]
+    },
+    "timeline_cursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "logs": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "work_order_id": {
+        "t": [
+         "string"
+        ]
+       },
+       "agent_name": {
+        "t": [
+         "string"
+        ]
+       },
+       "action": {
+        "t": [
+         "string"
+        ]
+       },
+       "detail": {
+        "t": [
+         "string"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "logs_count": {
+     "t": [
+      "number"
+     ]
+    },
+    "logs_cursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "revisions": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "order_id": {
+        "t": [
+         "string"
+        ]
+       },
+       "audit_revision": {
+        "t": [
+         "number"
+        ]
+       },
+       "git_branch": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "commit_hash": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "files_changed": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "frozen_by": {
+        "t": [
+         "string"
+        ]
+       },
+       "frozen_at": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/group/history": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "messages": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "content": {
+        "t": [
+         "string"
+        ]
+       },
+       "metadata": {
+        "t": [
+         "string"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       },
+       "role": {
+        "t": [
+         "string"
+        ]
+       },
+       "before": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "older": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "newer": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "target": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/orders/:id/accept": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "order": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "project_id": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "parent_order_id": {
+       "t": [
+        "null"
+       ]
+      },
+      "title": {
+       "t": [
+        "string"
+       ]
+      },
+      "description": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "assignee": {
+       "t": [
+        "string"
+       ]
+      },
+      "repo": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "priority": {
+       "t": [
+        "number"
+       ]
+      },
+      "commit_hash": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "git_branch": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "files_changed": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "blocked_by": {
+       "t": [
+        "null"
+       ]
+      },
+      "pause_reason": {
+       "t": [
+        "null"
+       ]
+      },
+      "needs_restart": {
+       "t": [
+        "number"
+       ]
+      },
+      "audit_revision": {
+       "t": [
+        "number"
+       ]
+      },
+      "frozen": {
+       "t": [
+        "number"
+       ]
+      },
+      "timeline": {
+       "t": [
+        "string"
+       ]
+      },
+      "created_by": {
+       "t": [
+        "string"
+       ]
+      },
+      "created_at": {
+       "t": [
+        "string"
+       ]
+      },
+      "updated_at": {
+       "t": [
+        "string"
+       ]
+      },
+      "completed_at": {
+       "t": [
+        "null"
+       ]
+      },
+      "thread": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "brain": {
+       "t": [
+        "null"
+       ]
+      },
+      "delivery_flow": {
+       "t": [
+        "null",
+        "string"
+       ]
+      }
+     }
+    },
+    "from": {
+     "t": [
+      "string"
+     ]
+    },
+    "to": {
+     "t": [
+      "string"
+     ]
+    },
+    "frozen": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "audit_revision": {
+       "t": [
+        "number"
+       ]
+      },
+      "snapshot": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "order_id": {
+         "t": [
+          "string"
+         ]
+        },
+        "audit_revision": {
+         "t": [
+          "number"
+         ]
+        },
+        "git_branch": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "commit_hash": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "files_changed": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "frozen_by": {
+         "t": [
+          "string"
+         ]
+        },
+        "frozen_at": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "original": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "actor": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/meetings": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "meetings": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "topic": {
+        "t": [
+         "string"
+        ]
+       },
+       "initiator": {
+        "t": [
+         "string"
+        ]
+       },
+       "members": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "createdAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "archiveFile": {
+        "t": [
+         "null"
+        ]
+       },
+       "nextSpeaker": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "conclusion": {
+        "t": [
+         "null"
+        ]
+       },
+       "closing": {
+        "t": [
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "endedTotal": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/browser/owner": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "available": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "owner": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "releasePending": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "displayName": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agent/:id/todo": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "sessionId": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "items": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "updatedAt": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "turnsSinceUpdate": {
+     "t": [
+      "number"
+     ]
+    },
+    "lastReminderAt": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agent/:id/background-tasks": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "sessionId": {
+     "t": [
+      "string"
+     ]
+    },
+    "updatedAt": {
+     "t": [
+      "string"
+     ]
+    },
+    "tasks": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "taskId": {
+        "t": [
+         "string"
+        ]
+       },
+       "runId": {
+        "t": [
+         "string"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "subagentType": {
+        "t": [
+         "null"
+        ]
+       },
+       "name": {
+        "t": [
+         "null"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "startedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "lastActivity": {
+        "t": [
+         "null"
+        ]
+       },
+       "observedTimes": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/side-windows": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "sides": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "displayName": {
+        "t": [
+         "string"
+        ]
+       },
+       "workspace": {
+        "t": [
+         "string"
+        ]
+       },
+       "mouseName": {
+        "t": [
+         "string"
+        ]
+       },
+       "side": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "parent": {
+          "t": [
+           "null",
+           "string"
+          ]
+         },
+         "branch": {
+          "t": [
+           "string"
+          ]
+         },
+         "parentThread": {
+          "t": [
+           "string"
+          ]
+         },
+         "collected": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "resume": {
+          "t": [
+           "string"
+          ]
+         },
+         "collectedAt": {
+          "t": [
+           "number"
+          ]
+         },
+         "reported": {
+          "t": [
+           "object"
+          ],
+          "f": {
+           "orders": {
+            "t": [
+             "array"
+            ],
+            "i": {
+             "t": [
+              "string"
+             ]
+            }
+           },
+           "logs": {
+            "t": [
+             "array"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "brain": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "runner": {
+          "t": [
+           "string"
+          ]
+         },
+         "provider": {
+          "t": [
+           "null",
+           "string"
+          ]
+         },
+         "model": {
+          "t": [
+           "null",
+           "string"
+          ]
+         },
+         "account": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "effort": {
+        "t": [
+         "null",
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "queued": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "parent": {
+        "t": [
+         "string"
+        ]
+       },
+       "workspace": {
+        "t": [
+         "string"
+        ]
+       },
+       "thread": {
+        "t": [
+         "string"
+        ]
+       },
+       "count": {
+        "t": [
+         "number"
+        ]
+       },
+       "since": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "workspaces": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "workspace": {
+        "t": [
+         "string"
+        ]
+       },
+       "limit": {
+        "t": [
+         "number"
+        ]
+       },
+       "awake": {
+        "t": [
+         "number"
+        ]
+       },
+       "collectedCount": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/workspaces/:id/side-limit": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspace": {
+     "t": [
+      "string"
+     ]
+    },
+    "limit": {
+     "t": [
+      "number"
+     ]
+    },
+    "awake": {
+     "t": [
+      "number"
+     ]
+    },
+    "collectedCount": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/main-agent": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspace": {
+     "t": [
+      "string"
+     ]
+    },
+    "window": {
+     "t": [
+      "string"
+     ]
+    },
+    "problem": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/main-agent": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspace": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "window": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "problem": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/asks/:id/reply": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ask": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "number",
+        "string"
+       ]
+      },
+      "thread": {
+       "t": [
+        "string"
+       ]
+      },
+      "project": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      },
+      "asked_by": {
+       "t": [
+        "string"
+       ]
+      },
+      "asked_at": {
+       "t": [
+        "string"
+       ]
+      },
+      "asked_at_estimated": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "order_id": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "state": {
+       "t": [
+        "string"
+       ]
+      },
+      "reply": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "to": {
+         "t": [
+          "string"
+         ]
+        },
+        "cc": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        },
+        "at": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "closed": {
+       "t": [
+        "null"
+       ]
+      },
+      "asker": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "window": {
+         "t": [
+          "string"
+         ]
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "can_dismiss": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "undelivered": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "original": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "to": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/group/events": {
+  "kind": "stream",
+  "contentType": [
+   "text/event-stream"
+  ]
+ },
+ "GET /api/device/resources": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "disk": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "freeBytes": {
+       "t": [
+        "number"
+       ]
+      },
+      "totalBytes": {
+       "t": [
+        "number"
+       ]
+      },
+      "low": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "memory": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "availableBytes": {
+       "t": [
+        "number"
+       ]
+      },
+      "totalBytes": {
+       "t": [
+        "number"
+       ]
+      },
+      "low": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/files/locations": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "locations": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "workspaceId": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/files/directory": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "location": {
+     "t": [
+      "string"
+     ]
+    },
+    "path": {
+     "t": [
+      "string"
+     ]
+    },
+    "entries": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "size": {
+        "t": [
+         "number"
+        ]
+       },
+       "modifiedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "restricted": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "symbolicLink": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    "total": {
+     "t": [
+      "number"
+     ]
+    },
+    "returned": {
+     "t": [
+      "number"
+     ]
+    },
+    "truncated": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/files/file": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "location": {
+     "t": [
+      "string"
+     ]
+    },
+    "path": {
+     "t": [
+      "string"
+     ]
+    },
+    "name": {
+     "t": [
+      "string"
+     ]
+    },
+    "size": {
+     "t": [
+      "number"
+     ]
+    },
+    "modifiedAt": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "type": {
+     "t": [
+      "string"
+     ]
+    },
+    "mimeType": {
+     "t": [
+      "string"
+     ]
+    },
+    "encoding": {
+     "t": [
+      "string"
+     ]
+    },
+    "content": {
+     "t": [
+      "string"
+     ]
+    },
+    "returnedBytes": {
+     "t": [
+      "number"
+     ]
+    },
+    "truncated": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/files/image": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "image/png"
+  ]
+ },
+ "POST /api/agents/:id/session/switch": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "localSessionId": {
+     "t": [
+      "string"
+     ]
+    },
+    "sessionId": {
+     "t": [
+      "string"
+     ]
+    },
+    "previous": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "PATCH /api/agents/:id": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "id": {
+     "t": [
+      "string"
+     ]
+    },
+    "displayName": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/agents/:id/avatar": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agents/:id/avatar": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "image/png"
+  ]
+ },
+ "POST /api/workspaces/:id/archive": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "archive": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "workspaceId": {
+       "t": [
+        "string"
+       ]
+      },
+      "workspaceName": {
+       "t": [
+        "string"
+       ]
+      },
+      "mouseName": {
+       "t": [
+        "string"
+       ]
+      },
+      "workDir": {
+       "t": [
+        "string"
+       ]
+      },
+      "windowCount": {
+       "t": [
+        "number"
+       ]
+      },
+      "archivedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "restoredAt": {
+       "t": [
+        "null"
+       ]
+      },
+      "workDirExists": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "active": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "avatarSkipped": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/workspace-archives": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "archives": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "workspaceId": {
+        "t": [
+         "string"
+        ]
+       },
+       "workspaceName": {
+        "t": [
+         "string"
+        ]
+       },
+       "mouseName": {
+        "t": [
+         "string"
+        ]
+       },
+       "workDir": {
+        "t": [
+         "string"
+        ]
+       },
+       "windowCount": {
+        "t": [
+         "number"
+        ]
+       },
+       "archivedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "restoredAt": {
+        "t": [
+         "null"
+        ]
+       },
+       "workDirExists": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "active": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "avatarSkipped": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "unreadable": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/workspace-archives/:id/restore": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "archive": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "workspaceId": {
+       "t": [
+        "string"
+       ]
+      },
+      "workspaceName": {
+       "t": [
+        "string"
+       ]
+      },
+      "mouseName": {
+       "t": [
+        "string"
+       ]
+      },
+      "workDir": {
+       "t": [
+        "string"
+       ]
+      },
+      "windowCount": {
+       "t": [
+        "number"
+       ]
+      },
+      "archivedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "restoredAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "workDirExists": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "active": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "avatarSkipped": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "workspace": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "displayName": {
+       "t": [
+        "string"
+       ]
+      },
+      "mouseName": {
+       "t": [
+        "string"
+       ]
+      },
+      "workDir": {
+       "t": [
+        "string"
+       ]
+      },
+      "homeIdentity": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        },
+        "aliases": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       }
+      },
+      "companion": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "defaultCompactKind": {
+       "t": [
+        "string"
+       ]
+      },
+      "lockedMouse": {
+       "t": [
+        "null"
+       ]
+      },
+      "windows": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/profile": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "name": {
+     "t": [
+      "string"
+     ]
+    },
+    "version": {
+     "t": [
+      "string"
+     ]
+    },
+    "avatarRevision": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/profile/avatar": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "image/png"
+  ]
+ },
+ "PUT /api/profile/name": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "name": {
+     "t": [
+      "string"
+     ]
+    },
+    "version": {
+     "t": [
+      "string"
+     ]
+    },
+    "avatarRevision": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/profile/avatar": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "name": {
+     "t": [
+      "string"
+     ]
+    },
+    "version": {
+     "t": [
+      "string"
+     ]
+    },
+    "avatarRevision": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agents/:id/session/new": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "washed": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "sessionId": {
+     "t": [
+      "string"
+     ]
+    },
+    "localSessionId": {
+     "t": [
+      "string"
+     ]
+    },
+    "reason": {
+     "t": [
+      "string"
+     ]
+    },
+    "previous": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/agent/:id/approval/:requestId": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "requestId": {
+     "t": [
+      "string"
+     ]
+    },
+    "decision": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agent/:id/commands": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "known": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "commands": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "execution": {
+        "t": [
+         "string"
+        ]
+       },
+       "description": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/agent/:id/attachment": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "application/octet-stream",
+   "image/png",
+   "text/markdown",
+   "text/plain"
+  ]
+ },
+ "GET /api/agents/seats": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "*": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "displayName": {
+       "t": [
+        "string"
+       ]
+      },
+      "runner": {
+       "t": [
+        "string"
+       ]
+      },
+      "permissions": {
+       "t": [
+        "string"
+       ]
+      },
+      "localMcp": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "kimiCu": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "compactKind": {
+       "t": [
+        "string"
+       ]
+      },
+      "idleShutdown": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "autoCompact": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "autoCompactAvailable": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "autoWash": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "enabled": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "by": {
+         "t": [
+          "string"
+         ]
+        },
+        "limit": {
+         "t": [
+          "number"
+         ]
+        }
+       }
+      },
+      "washRule": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "modes": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "string"
+          ]
+         }
+        },
+        "fixedLimit": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "hintTokens": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "hintOnlyWhenOff": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "compactionPercent": {
+         "t": [
+          "number"
+         ]
+        }
+       }
+      },
+      "autoWashActive": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "lifetick": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "wakeMessage": {
+       "t": [
+        "null"
+       ]
+      },
+      "workDir": {
+       "t": [
+        "string"
+       ]
+      },
+      "workDirOverride": {
+       "t": [
+        "string"
+       ]
+      },
+      "workspace": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "model": {
+       "t": [
+        "null"
+       ]
+      },
+      "effort": {
+       "t": [
+        "null"
+       ]
+      },
+      "extraArgs": {
+       "t": [
+        "array"
+       ]
+      },
+      "contextLimit": {
+       "t": [
+        "number"
+       ]
+      },
+      "contextWindow": {
+       "t": [
+        "null",
+        "number"
+       ]
+      },
+      "capabilities": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "accountSelection": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "approvalCards": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "autoCompact": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "backgroundTasks": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "backgroundWake": {
+         "t": [
+          "string"
+         ]
+        },
+        "canImport": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "compactionCount": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "contextUsage": {
+         "t": [
+          "string"
+         ]
+        },
+        "directImages": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "fixedContextLimit": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "handoffPrewrite": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "idleShutdown": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "interjectMode": {
+         "t": [
+          "string"
+         ]
+        },
+        "interjectOnSlashCommand": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "liveCommandList": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "liveQuota": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "modelRequired": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "modelSelection": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "modelTurns": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "ownLogin": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "persistent": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "resume": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "retract": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "sessionFile": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "slashCommands": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "systemPrompt": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "textSegments": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "wakeItems": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "claudeDocs": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "modelProvider": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "pi": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "wakeItems": {
+       "t": [
+        "array"
+       ]
+      },
+      "homeIdentity": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "id": {
+         "t": [
+          "string"
+         ]
+        },
+        "aliases": {
+         "t": [
+          "array"
+         ]
+        }
+       }
+      },
+      "acp": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/group-names": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "app": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "home": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/orders?limit": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "orders": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "thread": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "assignee": {
+        "t": [
+         "string"
+        ]
+       },
+       "project_id": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "parent_order_id": {
+        "t": [
+         "null"
+        ]
+       },
+       "title": {
+        "t": [
+         "string"
+        ]
+       },
+       "repo": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "priority": {
+        "t": [
+         "number"
+        ]
+       },
+       "commit_hash": {
+        "t": [
+         "null"
+        ]
+       },
+       "git_branch": {
+        "t": [
+         "null"
+        ]
+       },
+       "files_changed": {
+        "t": [
+         "null"
+        ]
+       },
+       "blocked_by": {
+        "t": [
+         "null"
+        ]
+       },
+       "pause_reason": {
+        "t": [
+         "null"
+        ]
+       },
+       "needs_restart": {
+        "t": [
+         "number"
+        ]
+       },
+       "audit_revision": {
+        "t": [
+         "number"
+        ]
+       },
+       "frozen": {
+        "t": [
+         "number"
+        ]
+       },
+       "created_by": {
+        "t": [
+         "string"
+        ]
+       },
+       "created_at": {
+        "t": [
+         "string"
+        ]
+       },
+       "updated_at": {
+        "t": [
+         "string"
+        ]
+       },
+       "completed_at": {
+        "t": [
+         "null"
+        ]
+       },
+       "brain": {
+        "t": [
+         "null"
+        ]
+       },
+       "delivery_flow": {
+        "t": [
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/home-group/events": {
+  "kind": "stream",
+  "contentType": [
+   "text/event-stream"
+  ]
+ },
+ "GET /api/logs": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "entries": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "seq": {
+        "t": [
+         "number"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       },
+       "level": {
+        "t": [
+         "string"
+        ]
+       },
+       "agent": {
+        "t": [
+         "null"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "oldest": {
+     "t": [
+      "number"
+     ]
+    },
+    "newest": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/asks/:id/dismiss": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ask": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "number"
+       ]
+      },
+      "thread": {
+       "t": [
+        "string"
+       ]
+      },
+      "project": {
+       "t": [
+        "string"
+       ]
+      },
+      "text": {
+       "t": [
+        "string"
+       ]
+      },
+      "asked_by": {
+       "t": [
+        "string"
+       ]
+      },
+      "asked_at": {
+       "t": [
+        "string"
+       ]
+      },
+      "asked_at_estimated": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "order_id": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "state": {
+       "t": [
+        "string"
+       ]
+      },
+      "reply": {
+       "t": [
+        "null",
+        "object"
+       ],
+       "f": {
+        "to": {
+         "t": [
+          "string"
+         ]
+        },
+        "cc": {
+         "t": [
+          "array"
+         ]
+        },
+        "text": {
+         "t": [
+          "string"
+         ]
+        },
+        "at": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "closed": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "by": {
+         "t": [
+          "string"
+         ]
+        },
+        "decision": {
+         "t": [
+          "string"
+         ]
+        },
+        "at": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "asker": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "window": {
+         "t": [
+          "string"
+         ]
+        },
+        "name": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "can_dismiss": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "order": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "resumed": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "reason": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/main-agent/orders/:id/flow": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "flow": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "review": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "workspace": {
+         "t": [
+          "null",
+          "string"
+         ]
+        }
+       }
+      },
+      "merge": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "workspace": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "after_merge": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "who": {
+         "t": [
+          "string"
+         ]
+        },
+        "workspace": {
+         "t": [
+          "null",
+          "string"
+         ]
+        }
+       }
+      },
+      "source": {
+       "t": [
+        "string"
+       ]
+      },
+      "at": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/main-agent/brains": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "providers": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "runner": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "loggedIn": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "billing": {
+        "t": [
+         "string"
+        ]
+       },
+       "catalogCheckedAt": {
+        "t": [
+         "null"
+        ]
+       },
+       "models": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "id": {
+           "t": [
+            "string"
+           ]
+          },
+          "name": {
+           "t": [
+            "string"
+           ]
+          },
+          "thinkingLevels": {
+           "t": [
+            "array"
+           ],
+           "i": {
+            "t": [
+             "string"
+            ]
+           }
+          }
+         }
+        }
+       },
+       "defaultLoggedIn": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "accounts": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "id": {
+           "t": [
+            "string"
+           ]
+          },
+          "loggedIn": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "subscriptionType": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/home-group": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "enabled": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "kind": {
+     "t": [
+      "string"
+     ]
+    },
+    "connected": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "name": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "members": {
+     "t": [
+      "array"
+     ]
+    },
+    "roster": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "mouse": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "thread": {
+        "t": [
+         "null"
+        ]
+       },
+       "collected": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "window": {
+        "t": [
+         "string"
+        ]
+       },
+       "mouseName": {
+        "t": [
+         "string"
+        ]
+       },
+       "mouseAliases": {
+        "t": [
+         "array"
+        ]
+       }
+      }
+     }
+    },
+    "messages": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "sender": {
+        "t": [
+         "string"
+        ]
+       },
+       "displayName": {
+        "t": [
+         "string"
+        ]
+       },
+       "content": {
+        "t": [
+         "string"
+        ]
+       },
+       "time": {
+        "t": [
+         "string"
+        ]
+       },
+       "timeSource": {
+        "t": [
+         "string"
+        ]
+       },
+       "system": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "attachments": {
+        "t": [
+         "array"
+        ]
+       },
+       "orderRef": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "id": {
+          "t": [
+           "null"
+          ]
+         },
+         "revision": {
+          "t": [
+           "null"
+          ]
+         },
+         "kind": {
+          "t": [
+           "null"
+          ]
+         },
+         "mentions": {
+          "t": [
+           "array"
+          ]
+         }
+        }
+       },
+       "homeMessageId": {
+        "t": [
+         "number"
+        ]
+       },
+       "before": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "older": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "device": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/home-group/history": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "messages": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "sender": {
+        "t": [
+         "string"
+        ]
+       },
+       "displayName": {
+        "t": [
+         "string"
+        ]
+       },
+       "content": {
+        "t": [
+         "string"
+        ]
+       },
+       "time": {
+        "t": [
+         "string"
+        ]
+       },
+       "timeSource": {
+        "t": [
+         "string"
+        ]
+       },
+       "system": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "attachments": {
+        "t": [
+         "array"
+        ]
+       },
+       "orderRef": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "id": {
+          "t": [
+           "null"
+          ]
+         },
+         "revision": {
+          "t": [
+           "null"
+          ]
+         },
+         "kind": {
+          "t": [
+           "null"
+          ]
+         },
+         "mentions": {
+          "t": [
+           "array"
+          ]
+         }
+        }
+       },
+       "homeMessageId": {
+        "t": [
+         "number"
+        ]
+       },
+       "before": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "older": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/orders/meta/states": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "states": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "GET /api/project-tree/projects": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "projects": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "modifiedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "hasFeatureMap": {
+        "t": [
+         "boolean"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/asks/recipients": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "recipients": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/home-group/attachment": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "application/octet-stream"
+  ]
+ },
+ "GET /api/workspaces/:id/docs-sync": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "enabled": {
+     "t": [
+      "boolean",
+      "null"
+     ]
+    },
+    "connected": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "error": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "lastSyncedAt": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "conflicts": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "path": {
+        "t": [
+         "string"
+        ]
+       },
+       "localSha": {
+        "t": [
+         "string"
+        ]
+       },
+       "homeSha": {
+        "t": [
+         "string"
+        ]
+       },
+       "localModifiedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "homeDevice": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "homeModifiedAt": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "total": {
+     "t": [
+      "number"
+     ]
+    },
+    "truncated": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "issues": {
+     "t": [
+      "array"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/workspaces/:id/docs/:key": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "key": {
+     "t": [
+      "string"
+     ]
+    },
+    "file": {
+     "t": [
+      "string"
+     ]
+    },
+    "bytes": {
+     "t": [
+      "number"
+     ]
+    },
+    "backedUp": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "created": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "include": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "DELETE /api/workspaces/:id/docs/:key": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "key": {
+     "t": [
+      "string"
+     ]
+    },
+    "file": {
+     "t": [
+      "string"
+     ]
+    },
+    "deleted": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "backedUp": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/device/prerequisites": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "platform": {
+     "t": [
+      "string"
+     ]
+    },
+    "gitBash": {
+     "t": [
+      "null"
+     ]
+    },
+    "python": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "state": {
+       "t": [
+        "string"
+       ]
+      },
+      "version": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/usage": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "from": {
+     "t": [
+      "string"
+     ]
+    },
+    "to": {
+     "t": [
+      "string"
+     ]
+    },
+    "by": {
+     "t": [
+      "string"
+     ]
+    },
+    "groups": {
+     "t": [
+      "array"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/usage/rows": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "rows": {
+     "t": [
+      "array"
+     ]
+    },
+    "nextCursor": {
+     "t": [
+      "null"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/main-agent/workspaces/:workspace/fallback": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ok": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "status": {
+     "t": [
+      "number"
+     ]
+    },
+    "workspace": {
+     "t": [
+      "string"
+     ]
+    },
+    "fallback": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "brain": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "runner": {
+         "t": [
+          "string"
+         ]
+        },
+        "provider": {
+         "t": [
+          "string"
+         ]
+        },
+        "model": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      },
+      "at": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/workspaces/:id/docs/:key": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "key": {
+     "t": [
+      "string"
+     ]
+    },
+    "file": {
+     "t": [
+      "string"
+     ]
+    },
+    "source": {
+     "t": [
+      "string"
+     ]
+    },
+    "content": {
+     "t": [
+      "string"
+     ]
+    },
+    "bytes": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/workspaces/:id/docs": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "docs": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "system": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "key": {
+         "t": [
+          "string"
+         ]
+        },
+        "file": {
+         "t": [
+          "string"
+         ]
+        },
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "exists": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "empty": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "bytes": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "symlink": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "regular": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "readable": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "tooLarge": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "user": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "key": {
+         "t": [
+          "string"
+         ]
+        },
+        "file": {
+         "t": [
+          "string"
+         ]
+        },
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "exists": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "empty": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "bytes": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "symlink": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "regular": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "readable": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "tooLarge": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "base": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "key": {
+         "t": [
+          "string"
+         ]
+        },
+        "file": {
+         "t": [
+          "string"
+         ]
+        },
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "exists": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "empty": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "bytes": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "symlink": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "regular": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "readable": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "tooLarge": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "claude": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "key": {
+         "t": [
+          "string"
+         ]
+        },
+        "file": {
+         "t": [
+          "string"
+         ]
+        },
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "exists": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "empty": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "bytes": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "symlink": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "regular": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "readable": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "tooLarge": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "pointer": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "agents": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "key": {
+         "t": [
+          "string"
+         ]
+        },
+        "file": {
+         "t": [
+          "string"
+         ]
+        },
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "exists": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "empty": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "bytes": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "symlink": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "regular": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "readable": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "tooLarge": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      },
+      "mainAgent": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "key": {
+         "t": [
+          "string"
+         ]
+        },
+        "file": {
+         "t": [
+          "string"
+         ]
+        },
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "exists": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "empty": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "bytes": {
+         "t": [
+          "null",
+          "number"
+         ]
+        },
+        "symlink": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "regular": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "readable": {
+         "t": [
+          "boolean",
+          "null"
+         ]
+        },
+        "tooLarge": {
+         "t": [
+          "boolean"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "baseSource": {
+     "t": [
+      "string"
+     ]
+    },
+    "mainAgentSource": {
+     "t": [
+      "string"
+     ]
+    },
+    "mainAgentInclude": {
+     "t": [
+      "boolean",
+      "null"
+     ]
+    },
+    "mainAgent": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "workspace": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "usesClaude": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/meeting-requests": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "requests": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "topic": {
+        "t": [
+         "string"
+        ]
+       },
+       "requester": {
+        "t": [
+         "string"
+        ]
+       },
+       "members": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "reason": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "createdAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "resolvedAt": {
+        "t": [
+         "null"
+        ]
+       },
+       "decisionReason": {
+        "t": [
+         "null"
+        ]
+       },
+       "meetingId": {
+        "t": [
+         "null"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/meeting-requests/:id/approve": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "request": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "requester": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "reason": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "resolvedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "decisionReason": {
+       "t": [
+        "null"
+       ]
+      },
+      "meetingId": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "room": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "string"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null"
+       ]
+      },
+      "closing": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/meeting-requests/:id": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "request": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "requester": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "reason": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "resolvedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "decisionReason": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "meetingId": {
+       "t": [
+        "null",
+        "string"
+       ]
+      }
+     }
+    },
+    "requests": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "topic": {
+        "t": [
+         "string"
+        ]
+       },
+       "requester": {
+        "t": [
+         "string"
+        ]
+       },
+       "members": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "reason": {
+        "t": [
+         "string"
+        ]
+       },
+       "status": {
+        "t": [
+         "string"
+        ]
+       },
+       "createdAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "resolvedAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "decisionReason": {
+        "t": [
+         "string"
+        ]
+       },
+       "meetingId": {
+        "t": [
+         "null"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/meeting-requests/:id/reject": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "request": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "requester": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "reason": {
+       "t": [
+        "string"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "resolvedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "decisionReason": {
+       "t": [
+        "string"
+       ]
+      },
+      "meetingId": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/phone/offers": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "offers": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "deviceName": {
+        "t": [
+         "string"
+        ]
+       },
+       "url": {
+        "t": [
+         "string"
+        ]
+       },
+       "code": {
+        "t": [
+         "string"
+        ]
+       },
+       "expiresAt": {
+        "t": [
+         "string"
+        ]
+       },
+       "residenceDevice": {
+        "t": [
+         "null",
+         "string"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "DELETE /api/phone/offers/:id": {
+  "kind": "empty",
+  "status": [
+   204
+  ],
+  "contentType": [
+   "null"
+  ]
+ },
+ "POST /api/preview": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "url": {
+     "t": [
+      "string"
+     ]
+    },
+    "expiresAt": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/login/models": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "models": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "provider": {
+        "t": [
+         "string"
+        ]
+       },
+       "reasoning": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "contextWindow": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/project-tree/projects/:project/documents/:document": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "document": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "project": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      },
+      "markdown": {
+       "t": [
+        "string"
+       ]
+      },
+      "contentHash": {
+       "t": [
+        "string"
+       ]
+      },
+      "modifiedAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "confirmation": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "state": {
+         "t": [
+          "string"
+         ]
+        },
+        "confirmedAt": {
+         "t": [
+          "null",
+          "string"
+         ]
+        },
+        "confirmedBy": {
+         "t": [
+          "null",
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/group/attachment": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "application/octet-stream",
+   "text/plain"
+  ]
+ },
+ "POST /api/meetings/:id/chat": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "room": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null"
+       ]
+      },
+      "closing": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    },
+    "messageId": {
+     "t": [
+      "number",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/meetings/:id/pause": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "meeting": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "string"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null"
+       ]
+      },
+      "closing": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/meetings/:id/history": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "messages": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "content": {
+        "t": [
+         "string"
+        ]
+       },
+       "metadata": {
+        "t": [
+         "string"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       },
+       "role": {
+        "t": [
+         "string"
+        ]
+       },
+       "before": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "older": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "meeting": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null",
+        "string"
+       ]
+      },
+      "closing": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    },
+    "newer": {
+     "t": [
+      "null",
+      "string"
+     ]
+    },
+    "target": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  }
+ },
+ "POST /api/meetings/:id/close": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "meeting": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "string"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null"
+       ]
+      },
+      "closing": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "scribe": {
+         "t": [
+          "string"
+         ]
+        },
+        "since": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "POST /api/meetings/:id/members": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "meeting": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "string"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null"
+       ]
+      },
+      "closing": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "DELETE /api/meetings/:id/members/:windowId": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "meeting": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "topic": {
+       "t": [
+        "string"
+       ]
+      },
+      "initiator": {
+       "t": [
+        "string"
+       ]
+      },
+      "members": {
+       "t": [
+        "array"
+       ]
+      },
+      "status": {
+       "t": [
+        "string"
+       ]
+      },
+      "createdAt": {
+       "t": [
+        "string"
+       ]
+      },
+      "archiveFile": {
+       "t": [
+        "null"
+       ]
+      },
+      "nextSpeaker": {
+       "t": [
+        "null"
+       ]
+      },
+      "conclusion": {
+       "t": [
+        "null"
+       ]
+      },
+      "closing": {
+       "t": [
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/phone/push/webhook": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "url": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/phone/push/webhook": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "url": {
+     "t": [
+      "string"
+     ]
+    },
+    "secret": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "DELETE /api/phone/push/webhook": {
+  "kind": "empty",
+  "status": [
+   204
+  ],
+  "contentType": [
+   "null"
+  ]
+ },
+ "GET /api/phone/push": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "publicKey": {
+     "t": [
+      "string"
+     ]
+    },
+    "enabled": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  }
+ },
+ "PUT /api/phone/push": {
+  "kind": "empty",
+  "status": [
+   204
+  ],
+  "contentType": [
+   "null"
+  ]
+ },
+ "DELETE /api/phone/push": {
+  "kind": "empty",
+  "status": [
+   204
+  ],
+  "contentType": [
+   "null"
+  ]
+ },
+ "GET /api/messages/search": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "hits": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "cursor": {
+        "t": [
+         "string"
+        ]
+       },
+       "kind": {
+        "t": [
+         "string"
+        ]
+       },
+       "windowId": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "meetingId": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "windowName": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "role": {
+        "t": [
+         "string"
+        ]
+       },
+       "sender": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "localSessionId": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "ts": {
+        "t": [
+         "string"
+        ]
+       },
+       "snippet": {
+        "t": [
+         "string"
+        ]
+       },
+       "marks": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "array"
+         ],
+         "i": {
+          "t": [
+           "number"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "more": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "total": {
+     "t": [
+      "null",
+      "number"
+     ]
+    },
+    "indexing": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "watermark": {
+     "t": [
+      "number"
+     ]
+    },
+    "references": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "key": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "pairGeneration": {
+        "t": [
+         "null",
+         "number"
+        ]
+       },
+       "sourceId": {
+        "t": [
+         "null",
+         "number"
+        ]
+       },
+       "archiveId": {
+        "t": [
+         "null",
+         "number"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "GET /api/agents/seats?limit": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "seats": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "string"
+        ]
+       },
+       "displayName": {
+        "t": [
+         "string"
+        ]
+       },
+       "runner": {
+        "t": [
+         "string"
+        ]
+       },
+       "permissions": {
+        "t": [
+         "string"
+        ]
+       },
+       "localMcp": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "kimiCu": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "compactKind": {
+        "t": [
+         "string"
+        ]
+       },
+       "idleShutdown": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "autoCompact": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "autoCompactAvailable": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "autoWash": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "enabled": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "by": {
+          "t": [
+           "string"
+          ]
+         },
+         "limit": {
+          "t": [
+           "number"
+          ]
+         }
+        }
+       },
+       "washRule": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "modes": {
+          "t": [
+           "array"
+          ],
+          "i": {
+           "t": [
+            "string"
+           ]
+          }
+         },
+         "fixedLimit": {
+          "t": [
+           "null",
+           "number"
+          ]
+         },
+         "hintTokens": {
+          "t": [
+           "null",
+           "number"
+          ]
+         },
+         "hintOnlyWhenOff": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "compactionPercent": {
+          "t": [
+           "number"
+          ]
+         }
+        }
+       },
+       "autoWashActive": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "lifetick": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "wakeMessage": {
+        "t": [
+         "null"
+        ]
+       },
+       "workDir": {
+        "t": [
+         "string"
+        ]
+       },
+       "workDirOverride": {
+        "t": [
+         "string"
+        ]
+       },
+       "workspace": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "model": {
+        "t": [
+         "null"
+        ]
+       },
+       "effort": {
+        "t": [
+         "null"
+        ]
+       },
+       "extraArgs": {
+        "t": [
+         "array"
+        ]
+       },
+       "contextLimit": {
+        "t": [
+         "number"
+        ]
+       },
+       "contextWindow": {
+        "t": [
+         "null",
+         "number"
+        ]
+       },
+       "capabilities": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "accountSelection": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "approvalCards": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "autoCompact": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "backgroundTasks": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "backgroundWake": {
+          "t": [
+           "string"
+          ]
+         },
+         "canImport": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "compactionCount": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "contextUsage": {
+          "t": [
+           "string"
+          ]
+         },
+         "directImages": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "fixedContextLimit": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "handoffPrewrite": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "idleShutdown": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "interjectMode": {
+          "t": [
+           "string"
+          ]
+         },
+         "interjectOnSlashCommand": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "liveCommandList": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "liveQuota": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "modelRequired": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "modelSelection": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "modelTurns": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "ownLogin": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "persistent": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "resume": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "retract": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "sessionFile": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "slashCommands": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "systemPrompt": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "textSegments": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "wakeItems": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "claudeDocs": {
+          "t": [
+           "boolean"
+          ]
+         }
+        }
+       },
+       "modelProvider": {
+        "t": [
+         "null",
+         "string"
+        ]
+       },
+       "wakeItems": {
+        "t": [
+         "array"
+        ]
+       },
+       "pi": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "provider": {
+          "t": [
+           "string"
+          ]
+         },
+         "model": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       },
+       "homeIdentity": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "id": {
+          "t": [
+           "string"
+          ]
+         },
+         "aliases": {
+          "t": [
+           "array"
+          ]
+         }
+        }
+       },
+       "acp": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "provider": {
+          "t": [
+           "string"
+          ]
+         },
+         "model": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "nextCursor": {
+     "t": [
+      "null",
+      "string"
+     ]
+    }
+   }
+  }
+ }
+}

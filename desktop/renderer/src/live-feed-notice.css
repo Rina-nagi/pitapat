@@ -1,0 +1,14 @@
+.live-feed-notice {
+  flex: none;
+  margin: 0 var(--space-4) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  color: var(--ink-soft);
+  font: var(--font-control)/var(--line-control) var(--ui);
+  overflow-wrap: anywhere;
+}
+.live-feed-notice.is-mobile {
+  margin: var(--space-2) var(--space-3);
+  padding-inline: var(--space-3);
+}

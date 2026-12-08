@@ -1,0 +1,4 @@
+.copy-action{align-items:center;flex-wrap:wrap;min-inline-size:0}
+.copy-action > .device-copy-command{flex:1 1 auto;width:auto;min-inline-size:0;max-inline-size:100%}
+.copy-status{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-soft);overflow-wrap:anywhere;min-inline-size:0}
+.copy-status:empty{position:absolute}

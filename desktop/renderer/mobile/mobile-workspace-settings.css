@@ -1,0 +1,27 @@
+.mobile-workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; margin: var(--space-3) 0 var(--space-1); }
+.mobile-windows .mobile-workspace-heading h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.mobile-workspace-heading .mobile-workspace-settings { flex: none; color: var(--ink-muted); background: transparent; }
+.mobile-windows section > :where(.ui-state-empty) { margin: 0; padding: var(--space-2) 0 var(--space-3); }
+
+.mobile-shell .window-settings .mobile-window-workspace { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: var(--space-2) var(--space-4) 0; padding: 0 0 0 var(--space-3); border-radius: var(--radius-card); background: var(--surface-tabs); min-width: 0; font: var(--font-control)/var(--line-control) var(--ui); }
+.mobile-shell .window-settings .mobile-window-workspace > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-shell .window-settings .mobile-window-workspace .ui-button { flex: none; min-height: var(--control-touch-size); }
+
+.mobile-workspace-settings-layer { display: contents; }
+.mobile-shell .workspace-settings-dialog, .mobile-shell .workspace-settings-dialog:has(.workspace-docs) { inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); border: 0; border-radius: 0; box-shadow: none; }
+.mobile-shell .workspace-settings-dialog .ui-dialog-heading { position: static; inset: auto; display: flex; align-items: center; min-height: var(--control-touch-size); padding: var(--space-2) var(--space-4) var(--space-2) calc(var(--control-touch-size) + var(--space-3)); }
+.mobile-shell .workspace-settings-dialog .ui-dialog-heading h2 { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; display: flex; flex-direction: column; min-width: 0; }
+.mobile-shell .workspace-settings-dialog .ui-dialog-heading h2 small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--ink-muted); }
+.mobile-shell .workspace-settings-back { position: absolute; top: calc(env(safe-area-inset-top) + var(--space-2)); left: var(--space-2); }
+.mobile-shell .workspace-settings-dialog .ui-dialog-content { flex: 1; }
+.mobile-shell .workspace-settings-dialog .ui-dialog-body { display: flex; flex-direction: column; flex: 1; }
+.mobile-shell .workspace-settings-dialog .settings-tab-pages { flex: 1; min-height: 0; }
+.mobile-shell .workspace-settings-dialog .settings-tab-heading { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mobile-shell .workspace-settings-dialog .mcp-settings legend { padding: 0; }
+.mobile-shell .workspace-settings-dialog .mobile-docs-conflict { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-card); background: var(--surface-tint); color: var(--ink-banner); }
+.mobile-shell .workspace-settings-dialog .settings-archive-action:first-child { border-top: 0; padding-top: 0; }
+.mobile-shell .workspace-settings-dialog { --border-input: var(--ink-muted); }
+.mobile-shell .workspace-settings-dialog button.ui-switch .ui-switch-track { border-color: var(--ink-muted); background: var(--surface); }
+.mobile-shell .workspace-settings-dialog button.ui-switch .ui-switch-track::after { background: var(--ink-muted); }
+.mobile-shell .workspace-settings-dialog button.ui-switch[aria-checked=true] .ui-switch-track { border-color: var(--ink-accent); background: var(--ink-accent); }
+.mobile-shell .workspace-settings-dialog button.ui-switch[aria-checked=true] .ui-switch-track::after { background: var(--surface); }

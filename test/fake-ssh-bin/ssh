@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+const fs = require('node:fs');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
+
+function delay(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+function readState(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeState(file, state) {
+  fs.writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+}
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function option(args, prefix) {
+  for (let index = 0; index < args.length - 1; index += 1) {
+    if (args[index] === '-o' && args[index + 1].startsWith(prefix)) {
+      return args[index + 1].slice(prefix.length);
+    }
+  }
+  return null;
+}
+
+function cleanup(file) {
+  const state = readState(file);
+  for (const pid of Object.values(state?.forwards || {})) {
+    try { process.kill(pid, 'SIGTERM'); } catch {}
+  }
+  if (state) {
+    for (const spec of Object.keys(state.forwards || {})) {
+      const port = spec.split(':')[1];
+      fs.rmSync(`${file}.forward-${port}.ready`, { force: true });
+      fs.rmSync(`${file}.forward-${port}.error`, { force: true });
+    }
+  }
+  fs.rmSync(file, { force: true });
+}
+
+async function forwardHelper(file, spec) {
+  const [localHost, localPortText, remoteHost, remotePortText] = spec.split(':');
+  const localPort = Number(localPortText);
+  const remotePort = Number(remotePortText);
+  const ready = `${file}.forward-${localPort}.ready`;
+  const failed = `${file}.forward-${localPort}.error`;
+  const server = net.createServer(socket => {
+    const remote = net.connect({ host: remoteHost, port: remotePort });
+    socket.pipe(remote).pipe(socket);
+    remote.on('error', () => socket.destroy());
+    socket.on('error', () => remote.destroy());
+  });
+  server.once('error', error => {
+    fs.writeFileSync(failed, error.code || 'forward failed');
+    process.exitCode = 1;
+  });
+  server.listen(localPort, localHost, () => fs.writeFileSync(ready, String(process.pid)));
+  const stop = () => server.close(() => process.exit(0));
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === '--fake-forward') {
+    await forwardHelper(args[1], args[2]);
+    return;
+  }
+  if (process.env.FAKE_SSH_CALLS) {
+    fs.appendFileSync(process.env.FAKE_SSH_CALLS, `${JSON.stringify(args)}\n`);
+  }
+  const controlPath = option(args, 'ControlPath=');
+  const targetIndex = args.lastIndexOf('--') + 1;
+  const target = targetIndex > 0 ? args[targetIndex] : '';
+  const failures = {
+    'needs-key': 'Permission denied (publickey).',
+    'unknown-host': 'Host key verification failed.',
+    unresolved: 'Could not resolve hostname unresolved: nodename nor servname provided',
+    unreachable: 'connect to host unreachable port 22: Connection refused',
+  };
+  if (failures[target]) {
+    process.stderr.write(`${failures[target]}\n`);
+    process.exitCode = 255;
+    return;
+  }
+  const operationIndex = args.indexOf('-O');
+  const operation = operationIndex >= 0 ? args[operationIndex + 1] : null;
+  const state = readState(controlPath);
+  if (operation === 'check') {
+    process.exitCode = state && alive(state.pid) ? 0 : 255;
+    return;
+  }
+  if (operation === 'forward') {
+    if (!state || !alive(state.pid)) {
+      process.stderr.write('Control socket connect failed\n');
+      process.exitCode = 255;
+      return;
+    }
+    const spec = args[args.indexOf('-L') + 1];
+    const localPort = spec.split(':')[1];
+    const ready = `${controlPath}.forward-${localPort}.ready`;
+    const failed = `${controlPath}.forward-${localPort}.error`;
+    const child = spawn(process.execPath, [__filename, '--fake-forward', controlPath, spec], {
+      detached: true,
+      stdio: 'ignore',
+    });
+    child.unref();
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      if (fs.existsSync(ready)) {
+        const current = readState(controlPath);
+        if (!current || !alive(current.pid)) {
+          try { process.kill(child.pid, 'SIGTERM'); } catch {}
+          process.exitCode = 255;
+          return;
+        }
+        current.forwards[spec] = child.pid;
+        writeState(controlPath, current);
+        return;
+      }
+      if (fs.existsSync(failed)) break;
+      await delay(10);
+    }
+    try { process.kill(child.pid, 'SIGTERM'); } catch {}
+    fs.rmSync(failed, { force: true });
+    process.stderr.write('Port forwarding failed\n');
+    process.exitCode = 255;
+    return;
+  }
+  if (operation === 'cancel') {
+    if (!state || !alive(state.pid)) {
+      process.exitCode = 255;
+      return;
+    }
+    const spec = args[args.indexOf('-L') + 1];
+    const pid = state.forwards[spec];
+    if (pid) {
+      try { process.kill(pid, 'SIGTERM'); } catch {}
+      delete state.forwards[spec];
+      writeState(controlPath, state);
+    }
+    const localPort = spec.split(':')[1];
+    fs.rmSync(`${controlPath}.forward-${localPort}.ready`, { force: true });
+    return;
+  }
+  if (args.includes('-N')) {
+    fs.mkdirSync(require('node:path').dirname(controlPath), { recursive: true });
+    writeState(controlPath, {
+      pid: process.pid,
+      forwards: {},
+      remoteHome: process.env.FAKE_SSH_REMOTE_HOME,
+      remotePath: process.env.FAKE_SSH_REMOTE_PATH,
+      remoteShell: process.env.FAKE_SSH_REMOTE_SHELL,
+    });
+    const stop = () => {
+      cleanup(controlPath);
+      process.exit(0);
+    };
+    process.on('SIGTERM', stop);
+    process.on('SIGINT', stop);
+    setInterval(() => {}, 60_000);
+    return;
+  }
+  if (!state || !alive(state.pid)) {
+    process.stderr.write('Control socket connect failed\n');
+    process.exitCode = 255;
+    return;
+  }
+  const remoteCommand = args[targetIndex + 1];
+  const remoteHome = process.env.FAKE_SSH_REMOTE_HOME || state.remoteHome;
+  const command = spawn('/bin/sh', ['-c', remoteCommand], {
+    ...(remoteHome ? { cwd: remoteHome } : {}),
+    env: {
+      HOME: remoteHome,
+      PATH: process.env.FAKE_SSH_REMOTE_PATH || state.remotePath || '/usr/bin:/bin',
+      SHELL: process.env.FAKE_SSH_REMOTE_SHELL || state.remoteShell || '/bin/sh',
+    },
+    stdio: 'inherit',
+  });
+  const monitor = setInterval(() => {
+    const current = readState(controlPath);
+    if (current && alive(current.pid)) return;
+    clearInterval(monitor);
+    try { command.kill('SIGHUP'); } catch {}
+    process.exitCode = 255;
+  }, 25);
+  command.once('exit', code => {
+    clearInterval(monitor);
+    if (process.exitCode === undefined) process.exitCode = code ?? 1;
+  });
+}
+
+main().catch(() => { process.exitCode = 255; });

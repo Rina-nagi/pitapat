@@ -1,0 +1,8 @@
+.ui-status-message {
+  min-width:0;
+  font:var(--font-body)/var(--line-body) var(--ui);
+  color:var(--ink);
+  overflow-wrap:anywhere;
+}
+.ui-state-empty { padding-block:var(--space-8); color:var(--ink-muted) }
+.ui-state-error { color:var(--danger-ink); white-space:pre-wrap }

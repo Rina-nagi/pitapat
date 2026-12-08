@@ -1,0 +1,9 @@
+.activity-indicator{flex:none;min-width:0;color:var(--ink-soft);padding-top:10px}
+.activity-heading{display:flex;align-items:center;gap:7px;min-height:28px;margin:0;padding:0;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.activity-mark{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;color:var(--ink-soft)}
+.activity-mark.is-spinning{animation:activity-spin 2.8s linear infinite}
+.activity-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.activity-time{color:var(--ink-muted);font-variant-numeric:tabular-nums;flex:none}
+.activity-chevron{margin-left:auto;color:var(--ink-muted)}
+@keyframes activity-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.activity-mark.is-spinning{animation:none}}

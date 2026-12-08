@@ -1,0 +1,3 @@
+# Wake
+
+This block owns the wake-item schema, collection, rendering, provider-context ordering, and the one-time session marker stored in a caller-provided directory. Items may read one file, choose the most recently modified file in a directory, or run one argv array without a shell. Command items have an explicit timeout; timeout, nonzero exit, empty stdout, missing paths, and unreadable content are rendered in that item's section without dropping the rest of the wake context. It does not own sessions, digests, hats, window configuration, or any fixed filesystem path. Files in this block may depend only on other files in the same block and Node.js built-ins; `kit/pi/` may call its public exports.

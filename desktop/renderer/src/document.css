@@ -1,0 +1,111 @@
+.document-confirmation {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  color:var(--ink-muted);
+  font-size:var(--font-aux)
+}
+.document-confirmation.changed {
+  color:var(--warning-ink)
+}
+.document-confirmation.current {
+  color:var(--success-ink)
+}
+.document-confirmation p {
+  width:100%;
+  margin:0;
+  color:var(--danger-ink)
+}
+.document-scroll {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  padding:16px 4px 24px
+}
+.document-markdown {
+  font:var(--font-document)/var(--line-document) var(--ui);
+  color:var(--ink);
+  overflow-wrap:anywhere
+}
+.document-markdown h1,.document-markdown h2,.document-markdown h3 {
+  color:var(--ink-accent);
+  margin:20px 0 10px;
+  font-weight:500
+}
+.document-markdown h1 {
+  font-size:var(--font-page);
+  line-height:var(--line-page)
+}
+.document-markdown h2 {
+  font-size:var(--font-section);
+  line-height:var(--line-section)
+}
+.document-markdown h3 {
+  font-size:var(--font-document);
+  line-height:var(--line-document)
+}
+.document-markdown table {
+  border-collapse:collapse;
+  max-width:100%
+}
+.document-markdown th,.document-markdown td {
+  border:1px solid var(--border-card);
+  padding:7px 10px;
+  text-align:left
+}
+.document-markdown th {
+  background:var(--surface)
+}
+.document-markdown details {
+  border-left:1px solid var(--line);
+  padding:9px 12px;
+  margin:12px 0
+}
+.document-markdown summary {
+  cursor:pointer;
+  color:var(--ink-soft)
+}
+.document-markdown pre {
+  background:var(--surface);
+  border-radius:var(--radius-control);
+  padding:12px;
+  overflow:auto;
+  font-size:var(--font-code);
+  line-height:var(--line-code)
+}
+.document-markdown code {
+  font-family:var(--mono)
+}
+.document-markdown blockquote {
+  margin-left:0;
+  padding-left:16px;
+  border-left:3px solid var(--line);
+  color:var(--ink-soft)
+}
+.document-markdown a {
+  color:inherit
+}
+.diagram-container {
+  margin:14px 0;
+  min-height:35px;
+  overflow:auto
+}
+.project-diagram {
+  max-width:100%;
+  height:auto;
+  display:block;
+  margin:auto
+}
+.mermaid-stage {
+  position:fixed;
+  left:-100000px;
+  top:0;
+  width:900px;
+  visibility:hidden;
+  pointer-events:none
+}
+.diagram-error {
+  color:var(--danger-ink);
+  font-size:var(--font-aux)
+}

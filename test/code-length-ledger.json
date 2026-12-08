@@ -1,0 +1,415 @@
+{
+  "文件": {
+    "bin/mousecrew.js": 452,
+    "desktop/main/DeviceService.js": 404,
+    "desktop/main/HubService.js": 357,
+    "desktop/main/ServerProcess.js": 308,
+    "desktop/main/SshConnection.js": 864,
+    "desktop/main/TerminalService.js": 341,
+    "desktop/renderer/src/LoginFlow.js": 560,
+    "desktop/renderer/src/main.jsx": 363,
+    "desktop/renderer/src/messages.js": 320,
+    "desktop/renderer/src/useCrew.js": 676,
+    "kit/import/readSessionTail.js": 390,
+    "src/config.js": 319,
+    "src/lib/LoginService.js": 356,
+    "src/lib/agent-runtime.js": 1789,
+    "src/lib/handoff-prewrite.js": 313,
+    "src/lib/meeting-service.js": 550,
+    "src/lib/quota-swap.js": 345,
+    "src/lib/runners/claude.js": 404,
+    "src/lib/runners/pi.js": 474,
+    "src/lib/sidecar.js": 515,
+    "src/lib/telegram-bot-bridge.js": 350,
+    "src/routes/agents.js": 1006,
+    "src/routes/orders.js": 357,
+    "src/server.js": 348
+  },
+  "函数": {
+    "bin/mousecrew-recall.js": {
+      "explicitRecords": 58
+    },
+    "bin/mousecrew.js": {
+      "main": 412
+    },
+    "desktop/main/DeviceService.js": {
+      "DeviceService._refreshLink": 49
+    },
+    "desktop/main/HubSelection.js": {
+      "HubSelection.configure": 80
+    },
+    "desktop/main/HubService.js": {
+      "HubService.retry": 41,
+      "HubService.sync": 67
+    },
+    "desktop/main/LinkConnection.js": {
+      "LinkConnection.check": 42
+    },
+    "desktop/main/LoginCallbackForward.js": {
+      "LoginCallbackForward.open › this._queue()": 41
+    },
+    "desktop/main/MemberDeviceSync.js": {
+      "MemberDeviceSync.run": 57
+    },
+    "desktop/main/RemotePhoneDoor.js": {
+      "RemotePhoneDoor.run": 80
+    },
+    "desktop/main/SshConnection.js": {
+      "SshConnection.constructor": 49,
+      "SshConnection._refresh": 41,
+      "SshConnection._connect": 46
+    },
+    "desktop/main/TerminalService.js": {
+      "TerminalService.open": 51
+    },
+    "desktop/main/WindowsTerminalEnvironment.js": {
+      "WindowsTerminalEnvironment": 48
+    },
+    "desktop/main/index.js": {
+      "startApplication › app.whenReady().then()": 83
+    },
+    "desktop/renderer/mobile/MobileApp.jsx": {
+      "ConnectedApp": 79
+    },
+    "desktop/renderer/mobile/phonePush.js": {
+      "createPhonePush › run": 47
+    },
+    "desktop/renderer/src/ImportFlow.js": {
+      "ImportFlow.importSelected": 48
+    },
+    "desktop/renderer/src/LoginFlow.js": {
+      "LoginFlow.event": 58
+    },
+    "desktop/renderer/src/OnboardingBuild.jsx": {
+      "OnboardingBuild › complete": 74
+    },
+    "desktop/renderer/src/SidePanel.jsx": {
+      "SidePanel": 43
+    },
+    "desktop/renderer/src/board/BoardPage.jsx": {
+      "BoardPage": 43
+    },
+    "desktop/renderer/src/boardRows.js": {
+      "boardRows": 61
+    },
+    "desktop/renderer/src/deviceStatus.js": {
+      "agentStatus": 41
+    },
+    "desktop/renderer/src/main.jsx": {
+      "App": 96
+    },
+    "desktop/renderer/src/messages.js": {
+      "activityForEvent": 62,
+      "applyAgentEvent": 95
+    },
+    "desktop/renderer/src/useCrew.js": {
+      "useCrew": 75,
+      "useCrew › useEffect()": 46,
+      "useCrew › useEffect() › client.subscribe()": 44
+    },
+    "desktop/renderer/src/useOnboardingLogin.js": {
+      "useOnboardingLogin › finish": 59
+    },
+    "desktop/scripts/notarize-mac.cjs": {
+      "notarizeMac": 50
+    },
+    "desktop/scripts/package-mac.cjs": {
+      "packageMac": 66
+    },
+    "desktop/scripts/verify-mac-package.cjs": {
+      "verifyMacPackage": 59
+    },
+    "desktop/scripts/verify-mac-runtime.cjs": {
+      "verifyMacRuntime": 68
+    },
+    "desktop/scripts/verify-win-runtime.cjs": {
+      "verifyWinRuntime": 47
+    },
+    "kit/core/background/stopWindowsProcessTree.js": {
+      "stopWindowsProcessTree": 59
+    },
+    "kit/core/background/task-manager.js": {
+      "BackgroundTaskManager.run": 79
+    },
+    "kit/core/background/windowsProcessStop.js": {
+      "windowsProcessStop": 62
+    },
+    "kit/core/digest/selectExcerpts.js": {
+      "selectExcerpts": 65
+    },
+    "kit/core/memory/rawRecall.js": {
+      "rawRecall": 43
+    },
+    "kit/core/private-file/parseWindowsAcl.js": {
+      "parseWindowsAcl": 43
+    },
+    "kit/core/recall/RecallSearch.js": {
+      "RecallSearch.search": 49
+    },
+    "kit/core/self-compaction/SelfCompaction.js": {
+      "SelfCompaction.onBeforeCompact": 64
+    },
+    "kit/core/self-compaction/SelfCompactionPrewrite.js": {
+      "SelfCompactionPrewrite.consume": 48
+    },
+    "kit/import/listCodexSessions.js": {
+      "inspect": 41
+    },
+    "kit/import/readSessionTail.js": {
+      "readPiSessionTail": 53
+    },
+    "kit/import/toClaudeCodeSession.js": {
+      "toClaudeCodeSession": 77
+    },
+    "kit/import/toPiSession.js": {
+      "toPiSession": 58
+    },
+    "kit/pi/approval.js": {
+      "approval › pi.on('tool_call')": 57
+    },
+    "scripts/context-watch.js": {
+      "main": 47
+    },
+    "scripts/windows-check/backend.cjs": {
+      "main": 41
+    },
+    "scripts/windows-check/run.cjs": {
+      "main": 90
+    },
+    "src/config.js": {
+      "validateAgents": 134,
+      "load": 83
+    },
+    "src/lib/HomeAttachments.js": {
+      "HomeAttachments.prefetch": 51
+    },
+    "src/lib/HomeQueue.js": {
+      "HomeQueue.constructor": 42
+    },
+    "src/lib/LoginService.js": {
+      "LoginService._validate": 54,
+      "LoginService._run": 67
+    },
+    "src/lib/PiModelCatalog.js": {
+      "PiModelCatalog._refresh": 50
+    },
+    "src/lib/ResidentServices.js": {
+      "tailFile": 47
+    },
+    "src/lib/WorktreeSweep.js": {
+      "WorktreeSweep.sweep": 54
+    },
+    "src/lib/agent-runtime.js": {
+      "AgentRuntime.constructor": 53,
+      "AgentRuntime.start": 46,
+      "AgentRuntime.stop": 42,
+      "AgentRuntime._onExit": 55,
+      "AgentRuntime._killAndRestart": 44,
+      "AgentRuntime._handleSignal": 232,
+      "AgentRuntime._drain": 42
+    },
+    "src/lib/background-ledger.js": {
+      "BackgroundLedger.update": 87
+    },
+    "src/lib/brain-switch.js": {
+      "createBrainSwitch › perform": 73
+    },
+    "src/lib/conversationOrigins.js": {
+      "conversationOrigins": 41
+    },
+    "src/lib/device-keys.js": {
+      "DeviceKeyStore.reload": 50
+    },
+    "src/lib/device-link.js": {
+      "DeviceLink.join › this.locked()": 74
+    },
+    "src/lib/dm-attachments.js": {
+      "DmAttachments.saveWorkspaceFiles › input.map()": 45
+    },
+    "src/lib/home-delivery-pick.js": {
+      "pickBatch": 47
+    },
+    "src/lib/homeTargets.js": {
+      "resolve": 62
+    },
+    "src/lib/identity.js": {
+      "buildIdentity › compile": 68
+    },
+    "src/lib/logbook.js": {
+      "LogBook._trim": 48
+    },
+    "src/lib/memory-library.js": {
+      "MemoryLibrary.update": 45
+    },
+    "src/lib/memory-recall.js": {
+      "createMemoryRecall › rawPhase": 54
+    },
+    "src/lib/mouse-replacement.js": {
+      "createMouseReplacement › prepare": 42
+    },
+    "src/lib/nudge.js": {
+      "runNudgeRound": 46
+    },
+    "src/lib/pi-handoff-prewrite.js": {
+      "PiHandoffPrewrite.prepare": 45
+    },
+    "src/lib/project-candidates.js": {
+      "createProjectCandidates › claudeEntries": 53,
+      "createProjectCandidates › discover": 49
+    },
+    "src/lib/project-folder-scan.js": {
+      "createProjectFolderScan › scan": 75
+    },
+    "src/lib/provider-balance.js": {
+      "ProviderBalance.balances": 41
+    },
+    "src/lib/require-token.js": {
+      "createRequireToken › requireToken": 57
+    },
+    "src/lib/runners/claude.js": {
+      "ClaudeRunner._translate": 205
+    },
+    "src/lib/runners/pi.js": {
+      "PiRunner.buildSpawnArgs": 48,
+      "PiRunner._translate": 184
+    },
+    "src/lib/session-ledger.js": {
+      "SessionLedger.load": 54
+    },
+    "src/lib/session-wash.js": {
+      "washSession": 151
+    },
+    "src/lib/side-collect-report.js": {
+      "createSideCollectReport › report": 90
+    },
+    "src/lib/side-resume.js": {
+      "createSideResume › perform": 49
+    },
+    "src/lib/side-window.js": {
+      "createSideWindows › open": 43,
+      "createSideWindows › collect": 44
+    },
+    "src/lib/sidecar.js": {
+      "Sidecar.ingestWakeDir": 61,
+      "Sidecar.deliver": 117
+    },
+    "src/lib/telegram-bot-bridge.js": {
+      "TelegramBotBridge._poll": 50
+    },
+    "src/lib/thread-actions.js": {
+      "createThreadActions › store.transaction() #2": 50
+    },
+    "src/lib/thread-two-kinds-local.js": {
+      "migrate": 51
+    },
+    "src/lib/wash-failure.js": {
+      "createHomeFailureReporter › report": 53
+    },
+    "src/lib/window-validation.js": {
+      "validateWindowRow": 58
+    },
+    "src/lib/workspace-avatar-migration.js": {
+      "migrateWorkspaceAvatars": 48
+    },
+    "src/lib/workspace-identity-migration.js": {
+      "migrateWorkspaceIdentity": 86
+    },
+    "src/lib/workspace-validation.js": {
+      "validateWorkspaces": 50
+    },
+    "src/routes/agents.js": {
+      "createAgentsRouter": 165,
+      "createAgentsRouter › applyWindowSettings": 68,
+      "createAgentsRouter › router.post('/api/agents/:id/archive')": 128,
+      "createAgentsRouter › router.post('/api/agent/:id/chat')": 47
+    },
+    "src/routes/crew-mcp.js": {
+      "callTool": 89
+    },
+    "src/routes/home-data.js": {
+      "createHomeDataRouter": 56
+    },
+    "src/routes/mobile.js": {
+      "createMobileRouter › serve": 42
+    },
+    "src/routes/orders.js": {
+      "createOrdersRouter › router.post('/api/orders/:id/transition')": 83
+    },
+    "src/routes/threads.js": {
+      "createThreadsRouter › router.patch('/api/threads/:name')": 45
+    },
+    "src/routes/workspaces.js": {
+      "createWorkspacesRouter › router.post('/api/workspaces/:id/archive')": 47,
+      "createWorkspacesRouter › router.post('/api/workspace-archives/:id/restore')": 47
+    },
+    "src/server.js": {
+      "build": 103
+    }
+  },
+  "嵌套": {
+    "bin/mousecrew-sidecar.js": {
+      "subscribe": 5
+    },
+    "desktop/main/HubService.js": {
+      "HubService.retry": 5,
+      "HubService.sync": 6
+    },
+    "desktop/main/HubStore.js": {
+      "HubStore.constructor": 5
+    },
+    "desktop/main/RemotePhoneDoor.js": {
+      "RemotePhoneDoor.run": 5
+    },
+    "desktop/renderer/src/BrowserPanel.jsx": {
+      "browserLayout › flush": 5
+    },
+    "kit/core/recall/RecallSearch.js": {
+      "RecallSearch.search": 5
+    },
+    "src/config.js": {
+      "validateAgents": 5
+    },
+    "src/lib/HomeAttachments.js": {
+      "HomeAttachments.prefetch": 6
+    },
+    "src/lib/LoginService.js": {
+      "LoginService._run": 5
+    },
+    "src/lib/PiModelCatalog.js": {
+      "PiModelCatalog._refresh": 5
+    },
+    "src/lib/conversationOrigins.js": {
+      "conversationOrigins": 6
+    },
+    "src/lib/dispatch-window-route.js": {
+      "createDispatchWindowRoute › routeWindow": 5
+    },
+    "src/lib/logbook.js": {
+      "LogBook._trim": 5
+    },
+    "src/lib/runners/raw-event.js": {
+      "pickProse": 5
+    },
+    "src/lib/session-wash.js": {
+      "washSession": 6
+    },
+    "src/lib/sidecar.js": {
+      "Sidecar.ingestWakeDir": 5
+    },
+    "src/lib/telegram-bot-bridge.js": {
+      "TelegramBotBridge._poll": 6
+    },
+    "src/lib/workspace-avatar-migration.js": {
+      "migrateWorkspaceAvatars": 5
+    },
+    "src/lib/workspace-validation.js": {
+      "validateWorkspaces": 5
+    },
+    "src/routes/agents.js": {
+      "createAgentsRouter › router.post('/api/agents/:id/archive')": 5
+    },
+    "src/routes/quota.js": {
+      "createQuotaRouter › router.post('/api/quota/codex/reset-credit')": 5
+    }
+  }
+}

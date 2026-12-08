@@ -1,0 +1,94 @@
+[
+  {
+    "uuid": "conversation-old",
+    "name": "Old conversation",
+    "created_at": "2025-01-01T00:00:00.000Z",
+    "updated_at": "2025-01-02T00:00:00.000Z",
+    "chat_messages": [
+      {
+        "uuid": "old-message",
+        "sender": "human",
+        "created_at": "2025-01-01T00:00:01.000Z",
+        "text": "wrong old fallback",
+        "content": [{ "type": "text", "text": "old content" }]
+      }
+    ]
+  },
+  {
+    "uuid": "conversation-empty",
+    "name": "Empty conversation",
+    "created_at": "2025-04-01T00:00:00.000Z",
+    "updated_at": "2025-04-02T00:00:00.000Z",
+    "chat_messages": []
+  },
+  {
+    "uuid": "conversation-middle",
+    "name": "Middle conversation",
+    "created_at": "2025-02-01T00:00:00.000Z",
+    "updated_at": "2025-02-02T00:00:00.000Z",
+    "chat_messages": [
+      {
+        "uuid": "middle-message",
+        "sender": "assistant",
+        "created_at": "2025-02-01T00:00:01.000Z",
+        "text": "wrong middle fallback",
+        "content": [{ "type": "text", "text": "middle content" }]
+      }
+    ]
+  },
+  {
+    "uuid": "conversation-blocks",
+    "name": "Block conversation",
+    "created_at": "2025-03-01T00:00:00.000Z",
+    "updated_at": "2025-03-02T00:00:00.000Z",
+    "chat_messages": [
+      {
+        "uuid": "blocks-user-one",
+        "sender": "human",
+        "created_at": "2025-03-01T00:00:01.000Z",
+        "text": "WRONG MESSAGE TEXT",
+        "content": [
+          { "type": "text", "text": "USER_CONTENT" },
+          { "type": "thinking", "thinking": "PRIVATE_THINKING" },
+          { "type": "token_budget" },
+          { "type": "flag", "flag": "DROP_FLAG" }
+        ],
+        "attachments": [
+          { "file_name": "notes.txt", "extracted_content": "ATTACHMENT_TEXT" }
+        ],
+        "files": [{ "file_name": "missing.bin" }]
+      },
+      {
+        "uuid": "blocks-user-two",
+        "sender": "human",
+        "created_at": "2025-03-01T00:00:02.000Z",
+        "text": "wrong second fallback",
+        "content": [{ "type": "text", "text": "SECOND_USER" }]
+      },
+      {
+        "uuid": "blocks-assistant-one",
+        "sender": "assistant",
+        "created_at": "2025-03-01T00:00:03.000Z",
+        "text": "wrong assistant fallback",
+        "content": [
+          { "type": "text", "text": "ASSISTANT_CONTENT" },
+          { "type": "tool_use", "name": "lookup", "input": { "query": "short" } },
+          { "type": "tool_result", "content": "short result" },
+          { "type": "thinking", "thinking": "ASSISTANT_THINKING" }
+        ]
+      },
+      {
+        "uuid": "blocks-assistant-two",
+        "sender": "assistant",
+        "created_at": "2025-03-01T00:00:04.000Z",
+        "content": [{ "type": "text", "text": "SECOND_ASSISTANT" }]
+      },
+      {
+        "uuid": "blocks-user-three",
+        "sender": "human",
+        "created_at": "2025-03-01T00:00:05.000Z",
+        "content": [{ "type": "text", "text": "FINAL_USER" }]
+      }
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+.sidebar-device{margin-bottom:var(--space-4)}
+.sidebar-device-heading{display:flex;align-items:center;gap:var(--space-1);min-width:0;margin:0 0 var(--space-2)}
+.sidebar-device-toggle .folded{transform:rotate(-90deg)}
+.sidebar-device-name{min-width:0;flex:1;margin:0}.sidebar-device-name>span{min-width:0;flex:1}
+.sidebar-device-caret{flex:none;opacity:0;color:var(--ink-muted)}.sidebar-device-name:is(:hover,:focus-visible) .sidebar-device-caret{opacity:1}
+.sidebar-device[data-kind=ssh] .workspace{margin-left:var(--space-2)}
+.sidebar-device[data-disconnected=true]{color:var(--ink-muted)}
+.sidebar-device>.device-connection-status{margin:0 var(--space-1) var(--space-3) var(--space-8);font-size:var(--font-aux);line-height:var(--line-aux);color:var(--ink-muted)}
+.sidebar-device[data-kind=local]>.device-connection-status{margin-left:0}
+.sidebar-device .device-retry{gap:var(--space-1) var(--space-2);flex-wrap:wrap}
+.sidebar-device .device-retry button{white-space:normal;text-align:left}

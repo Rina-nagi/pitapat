@@ -5,6 +5,8 @@ Pitapat——鼠鼠们啪嗒啪嗒地跑来跑去，my heart went pitapat。基�
 > **In English:** Pitapat puts AI agents from different providers (Claude, ChatGPT, Gemini, Kiro, Kimi, GitHub Copilot, Grok, and dozens more through API keys) into one small crew that works for you: one main agent you talk to, the others take orders, review and merge each other's work. Desktop apps for macOS (Apple silicon) and Windows x64, plus a mobile web front end, Telegram bots, and an API for your own front end.
 >
 > **The app's interface and built-in guide are in Chinese only for now.** Installers are on the [Releases](https://github.com/Rina-nagi/pitapat/releases) page. Issues in English are welcome.
+>
+> **Building from source:** the engineering notes in English are in [docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ## Pitapat 是什么
 
@@ -46,7 +48,7 @@ Pitapat 让不同服务商的 AI 组成一支小施工队帮你干活：Claude�
 
 - **手机**：扫码配对，用手机网页版看消息和进度、回话。
 - **Telegram**：每扇窗口可以连一个你自己的 Telegram Bot，离开电脑也能在 Telegram 里接着跟它聊（消息经过 Telegram 的服务器）。
-- **自己做前端**：后台有一套接口，可以接你自己写的 App 或网页（接口这一版还会改，不保证兼容）。
+- **自己做前端**：后台有一套接口，可以接你自己写的 App 或网页（接口这一版还会改，不保证兼容）。说明见 [docs/api-v1/connect.zh-CN.md](docs/api-v1/connect.zh-CN.md)。
 - **两台电脑一起用**：一台当家，群聊、看板和记录都留在家里；也能打开「跨设备接力」，换一台电脑接着聊。
 - **远处只有命令行的 Linux 机器**：经 SSH 替它把后台装好，小机就能在那台上干活，以后跟着升级。
 - 手机和电脑、电脑和电脑之间都走 Tailscale，不对公网开放。
@@ -69,7 +71,7 @@ App 里首页 →「用户指南」有更细的说明，第一次打开时的引
 
 Intel 芯片的 Mac 和 Linux 桌面这一版没有包，见下面「已知问题」。
 
-Pitapat 以 AGPL-3.0 许可发布，源码整理好后放进这个仓库；现在这里先放安装包、说明和问题反馈。早期的命令行版本在 [Rina-nagi/mousecrew](https://github.com/Rina-nagi/mousecrew)（MIT 许可）。
+Pitapat 以 AGPL-3.0 许可发布，源码就在这个仓库里，怎么从源码跑见下面「从源码跑」。早期的命令行版本在 [Rina-nagi/mousecrew](https://github.com/Rina-nagi/mousecrew)（MIT 许可）。
 
 ## 怎么装
 
@@ -184,11 +186,46 @@ Pitapat 会自己检查新版：打开 App 一分钟后查一次，之后每 6 �
 - **Windows 上点 App 弹的通知，可能显示成别的程序的名字，点了也不一定回到 App 窗口。**
 - **极少数时候 App 内置的浏览器内核自己会崩**，App 会自己恢复过来。
 
+## 从源码跑
+
+想改代码、自己加功能，可以从源码把 App 跑起来。先装好：
+
+- **Node.js**：22.x 要 22.13 以上，或者 23.4 以上。
+- **Git**：Windows 上装 Git for Windows。
+- **Python 3.9 以上**：跟上面「第一次打开之前要装的」那一行一样。
+
+然后：
+
+```sh
+git clone https://github.com/Rina-nagi/pitapat.git
+cd pitapat
+npm ci
+npm --prefix desktop ci
+npm run desktop
+```
+
+`npm run desktop` 先构建界面，再打开 App。跑测试用 `npm test`。
+
+- 装依赖那两步（`npm ci`）不下载 Electron 本体，第一次 `npm run desktop` 才从 GitHub 下（装好约 300 MB）。网慢下不动的话，可以设环境变量 `ELECTRON_MIRROR` 换一个下载源。
+- 从源码跑的 App 和装好的 Pitapat 用**同一个数据目录**（见上面「数据放在哪、怎么卸」），同一时间只能开一个：已经有一个开着，后打开的那个会直接退出。
+- 从源码跑的不自动更新。
+- 英文的开发说明（后台怎么单独起、接口、测试）在 [docs/ENGINEERING.md](docs/ENGINEERING.md)，中文的在 [docs/README.zh-CN.md](docs/README.zh-CN.md)。
+
+## 参与开发
+
+问题和建议到 [Issues](https://github.com/Rina-nagi/pitapat/issues) 提；代码欢迎提 Pull Request。中文、英文都行。
+
+- 提之前在本地跑一遍 `npm test`，PR 里写清改了什么、为什么。
+- 不用签 CLA。你提交的代码按本仓同样的许可授出：AGPL-3.0-only，加上 [NOTICE](NOTICE) 里的附加许可。
+- 这个仓库里的源码是每一版整理好以后放上来的，PR 不在 GitHub 上直接合并：收下以后先合进我们这边的主干，跟着下一版的源码一起出现，你会记成那一版提交的共同作者。
+
 ## 许可
 
 Copyright (C) 2026 Rina-nagi。Pitapat 以 [GNU AGPL-3.0](LICENSE) 许可发布：可以自用、修改、再分发；分发它（改没改过都算），或者拿改过的版本通过网络给别人用，都要按同样的许可把对应的源码提供给对方。
 
 图标不在 AGPL 授权范围内：图标用 [pencil-case](https://github.com/Qizhan7/pencil-case) 画，按 pencil-case 的 PolyForm Noncommercial 1.0.0 许可。
+
+「Pitapat」这个名字和图标不授予商标上的使用权（AGPL 第 7 条 e 款）：改过再发布的版本，请换一个名字和图标。详见 [NOTICE](NOTICE)。
 
 ## 图标
 

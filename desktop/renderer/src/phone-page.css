@@ -1,0 +1,30 @@
+.phone-page{flex:1;min-height:0;overflow:auto;padding:var(--space-6) var(--pane-page-inline);display:flex;flex-direction:column;gap:var(--space-4);color:var(--ink);background:var(--surface);font:var(--font-control)/var(--line-control) var(--ui)}
+.phone-section{min-width:0}
+.phone-section h2{margin:0 0 var(--space-3);font:500 var(--font-section)/var(--line-section) var(--ui);color:var(--ink)}
+.phone-section p{margin:var(--space-2) 0;overflow-wrap:anywhere}
+.phone-section-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4)}
+.phone-section-heading h2{margin:0}
+.phone-device-list{display:grid;gap:var(--space-2);max-inline-size:28rem;list-style:none;padding:0;margin:var(--space-4) 0 0}
+.phone-device-list button.ui-button{inline-size:100%;justify-content:space-between;gap:var(--space-3);text-align:start;overflow-wrap:anywhere}
+.phone-device-list .phone-secondary{flex:none}
+.phone-actions{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-3)}
+.phone-offer label{display:grid;gap:var(--space-2);max-width:360px}
+.phone-web-origin{max-width:360px}
+.phone-page .phone-secondary{font-size:var(--font-aux);color:var(--ink-muted)}
+.phone-address{overflow-wrap:anywhere;font:var(--font-aux)/var(--line-aux) var(--mono)}
+.phone-pairing{display:flex;gap:var(--space-6);align-items:center;flex-wrap:wrap;margin:var(--space-4) 0}
+.phone-qr{display:block;width:256px;height:256px;max-width:100%;flex-shrink:0;background:var(--qr-scan-background)}
+.phone-pairing-details{flex:1;min-width:220px}
+.phone-pairing-details label{display:grid;gap:var(--space-2);font-size:var(--font-aux)}
+.phone-pairing-details label+label{margin-top:var(--space-3)}
+.phone-countdown{font-weight:600;font-variant-numeric:tabular-nums}
+.phone-notice{padding:var(--space-2) var(--space-3);background:var(--surface);border-radius:var(--radius-control)}
+.phone-table-wrap{overflow-x:auto}
+.phone-table{width:100%;border-collapse:collapse;text-align:left}
+.phone-table th{font-size:var(--font-aux);font-weight:400;color:var(--ink-muted)}
+.phone-table th,.phone-table td{padding:var(--space-3) var(--space-2);border-bottom:var(--control-border-width) solid var(--line)}
+.phone-table td:first-child{overflow-wrap:anywhere;max-width:240px}
+.phone-table td:last-child{text-align:right}
+.phone-table td:not(:first-child){white-space:nowrap}
+.phone-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container(max-width:520px){.phone-pairing{justify-content:center}.phone-pairing-details{min-width:0;flex-basis:100%}}

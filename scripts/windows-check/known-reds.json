@@ -1,0 +1,202 @@
+{
+  "desktop/renderer/test/background-task-app.test.mjs": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 9 回（断言 9 回）",
+    "fix": "线「壳子 · 测试偶发红」第 21 项"
+  },
+  "desktop/renderer/test/chat-resegment-scroll.test.mjs": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 5 回（断言 5 回）",
+    "fix": "线「壳子 · 测试偶发红」第 21 项"
+  },
+  "desktop/renderer/test/chat-scroll-consolidation.test.mjs": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 4 回（断言 4 回）",
+    "fix": "线「壳子 · 测试偶发红」第 21 项"
+  },
+  "desktop/renderer/test/message-interaction.test.mjs": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 6 回（断言 6 回）",
+    "fix": "线「壳子 · 测试偶发红」第 21 项"
+  },
+  "desktop/renderer/test/tooltip-rendering.test.mjs": {
+    "why": "Windows 测试机 12-01 加进来以后跑到的 4 轮全红（含 main 59e8dff02）：前置钩子读不到驱动该写的 1440x900-hover.json（ENOENT）",
+    "fix": "线「壳子 · 测试偶发红」第 38 项"
+  },
+  "test/acp-handoff-prewrite.test.js": {
+    "why": "Windows 测试机 9vpcnc3nrivl、11l8ugmwbdjx 共红2回，均整份撞90000ms墙",
+    "fix": "未修，12-05认出"
+  },
+  "test/acp-handoff-turns.test.js": {
+    "why": "Windows 测试机 fur7bczsuzi4、11l8ugmwbdjx 共红2回，同一她点停cancelled且不垫开场格的after hook均报fixture process cleanup did not settle within 15000ms",
+    "fix": "未修，12-05认出"
+  },
+  "test/acp-handoff-windows.test.js": {
+    "why": "Windows 测试机 99254zfgs55f、11l8ugmwbdjx 共红2回，同一来了一句话A格的after hook均报fixture process cleanup did not settle within 15000ms",
+    "fix": "未修，12-05认出"
+  },
+  "test/acp-handoff-write-failures.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 3 回（收尾 EBUSY 3 回）",
+    "fix": "线「壳子 · 测试偶发红」第 22 项"
+  },
+  "test/acp-handoff.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 4 回（整份撞 90 秒墙 3 回、收尾 EBUSY 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 22 项"
+  },
+  "test/archive-move-history.test.js": {
+    "why": "提交59988824的正式轮与轮3bxrivwcnuct均整份撞90000ms墙，至少2回",
+    "fix": "未修，12-03认出"
+  },
+  "test/archive-move.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 2 回（整份撞 90 秒墙 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/auto-wash-background-hold-replay-live.test.js": {
+    "why": "提交59988824的正式轮与轮3bxrivwcnuct均整份撞90000ms墙，至少2回",
+    "fix": "未修，12-03认出"
+  },
+  "test/companion-carry-2.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 2 回（整份撞 90 秒墙 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/companion-carry.test.js": {
+    "why": "Windows 测试机 r65bad0minw8、ab4dwegdcwoj 共红 2 回：整份撞 90000ms 墙；前轮提交011e4248是当前基点祖先，Node22.19/并发6同参",
+    "fix": "未修，12-04认出"
+  },
+  "test/external-memory-pi.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 5 回（断言 5 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/home-bridge.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 9 回（整份撞 90 秒墙 7 回、断言 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 6 项"
+  },
+  "test/home-connection.test.js": {
+    "why": "提交674fed78的轮f297yuu77ag8、轮0arxu8qtg4so共2回，慢200条历史轮询格报test deadline: request did not settle",
+    "fix": "未修，12-04认出"
+  },
+  "test/home-data.test.js": {
+    "why": "Windows 测试机 spuft1u2wjir、v030l8jo678f 共红 2 回：502文案实际「家里连不上」应「家里没回明白」；前轮提交b3f3067b是当前基点祖先，同339行deepStrictEqual",
+    "fix": "未修，12-04认出"
+  },
+  "test/home-dm-attachments.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 9 回（整份撞 90 秒墙 8 回、断言 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/home-dm-history.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 10 回（整份撞 90 秒墙 10 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/home-files-sync-4.test.js": {
+    "why": "提交217be2dc的正式轮与轮3bxrivwcnuct均在「连续五回断桥只一行，对成后再断能重新说一行」断言1 == 2，至少2回",
+    "fix": "未修，12-03认出"
+  },
+  "test/home-group.test.js": {
+    "why": "Windows 测试机 11-26～12-03 跑到的 101 轮里整份撞 90 秒墙 38 回，过的也要中位 73 秒、最长 88 秒；另 3 回 65 条全过但进程退 1（含 main 59e8dff02、a518ad4ff）",
+    "fix": "线「壳子 · 测试偶发红」第 37 项"
+  },
+  "test/home-memory-library.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 4 回（整份撞 90 秒墙 3 回、断言 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/home-memory.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 5 回（整份撞 90 秒墙 5 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/home-reply.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 4 回（断言 3 回、整份撞 90 秒墙 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/linked-device-access.test.js": {
+    "why": "Windows 测试机 ssb341ek1hlu、5jpvtfvq103a 共红 2 回：整份撞 90000ms 墙；前轮提交0c198b8a是当前基点祖先，Node22.19/并发6同参",
+    "fix": "未修，12-03认出"
+  },
+  "test/meeting-pages-ui.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 14 回（断言 14 回）",
+    "fix": "线「壳子 · 测试偶发红」第 20 项"
+  },
+  "test/memory-recall-vector.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 5 回（整份撞 90 秒墙 3 回、断言 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/phone-push.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 3 回（整份撞 90 秒墙 2 回、断言 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/phone.test.js": {
+    "why": "Windows 测试机 11-26～12-03 跑到的 43 轮里红 14 回，全是 :363「phone SSE was not closed」（等收流固定 2 秒）",
+    "fix": "线「壳子 · 测试偶发红」第 40 项"
+  },
+  "test/pi-model-catalog.test.js": {
+    "why": "提交d9f45f9d的正式轮与轮3bxrivwcnuct均整份撞90000ms墙，至少2回",
+    "fix": "未修，12-03认出"
+  },
+  "test/pi-window-http-entries-live.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 5 回（断言 4 回、收尾 EBUSY 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/pi-window-http-entries-work-live.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 2 回（断言 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/pi-window-http-fixture.cjs": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 7 回（断言 7 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/pi-window-http-live.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 3 回（断言 3 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/pi-workspace-hooks-live.test.js": {
+    "why": "提交baa1e869、0c198b8a的正式轮和提交b4a0dba3的轮njsi53qih57s均整份撞90000ms墙，至少3回",
+    "fix": "未修，12-04认出"
+  },
+  "test/quota-swap.test.js": {
+    "why": "Windows 测试机 ssb341ek1hlu、v030l8jo678f 共红 2 回：同1094行断言false应true；前轮提交0c198b8a是当前基点祖先",
+    "fix": "未修，12-04认出"
+  },
+  "test/read-routes-gate.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 9 回（整份撞 90 秒墙 9 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/read-routes-table-gate.test.js": {
+    "why": "Windows 测试机 11-26～12-03 跑到的 84 轮里整份撞 90 秒墙 6 回（4 回在 12-02），过的也要中位 68 秒、最长 88 秒",
+    "fix": "线「壳子 · 测试偶发红」第 39 项"
+  },
+  "test/routes-11.test.js": {
+    "why": "提交364a4bbf的正式轮与轮3bxrivwcnuct均整份撞90000ms墙，至少2回",
+    "fix": "未修，12-03认出"
+  },
+  "test/routes-23.test.js": {
+    "why": "Windows 测试机 wl8k8j1cpmyl（提交d9f45f9d）、6xectc5bh80e 同一 user reviews 格的 after hook 清理均为 EBUSY rmdir，至少2回",
+    "fix": "未修，12-04认出"
+  },
+  "test/server-desktop-sign.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 5 回（整份撞 90 秒墙 3 回、断言 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/startup-broken-files.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 3 回（整份撞 90 秒墙 3 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/thread-visibility.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 4 回（整份撞 90 秒墙 4 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/tool-mutate-wait.test.js": {
+    "why": "Windows 测试机 f9hqebrvjl5m、x5hak7qflq33 共红 2 回：--timeout 排队格 :407 的 1 !== 0，内层已退出 1、mutate 父层仍判 2 秒到点没退",
+    "fix": "未修，12-03认出"
+  },
+  "test/tool-mutate.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 7 回（整份撞 90 秒墙 5 回、收尾 EBUSY 2 回）",
+    "fix": "线「壳子 · 测试偶发红」第 18 项"
+  },
+  "test/watchdog-followup-live.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 2 回（整份撞 90 秒墙 1 回、断言 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  },
+  "test/window-process-10.test.js": {
+    "why": "Windows 测试机 ssb341ek1hlu、zzninmwm9wg1、6xectc5bh80e 共红 3 回：同61行接班超时断言，10000ms + 2000ms限额，采样12111ms、12033ms、12039ms；前轮提交0c198b8a",
+    "fix": "未修，12-04认出"
+  },
+  "test/windows-terminal-cold.test.js": {
+    "why": "Windows 测试机 11-27～11-30 在 main / 基点上红 3 回（断言 2 回、整份撞 90 秒墙 1 回）",
+    "fix": "线「壳子 · 测试偶发红」第 19 项"
+  }
+}

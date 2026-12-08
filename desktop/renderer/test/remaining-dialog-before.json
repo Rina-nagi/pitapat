@@ -1,0 +1,516 @@
+{
+  "base": "4938af959bc03d00f36a11b2cb3b0e53add89122",
+  "source": "before-measurements/measured.json and before-parents/before-measured.json (real Electron, original CSS)",
+  "deviceHeadings": [
+    { "text": "后台", "font": "13px", "color": "rgb(147, 119, 140)" },
+    { "text": "账号和钥匙", "font": "13px", "color": "rgb(147, 119, 140)" },
+    { "text": "小机", "font": "13px", "color": "rgb(147, 119, 140)" },
+    { "text": "日志", "font": "13px", "color": "rgb(147, 119, 140)" },
+    { "text": "花了多少", "font": "13px", "color": "rgb(147, 119, 140)" }
+  ],
+  "headingRoles": {
+    "private": { "text": "示例助手", "font": "13px", "color": "rgb(95, 94, 90)", "fontFamily": "Cormorant, serif" },
+    "group": { "text": "工单群", "font": "13px", "color": "rgb(95, 94, 90)", "fontFamily": "Cormorant, serif" }
+  },
+  "scenes": [
+    {
+      "platform": "desktop",
+      "kind": "preview",
+      "initial": {
+        "title": "User guide",
+        "text": "User guidePreview only.User guideThis feature is not connected yet.Close",
+        "buttons": [
+          "Close preview",
+          "Close"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Close preview"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "add-device",
+      "initial": {
+        "title": "连一台设备",
+        "text": "连一台设备地址叫它什么取消完成",
+        "buttons": [
+          "取消",
+          "完成"
+        ],
+        "focus": {
+          "tag": "INPUT",
+          "name": "设备地址"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "key",
+      "initial": {
+        "title": "换钥匙 · 样张电脑",
+        "text": "换钥匙 · 样张电脑给 示例服务商 换一把钥匙存在样张电脑上，不会抄到别的设备。测通了才换。没测通、或者你中途取消，旧的那把照旧在用。粘贴新的钥匙提交取消",
+        "buttons": [
+          "提交",
+          "取消"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "provider",
+      "initial": {
+        "title": "改设置 · 示例服务商",
+        "text": "改设置 · 示例服务商存在样张电脑上；留空 key 不会改已存的那把。服务商名字接口格式OpenAI 格式Claude 格式网址key读取模型读到的模型手填模型示例模型 · sample-model模型 ID上下文长度不填时按 128,000 tokens 使用（pi 默认）。保存修改",
+        "buttons": [
+          "关闭改设置",
+          "读取模型",
+          "保存修改"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭改设置"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "delete",
+      "initial": {
+        "title": "删掉 示例服务商？",
+        "text": "删掉 示例服务商？删掉后，这台设备不再保留它的设置或已存钥匙。取消确认删除",
+        "buttons": [
+          "取消",
+          "确认删除"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "backend",
+      "initial": {
+        "title": "重启 样张电脑 的后台？",
+        "text": "重启 样张电脑 的后台？重启后台会打断那台上所有正在干活的小机示例助手取消确认重启",
+        "buttons": [
+          "取消",
+          "确认重启"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "agent-stop",
+      "initial": {
+        "title": "停下 示例助手？",
+        "text": "停下 示例助手？确定停下它正在跑的这一轮吗？取消确认停下",
+        "buttons": [
+          "取消",
+          "确认停下"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "agent-restart",
+      "initial": {
+        "title": "重启 示例助手？",
+        "text": "重启 示例助手？重启会打断它正在跑的这一轮，确定吗？取消确认重启",
+        "buttons": [
+          "取消",
+          "确认重启"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "service",
+      "initial": {
+        "title": "重启“示例服务”？",
+        "text": "重启“示例服务”？launchd 会停掉现在的进程，再按原来的服务配置把它起起来。这可能打断正在使用它的请求。壳子不会安装、删除或改它的 launchd 配置。取消确认重启",
+        "buttons": [
+          "取消",
+          "确认重启"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "phone-enable",
+      "initial": {
+        "title": "允许壳子管理手机入口吗？",
+        "text": "允许壳子管理手机入口吗？将开启这个手机入口：https://sample.example.test/只有你自己的 Tailscale 网络内、有访问权限的设备能连，不向公网开放。以后每次打开壳子，会跟着本轮后台端口更新自己的转发；发现别的配置占用时先停下，不会覆盖。先不做同意，准备入口",
+        "buttons": [
+          "先不做",
+          "同意，准备入口"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "先不做"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "phone-revoke",
+      "initial": {
+        "title": "收回“示例手机”吗？",
+        "text": "收回“示例手机”吗？这台手机会立刻断开，推送也不再来。以后想再用，需要重新扫码。其他手机不受影响。先不做收回这台",
+        "buttons": [
+          "先不做",
+          "收回这台"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "先不做"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "settings",
+      "initial": {
+        "title": "示例助手的窗口设置",
+        "text": "示例助手的窗口设置仅用于这个窗口脑子pi · — · 示例模型换模型用工具前先问我需要确认时，在对话里问你。开关闭后，鼠会不经确认直接执行，包括发消息、改文件。工具服务带上本机 MCP使用这台电脑上已配置的工具服务。开KimiCU让鼠看屏幕、操作 App。开KimiCU 是月之暗面的软件，会看屏幕和操作 App。过日子闲置休眠闲满一小时让小机的进程歇下，下一条消息来了自动叫醒，会话不丢。关掉后进程一直开着，多占一些内存。关自动洗脸达到设定的数后，自动留下交接并换窗。开按什么洗脸上下文用量压缩次数上下文多少 k 时洗脸保存洗脸阈值压缩块类型洗脸时，按哪一种方式留下交接。工作陪伴闲时叫醒你最后一条私聊 50 分钟后，叫醒它一次。关叫醒时说的话留空就用出厂的叫醒话。看看今天的计划恢复默认7 / 2000保存叫醒话",
+        "buttons": [
+          "关闭窗口设置",
+          "换模型",
+          "开",
+          "开",
+          "开",
+          "关",
+          "开",
+          "保存洗脸阈值",
+          "工作",
+          "陪伴",
+          "关",
+          "恢复默认",
+          "保存叫醒话"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭窗口设置"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "avatar",
+      "initial": {
+        "title": "更换头像",
+        "text": "更换头像示例助手 · 拖动图片，调整喜欢的位置选一张喜欢的图片缩放选择图片保存头像",
+        "buttons": [
+          "关闭头像编辑",
+          "选择图片",
+          "保存头像"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭头像编辑"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "telegram",
+      "initial": {
+        "title": "示例助手 · 配对手机",
+        "text": "示例助手 · 配对手机连接独立的 Telegram Bot，离开电脑后也能继续在这个窗口聊天。Telegram Bot Token生成新 Bot · 打开 BotFather连接",
+        "buttons": [
+          "关闭手机配对",
+          "生成新 Bot · 打开 BotFather",
+          "连接"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭手机配对"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "workspace",
+      "initial": {
+        "title": "在 样张电脑 上新建工作区",
+        "text": "在 样张电脑 上新建工作区工作区名字默认工作文件夹取消新建",
+        "buttons": [
+          "关闭新建窗口",
+          "取消",
+          "新建"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭新建窗口"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "group",
+      "initial": {
+        "title": "在 样张电脑 上新建群聊",
+        "text": "在 样张电脑 上新建群聊工作群@唤醒对应AI，仅@消息可见会议室轮次讨论，无需@，接收所有群消息群聊名称讨论主题群成员示例助手默认工作群包含所有窗口；新工作群可自行选择成员。至少选择一个窗口。新建工作群即将支持取消新建",
+        "buttons": [
+          "关闭新建窗口",
+          "工作群@唤醒对应AI，仅@消息可见",
+          "会议室轮次讨论，无需@，接收所有群消息",
+          "取消",
+          "新建"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭新建窗口"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "settings-busy",
+      "before": {
+        "title": "示例助手的窗口设置",
+        "text": "示例助手的窗口设置仅用于这个窗口脑子pi · — · 示例模型换模型用工具前先问我需要确认时，在对话里问你。开关闭后，鼠会不经确认直接执行，包括发消息、改文件。工具服务带上本机 MCP使用这台电脑上已配置的工具服务。开KimiCU让鼠看屏幕、操作 App。开KimiCU 是月之暗面的软件，会看屏幕和操作 App。过日子闲置休眠闲满一小时让小机的进程歇下，下一条消息来了自动叫醒，会话不丢。关掉后进程一直开着，多占一些内存。关自动洗脸达到设定的数后，自动留下交接并换窗。开按什么洗脸上下文用量压缩次数上下文多少 k 时洗脸保存洗脸阈值压缩块类型洗脸时，按哪一种方式留下交接。工作陪伴闲时叫醒你最后一条私聊 50 分钟后，叫醒它一次。关叫醒时说的话留空就用出厂的叫醒话。看看今天的计划恢复默认7 / 2000保存叫醒话正在处理…",
+        "buttons": [
+          "关闭窗口设置",
+          "换模型",
+          "开",
+          "开",
+          "开",
+          "关",
+          "开",
+          "保存洗脸阈值",
+          "工作",
+          "陪伴",
+          "关",
+          "恢复默认",
+          "保存叫醒话"
+        ],
+        "focus": {
+          "tag": "BODY",
+          "name": ""
+        }
+      },
+      "error": {
+        "title": "示例助手的窗口设置",
+        "text": "示例助手的窗口设置仅用于这个窗口脑子pi · — · 示例模型换模型用工具前先问我需要确认时，在对话里问你。开关闭后，鼠会不经确认直接执行，包括发消息、改文件。工具服务带上本机 MCP使用这台电脑上已配置的工具服务。开KimiCU让鼠看屏幕、操作 App。开KimiCU 是月之暗面的软件，会看屏幕和操作 App。过日子闲置休眠闲满一小时让小机的进程歇下，下一条消息来了自动叫醒，会话不丢。关掉后进程一直开着，多占一些内存。关自动洗脸达到设定的数后，自动留下交接并换窗。开按什么洗脸上下文用量压缩次数上下文多少 k 时洗脸保存洗脸阈值压缩块类型洗脸时，按哪一种方式留下交接。工作陪伴闲时叫醒你最后一条私聊 50 分钟后，叫醒它一次。关叫醒时说的话留空就用出厂的叫醒话。看看今天的计划恢复默认7 / 2000保存叫醒话合成的保存失败",
+        "buttons": [
+          "关闭窗口设置",
+          "换模型",
+          "开",
+          "开",
+          "开",
+          "关",
+          "开",
+          "保存洗脸阈值",
+          "工作",
+          "陪伴",
+          "关",
+          "恢复默认",
+          "保存叫醒话"
+        ],
+        "focus": {
+          "tag": "DIALOG",
+          "name": "示例助手的窗口设置仅用于这个窗口脑子pi · — · 示例模型换模型用工具前先问我需要确认时，在对话里问你。开关闭后，鼠会不经确认直接执行，包括发消息、改文件。工具服务带上本机 MCP使用这台电脑上已配置的工具服务。开KimiCU让鼠看屏幕"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "avatar-busy",
+      "before": {
+        "title": "更换头像",
+        "text": "更换头像示例助手 · 拖动图片，调整喜欢的位置缩放换一张图片正在保存…",
+        "buttons": [
+          "关闭头像编辑",
+          "换一张图片",
+          "正在保存…"
+        ],
+        "focus": {
+          "tag": "BODY",
+          "name": ""
+        }
+      },
+      "error": {
+        "title": "更换头像",
+        "text": "更换头像示例助手 · 拖动图片，调整喜欢的位置缩放合成的保存失败换一张图片保存头像",
+        "buttons": [
+          "关闭头像编辑",
+          "换一张图片",
+          "保存头像"
+        ],
+        "focus": {
+          "tag": "DIALOG",
+          "name": "更换头像示例助手 · 拖动图片，调整喜欢的位置缩放合成的保存失败换一张图片保存头像"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "telegram-busy",
+      "before": {
+        "title": "示例助手 · 配对手机",
+        "text": "示例助手 · 配对手机连接独立的 Telegram Bot，离开电脑后也能继续在这个窗口聊天。Telegram Bot Token生成新 Bot · 打开 BotFather正在验证…",
+        "buttons": [
+          "关闭手机配对",
+          "生成新 Bot · 打开 BotFather",
+          "正在验证…"
+        ],
+        "focus": {
+          "tag": "BODY",
+          "name": ""
+        }
+      },
+      "error": {
+        "title": "示例助手 · 配对手机",
+        "text": "示例助手 · 配对手机连接独立的 Telegram Bot，离开电脑后也能继续在这个窗口聊天。Telegram Bot Token生成新 Bot · 打开 BotFather连接连接失败合成的保存失败",
+        "buttons": [
+          "关闭手机配对",
+          "生成新 Bot · 打开 BotFather",
+          "连接"
+        ],
+        "focus": {
+          "tag": "DIALOG",
+          "name": "示例助手 · 配对手机连接独立的 Telegram Bot，离开电脑后也能继续在这个窗口聊天。Telegram Bot Token生成新 Bot · 打开 BotFather连接连接失败合成的保存失败"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "delete-busy",
+      "before": {
+        "title": "删掉 示例服务商？",
+        "text": "删掉 示例服务商？删掉后，这台设备不再保留它的设置或已存钥匙。取消正在删除…",
+        "buttons": [
+          "取消",
+          "正在删除…"
+        ],
+        "focus": {
+          "tag": "BODY",
+          "name": ""
+        }
+      },
+      "error": {
+        "title": "删掉 示例服务商？",
+        "text": "删掉 示例服务商？删掉后，这台设备不再保留它的设置或已存钥匙。没能删除这家服务商，请重试。取消确认删除",
+        "buttons": [
+          "取消",
+          "确认删除"
+        ],
+        "focus": {
+          "tag": "DIALOG",
+          "name": "删掉 示例服务商？删掉后，这台设备不再保留它的设置或已存钥匙。没能删除这家服务商，请重试。取消确认删除"
+        }
+      }
+    },
+    {
+      "platform": "desktop",
+      "kind": "history",
+      "initial": {
+        "title": "会话记录",
+        "text": "会话记录切换模型会话，窗口中的消息记录仍会保留。暂无历史会话。",
+        "buttons": [
+          "关闭会话记录"
+        ],
+        "focus": {
+          "tag": "BODY",
+          "name": ""
+        }
+      }
+    },
+    {
+      "platform": "mobile",
+      "kind": "preview",
+      "initial": {
+        "title": "User guide",
+        "text": "User guidePreview only.User guideThis feature is not connected yet.Close",
+        "buttons": [
+          "Close preview",
+          "Close"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "Close preview"
+        }
+      }
+    },
+    {
+      "platform": "mobile",
+      "kind": "agent-stop",
+      "initial": {
+        "title": "停下 示例助手？",
+        "text": "停下 示例助手？确定停下它正在跑的这一轮吗？取消确认停下",
+        "buttons": [
+          "取消",
+          "确认停下"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "mobile",
+      "kind": "agent-restart",
+      "initial": {
+        "title": "重启 示例助手？",
+        "text": "重启 示例助手？重启会打断它正在跑的这一轮，确定吗？取消确认重启",
+        "buttons": [
+          "取消",
+          "确认重启"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "取消"
+        }
+      }
+    },
+    {
+      "platform": "mobile",
+      "kind": "settings",
+      "initial": {
+        "title": "示例助手的窗口设置",
+        "text": "示例助手的窗口设置改的是电脑上同一只小机的设置脑子pi · — · 示例模型换模型 / 登录 / 换钥匙回电脑上做用工具前先问我需要确认时，在对话里问你。开关闭后，鼠会不经确认直接执行，包括发消息、改文件。工具服务带上本机 MCP使用这台电脑上已配置的工具服务。开过日子闲置休眠闲满一小时让小机的进程歇下，下一条消息来了自动叫醒，会话不丢。关掉后进程一直开着，多占一些内存。关自动洗脸达到设定的数后，自动留下交接并换窗。开按什么洗脸上下文用量压缩次数上下文多少 k 时洗脸保存洗脸阈值压缩块类型洗脸时，按哪一种方式留下交接。工作陪伴闲时叫醒你最后一条私聊 50 分钟后，叫醒它一次。关叫醒时说的话留空就用出厂的叫醒话。看看今天的计划恢复默认7 / 2000保存叫醒话",
+        "buttons": [
+          "关闭窗口设置",
+          "开",
+          "关",
+          "开",
+          "保存洗脸阈值",
+          "工作",
+          "陪伴",
+          "关",
+          "恢复默认",
+          "保存叫醒话"
+        ],
+        "focus": {
+          "tag": "BUTTON",
+          "name": "关闭窗口设置"
+        }
+      }
+    }
+  ]
+}

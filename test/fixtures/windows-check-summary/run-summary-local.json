@@ -1,0 +1,547 @@
+[
+  {
+    "lane": "backend",
+    "phase": "install-root",
+    "ok": true,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-install-root-bOckOB",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node.exe",
+        "args": [
+          "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node_modules\\npm\\bin\\npm-cli.js",
+          "ci"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo",
+        "seconds": 300,
+        "startedAt": "2026-11-25T10:02:28.904Z",
+        "pid": 5020,
+        "timedOut": false,
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:02:39.581Z"
+      }
+    ]
+  },
+  {
+    "lane": "backend",
+    "phase": "install-desktop",
+    "ok": true,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-install-desktop-6Ss9dQ",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node.exe",
+        "args": [
+          "D:\\a\\sample-repo\\sample-repo\\scripts\\windows-check\\install-desktop.cjs"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo",
+        "seconds": 900,
+        "startedAt": "2026-11-25T10:02:41.487Z",
+        "pid": 5984,
+        "timedOut": false,
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:03:22.215Z"
+      }
+    ]
+  },
+  {
+    "lane": "backend",
+    "phase": "root-tests",
+    "ok": false,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-root-tests-Tbnfzs",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node.exe",
+        "args": [
+          "--require",
+          "./test/clean-caller-env.js",
+          "--test",
+          "--test-timeout=90000",
+          "--test-reporter=spec",
+          "--test-reporter-destination=stdout",
+          "--test-reporter=file:///D:/a/sample-repo/sample-repo/scripts/windows-check/test-reporter.cjs",
+          "--test-reporter-destination=D:\\a\\_temp\\windows-check-results\\root-tests\\events.jsonl"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo",
+        "seconds": 1500,
+        "files": [
+          "D:\\a\\sample-repo\\sample-repo\\test\\acp-context.test.js",
+          "D:\\a\\sample-repo\\sample-repo\\test\\acp-handoff.test.js",
+          "D:\\a\\sample-repo\\sample-repo\\test\\acp-runner.test.js"
+        ],
+        "startedAt": "2026-11-25T10:03:24.220Z",
+        "pid": 3932,
+        "timedOut": true,
+        "cleanup": "SUCCESS: The process with PID 3920 (child process of PID 7800) has been terminated.",
+        "exitCode": 1,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:28:24.340Z"
+      }
+    ],
+    "tests": {
+      "complete": false,
+      "counts": null,
+      "partialEventCounts": {
+        "passed": 4777,
+        "failed": 22,
+        "skipped": 95,
+        "cancelled": 2
+      },
+      "failedFiles": [
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\acp-handoff.test.js",
+          "test": "\u8868\u4e8c \u53c8\u53eb\u6362\u7a97 \u00d7 B",
+          "line": 495,
+          "error": "[Error [ERR_TEST_FAILURE]: failed running after hook] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\acp-runtime.test.js",
+          "test": "C009\uff1a\u72ec\u7acb\u540e\u53f0\u65e0SSE\u6b63\u5e38SIGTERM\uff0c\u5b50close\u8fd8\u6ca1\u6765\u65f6agent\u4e5f\u5df2\u6536\u4e3a0",
+          "line": 454,
+          "error": "[Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\agent-runtime.test.js",
+          "test": "real Pi processes enforce the generic limit and preserve home-bridge backoff",
+          "line": 530,
+          "error": "[Error [ERR_TEST_FAILURE]: failed running after hook] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\brain-switch.test.js",
+          "test": "\u540c\u53f7\u6362\u8111\u5b50\uff1a\u4ea4\u63a5\u6458\u8981\uff08Pi \u7a97\u53e3\u8fd8\u6709\u6587\u4ef6\u5934\uff09\u7167\u65e7\u5199\u7740\u8001\u53f7\u90a3\u4efd\u5b8c\u6574\u8bb0\u5f55",
+          "line": 855,
+          "error": "[Error [ERR_TEST_FAILURE]: The expression evaluated to a falsy value:"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\desktop-import.test.js",
+          "test": "a web export changed after the list is read from the file the import opened, or refused, never imported as another conversation",
+          "line": 231,
+          "error": "[Error [ERR_TEST_FAILURE]: EPERM: operation not permitted, rename 'D:\\a\\_temp\\mousecrew-root-tests-Tbnfzs\\tmp\\mousecrew-desktop-import-eqV8H4\\export.json.saved' -> 'D:\\a\\_temp\\mousecrew-root-tests-Tbn"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\desktop-release.test.js",
+          "test": "test\\desktop-release.test.js",
+          "line": 1,
+          "error": "[Error [ERR_TEST_FAILURE]: test timed out after 90000ms] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\desktop-server-bundle.test.js",
+          "test": "\u51fa\u5305\uff1atar \u91cc\u662f\u5305\u8be5\u6709\u7684\u6837\u5b50\uff0cBUNDLE.json \u548c .json \u90fd\u8fc7\u6838",
+          "line": 147,
+          "error": "[Error [ERR_TEST_FAILURE]: \u5305\u91cc\u7684 node \u662f\u53ef\u6267\u884c\u7684] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\external-memory-pi.test.js",
+          "test": "\u771f\u8d77\u7684\u73b0\u573a\uff1a\u70b9\u8fc7\u63a5\u5165\u7684 Pi \u7a97\u53e3\u628a\u5de5\u4f5c\u533a\u6269\u5c55\u585e\u7684\u5b57\u5e26\u4e0a\uff0c\u8bed\u6cd5\u9519\u7684\u90a3\u4efd\u7167\u5e38\u804a",
+          "line": 300,
+          "error": "[Error [ERR_TEST_FAILURE]: failed running after hook] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\home-dm-history.test.js",
+          "test": "test\\home-dm-history.test.js",
+          "line": 1,
+          "error": "[Error [ERR_TEST_FAILURE]: test timed out after 90000ms] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\meeting-pages-ui.test.js",
+          "test": "desktop-room",
+          "line": 69,
+          "error": "Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\pi-window-http-entries-live.test.js",
+          "test": "App Pi HTTP companion rotation saves two fork entries without putting them in the opening",
+          "line": 18,
+          "error": "[Error [ERR_TEST_FAILURE]: failed running after hook] {"
+        },
+        {
+          "file": "D:\\a\\sample-repo\\sample-repo\\test\\pi-window-http-live.test.js",
+          "test": "App Pi HTTP login, chat and native rotation",
+          "line": 4,
+          "error": "[Error [ERR_TEST_FAILURE]: failed running after hook] {"
+        }
+      ],
+      "failedFileCount": 12,
+      "unreportedFiles": [
+        "D:\\a\\sample-repo\\sample-repo\\test\\pi-window-http-recall-live.test.js",
+        "D:\\a\\sample-repo\\sample-repo\\test\\preview.test.js"
+      ],
+      "malformedLines": []
+    }
+  },
+  {
+    "lane": "backend",
+    "phase": "build",
+    "ok": true,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-build-jVFwA1",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node.exe",
+        "args": [
+          "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node_modules\\npm\\bin\\npm-cli.js",
+          "run",
+          "build"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo\\desktop",
+        "seconds": 300,
+        "startedAt": "2026-11-25T10:28:26.929Z",
+        "pid": 7988,
+        "timedOut": false,
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:29:34.225Z"
+      }
+    ],
+    "outputs": [
+      {
+        "file": "desktop/renderer/dist/index.html",
+        "exists": true
+      },
+      {
+        "file": "desktop/renderer/dist-mobile/index.html",
+        "exists": true
+      }
+    ]
+  },
+  {
+    "lane": "backend",
+    "phase": "backend",
+    "ok": true,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-backend-OUYQn9",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node.exe",
+        "args": [
+          "D:\\a\\sample-repo\\sample-repo\\scripts\\windows-check\\backend.cjs"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo",
+        "seconds": 90,
+        "startedAt": "2026-11-25T10:29:36.034Z",
+        "pid": 1052,
+        "timedOut": false,
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:29:38.269Z"
+      }
+    ]
+  },
+  {
+    "lane": "backend",
+    "phase": "terminal",
+    "ok": true,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-terminal-7y9Rq2",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "D:\\a\\sample-repo\\sample-repo\\desktop\\node_modules\\electron\\dist\\electron.exe",
+        "args": [
+          "D:\\a\\sample-repo\\sample-repo\\scripts\\windows-check\\electron.cjs"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo",
+        "seconds": 90,
+        "startedAt": "2026-11-25T10:29:40.064Z",
+        "pid": 6740,
+        "timedOut": false,
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:29:41.915Z"
+      }
+    ],
+    "probe": {
+      "ok": true,
+      "mode": "window",
+      "stage": "pty-readback",
+      "electron": "44.4.5",
+      "node": "24.21.0",
+      "home": "D:\\a\\_temp\\mousecrew-terminal-7y9Rq2",
+      "userData": "D:\\a\\_temp\\mousecrew-terminal-7y9Rq2\\electron-data",
+      "ptyVersion": "1.1.0",
+      "powershellMode": "NoProfile NonInteractive",
+      "ptyPid": 4728,
+      "marker": "mou596-56ccb75b-bf9a-451a-88b9-ac24bc710783",
+      "command": "[Console]::WriteLine(('mou596-' + '56ccb75b-bf9a-451a-88b9-ac24bc710783'))",
+      "markerRead": true,
+      "win32InputMode": true,
+      "commandSent": true,
+      "commandSentAt": "2026-11-25T10:29:40.758Z",
+      "markerReadAt": "2026-11-25T10:29:40.770Z",
+      "ptyClosed": true,
+      "ptyExitCode": 0,
+      "exitedAt": "2026-11-25T10:29:41.817Z"
+    }
+  },
+  {
+    "lane": "backend",
+    "phase": "pi",
+    "ok": true,
+    "node": "v22.19.0",
+    "architecture": "x64",
+    "home": "D:\\a\\_temp\\mousecrew-pi-IfqWnC",
+    "homeAcl": {
+      "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+      "ownerSid": "S-1-5-32-544",
+      "daclPresent": true,
+      "protected": true,
+      "rawAceCount": 3,
+      "rules": [
+        {
+          "sid": "S-1-5-18",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-32-544",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        },
+        {
+          "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+          "type": "Allow",
+          "mask": 2032127,
+          "inherited": false,
+          "inheritance": "ContainerInherit, ObjectInherit",
+          "propagation": "None"
+        }
+      ]
+    },
+    "attempts": [
+      {
+        "command": "D:\\a\\sample-repo\\sample-repo\\desktop\\node_modules\\electron\\dist\\electron.exe",
+        "args": [
+          "D:\\a\\sample-repo\\sample-repo\\desktop\\node_modules\\@earendil-works\\pi-coding-agent\\dist\\bundle\\cli.js",
+          "--version"
+        ],
+        "cwd": "D:\\a\\sample-repo\\sample-repo",
+        "seconds": 60,
+        "startedAt": "2026-11-25T10:29:43.819Z",
+        "pid": 8024,
+        "timedOut": false,
+        "exitCode": 0,
+        "signal": null,
+        "finishedAt": "2026-11-25T10:29:44.218Z"
+      }
+    ],
+    "versionOutput": "1.4.0"
+  },
+  {
+    "phase": "renderer-tests",
+    "lane": "backend",
+    "skipped": true,
+    "reason": "renderer-tests is not run on the backend lane"
+  }
+]

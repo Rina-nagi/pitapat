@@ -1,0 +1,30 @@
+const assert = require('node:assert/strict');
+
+module.exports = async function checkSideIdentityBehavior({ js, win, wait, click, delay }) {
+  const name = await js('sideIdentityFixture.names.side');
+  await js('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  const point = await js(`(()=>{const r=document.querySelector('[data-sidebar-device=local] [data-window=sample] .window-select').getBoundingClientRect();return{x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);
+  win.webContents.sendInputEvent({ type: 'mouseDown', button: 'right', ...point });
+  win.webContents.sendInputEvent({ type: 'mouseUp', button: 'right', ...point });
+  await wait('[data-window=sample][data-menu-open=true]'); await delay(80);
+  const menuLabel = await js(`document.querySelector('[data-window=sample] [role=menu]').getAttribute('aria-label')`);
+  assert.equal(menuLabel, `${name}的菜单`, 'side menu keeps full address');
+  await click('[data-window=sample] [role=menuitem]');
+  await wait('.rename-dialog input');
+  const sidebarPrefill = await js(`document.querySelector('.rename-dialog input').value`);
+  assert.equal(sidebarPrefill, name, 'sidebar rename prefill is the full name');
+  const selected = await js(`(()=>{const n=document.querySelector('.rename-dialog input');return n.selectionEnd-n.selectionStart})()`);
+  assert.equal(selected, name.length, 'rename dialog selects the entire full name');
+  await win.webContents.insertText(`${name} · 菜单改名`); await delay(30);
+  await click('.rename-dialog button[type=submit]');
+  assert.equal(await js(`!!document.querySelector('.rename-dialog')`), false, 'sidebar rename closes after acknowledgement');
+  await click('.desktop:not([hidden]) .private-caption .name-pencil');
+  await wait('.desktop:not([hidden]) .private-caption input');
+  const headerPrefill = await js(`document.querySelector('.desktop:not([hidden]) .private-caption input').value`);
+  assert.equal(headerPrefill, name, 'inline rename prefill is the full name');
+  await win.webContents.insertText(`${name} · 标题改名`); await delay(30);
+  await click('.desktop:not([hidden]) .private-caption .name-save');
+  const calls = await js('sideIdentityFixture.calls');
+  assert.deepEqual(calls, [{ id: 'sample', name: `${name} · 菜单改名` }, { id: 'sample', name: `${name} · 标题改名` }], 'both entry points save the full name to the original window id');
+  return { menuLabel, sidebarPrefill, headerPrefill, calls };
+};

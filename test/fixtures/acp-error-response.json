@@ -1,0 +1,5 @@
+{
+  "code": -32603,
+  "message": "Internal error",
+  "data": "Encountered an error in the response stream: The model 'us.amazon.ergo-1.0' does not support image input. (request_id: 14607e94-84e1-4287-962b-2409caa55032)"
+}

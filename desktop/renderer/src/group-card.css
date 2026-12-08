@@ -1,0 +1,6 @@
+.group-card{--group-card-line-start:var(--space-2);border:1px solid var(--border-light);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--shadow-card)}
+.group-card.with-avatars{--group-card-line-start:calc(28px + var(--space-2) * 2)}
+.group-card>*,.group-card .group-card-rows>*{position:relative}
+.group-card>:first-child{border-start-start-radius:var(--radius-card);border-start-end-radius:var(--radius-card)}
+.group-card>:last-child,.group-card>:last-child .group-card-rows>:last-child{border-end-start-radius:var(--radius-card);border-end-end-radius:var(--radius-card)}
+.group-card>*+*::before,.group-card .group-card-rows>*::before{content:'';position:absolute;top:0;left:var(--group-card-line-start);right:var(--space-2);height:1px;background:var(--line);pointer-events:none}

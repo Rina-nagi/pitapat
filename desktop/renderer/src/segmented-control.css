@@ -1,0 +1,5 @@
+.ui-segmented{display:inline-flex;flex:none;gap:var(--space-1);max-width:100%;padding:var(--space-1);border-radius:var(--radius-card);background:var(--surface-tint)}
+.ui-segmented>button.ui-button{flex:1;border-color:transparent;background:transparent;white-space:nowrap}
+.ui-segmented>button.ui-button[aria-pressed=true]{background:var(--surface)}
+.ui-segmented>button.ui-button:focus-visible{border-color:var(--ink-accent);box-shadow:var(--focus-inset)}
+.ui-segmented-pill,.ui-segmented-pill>button.ui-button{border-radius:var(--radius-pill)}

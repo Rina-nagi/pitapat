@@ -1,0 +1,25 @@
+button.ui-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);min-width:0;min-height:var(--control-height);padding:var(--space-1) var(--space-2);border:var(--control-border-width) solid var(--border-card);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:var(--font-control)/var(--line-control) var(--ui);text-align:center;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
+button.ui-button[data-size=compact]{min-height:var(--control-height-compact);padding-block:calc((var(--control-height-compact) - var(--line-control) - var(--control-border-width)*2)/2)}
+button.ui-button[data-variant=primary]{background:var(--surface-button);color:var(--on-accent)}
+button.ui-button[data-variant=ghost]{background:transparent;border-color:transparent}
+button.ui-button[data-variant=danger]{background:var(--danger-surface);color:var(--danger-ink)}
+button.ui-button[data-variant=card]{display:grid;justify-content:stretch;inline-size:100%;padding-inline:var(--space-3);text-align:start}
+button.ui-button[data-variant=card][aria-pressed]:where(.login-option,.login-connection-card){grid-template-columns:minmax(0,1fr) auto}
+button.ui-button[data-variant=card][aria-pressed]:where(.login-option,.login-connection-card)::after{content:"";box-sizing:border-box;grid-column:2;align-self:center;justify-self:end;inline-size:var(--space-3);block-size:var(--space-3);border:var(--control-border-width) solid var(--border-strong);border-radius:var(--radius-round);background:transparent;pointer-events:none}
+button.ui-button[data-variant=card][aria-pressed=true]:where(.login-option,.login-connection-card)::after{background:radial-gradient(circle,var(--ink-accent) calc(var(--space-2)/2),transparent calc(var(--space-2)/2))}
+button.ui-button:where([data-variant=row]){display:grid;justify-content:stretch;align-items:center;inline-size:100%;padding:var(--space-2);border-color:transparent;border-radius:0;background:transparent;text-align:start}
+button.ui-button[data-variant=link]{border-color:transparent;background:transparent;color:var(--ink-accent);text-decoration:underline;text-underline-offset:.15em}
+button.ui-button:is([data-variant=menu],[data-variant=disclosure],[data-variant=tab]){background:transparent;border-color:transparent}
+button.ui-button[data-variant=menu]{justify-content:flex-start;inline-size:100%;text-align:start}
+button.ui-button[data-variant=disclosure]{justify-content:space-between;text-align:start}
+.ui-button-caret{flex:none}
+button.ui-button[aria-expanded=true] .ui-button-caret{rotate:180deg}
+button.ui-button[data-variant=tab][aria-selected=true]{background:var(--surface-tint);font-weight:600}
+button.ui-button[data-variant=menu][aria-selected=true]{border-inline-start-color:var(--ink-accent);background:var(--surface-tint)}
+button.ui-button:is(:hover,:where([inert][data-button-preview=hover])):not(:disabled),button.ui-button[aria-pressed=true]{background:var(--surface-selected)}
+button.ui-button[data-variant=row]:is(:hover,:where([inert][data-button-preview=hover])):not(:disabled,[aria-pressed=true]){background:var(--surface-tint)}
+button.ui-button:is(:active,:where([inert][data-button-preview=active])):not(:disabled){scale:.96;background:var(--surface-button)}
+button.ui-button[data-variant=danger]:is(:active,:where([inert][data-button-preview=active])):not(:disabled){background:color-mix(in srgb,var(--danger-surface),var(--danger-ink) 4%)}
+button.ui-button:disabled{opacity:var(--control-disabled-opacity);cursor:not-allowed}
+button.ui-button[aria-busy=true]{cursor:wait}
+button.ui-button:is(:focus-visible,:where([inert][data-button-preview=focus])),button.ui-button[data-keyboard-selected]{outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}

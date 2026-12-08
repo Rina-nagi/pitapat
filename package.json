@@ -1,0 +1,42 @@
+{
+  "name": "mousecrew",
+  "version": "0.3.1",
+  "description": "A group chat and work-order system for CLI coding agents. Run a crew of agents — headless on a server or interactive in terminal windows — with one message bus, one ticket state machine, and one gate for merging.",
+  "license": "AGPL-3.0-only",
+  "engines": { "node": ">=22.13.0 <23.0.0 || >=23.4.0" },
+  "main": "src/server.js",
+  "bin": {
+    "mousecrew": "bin/mousecrew.js",
+    "mousecrew-server": "bin/mousecrew-server.js"
+  },
+  "scripts": {
+    "desktop": "npm --prefix desktop run build && npm --prefix desktop start",
+    "desktop:dev": "npm --prefix desktop run dev",
+    "start": "node bin/mousecrew-server.js run",
+    "build:mobile": "node desktop/node_modules/vite/bin/vite.js build --config desktop/renderer/vite.mobile.config.mjs",
+    "test": "node --require ./test/clean-caller-env.js --require ./test/api-v1-shapes.js --test --test-timeout=20000 test/*.test.js",
+    "check": "node --require ./test/clean-caller-env.js --test test/*-architecture.test.js test/*-gate.test.js desktop/renderer/test/theme-contract.test.mjs",
+    "api-v1-lock": "node test/api-v1-shapes-lock.js",
+    "api-v1-docs": "node test/api-v1-docs.js",
+    "e2e": "npm --prefix desktop run build && node --require ./test/clean-caller-env.js --test --test-timeout=240000 test/e2e/*.e2e.js",
+    "watch:context": "node scripts/context-watch.js",
+    "mutation-check": "bash scripts/mutation-check.sh",
+    "mutation-check:self": "bash scripts/mutation-check.sh --self-test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.1",
+    "@mozilla/readability": "0.6.0",
+    "express": "^4.19.0",
+    "linkedom": "0.18.13",
+    "parseurl": "^1.3.3",
+    "pi-mcp-adapter": "2.37.0",
+    "turndown": "7.2.4",
+    "undici": "7.30.2",
+    "web-push": "3.6.7",
+    "ws": "^8.17.0"
+  },
+  "keywords": [
+    "agents", "cli-agents", "orchestration", "work-orders",
+    "state-machine", "tmux", "cmux", "claude-code", "codex", "multi-agent"
+  ]
+}

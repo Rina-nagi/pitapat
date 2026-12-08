@@ -1,0 +1,42 @@
+.mobile-group-row, button.ui-button.mobile-group-row { display: grid; align-items: normal; justify-content: normal; gap: var(--space-1); width: 100%; padding: var(--space-3) var(--space-4); text-align: left; overflow-wrap: anywhere; }
+.mobile-contact-card > .mobile-group-row + .mobile-group-row::before { left: var(--space-4); }
+.mobile-group-row strong { font: 300 var(--font-body)/1.4 var(--name-font); }
+.mobile-group-row small { font-size: var(--font-aux); line-height: var(--line-aux); color: var(--ink-muted); }
+.mobile-group-row > span { font-size: var(--font-aux); line-height: var(--line-aux); }
+.mobile-shell .mention-anchor { position: relative; margin-right: auto; }
+.mobile-shell .mention-trigger { min-height: var(--control-touch-size); }
+.mobile-shell .mention-menu { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 8px); width: 210px; max-width: calc(100vw - 170px); max-height: 40dvh; overflow: auto; padding: 6px; border: 1px solid var(--border-light); border-radius: 18px; background: var(--surface-dialog); box-shadow: var(--shadow-popup); }
+.mobile-shell .mention-menu button { min-height: var(--control-touch-size); }
+.mobile-shell .mention-menu img { width: 24px; height: 24px; flex: none; border-radius: var(--radius-round); }
+.mobile-shell .mention-menu span { min-width: 0; overflow-wrap: anywhere; }
+.mobile-shell .mention-menu small { display: block; font-size: var(--font-aux); }
+.mobile-shell .meeting-member-options { max-height: 28dvh; }
+.mobile-shell .meeting-member-options label { min-height: var(--control-touch-size); }
+.mobile-shell .meeting-member-options input { width: 20px; height: 20px; }
+.mobile-shell .group-order-card { flex: none; border: 1px solid var(--border-card); border-radius: var(--radius-card); padding: 14px; overflow-wrap: anywhere; background: var(--surface-card); }
+.mobile-shell .group-order-card header { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--font-control); }
+.mobile-shell .group-order-card h3, .mobile-shell .group-order-card p { font-size: var(--font-body); margin: 8px 0; }
+.mobile-shell .home-group { overflow: hidden; border-radius: 0; background: transparent; }
+.mobile-shell .home-messages { padding: 20px 16px; overscroll-behavior-y: contain; }
+.mobile-shell .home-disconnected { position: relative; z-index: 2; font-size: var(--font-control); margin: 8px 12px 0; }
+.mobile-shell .meeting-room.meeting-mobile { overflow: hidden; }
+.mobile-shell .meeting-room.meeting-mobile > :is(.meeting-room-heading, .meeting-status, .ui-status-message) { position: relative; z-index: 2; background: var(--surface); }
+.mobile-shell .home-message { width: 100%; gap: 8px; }
+.mobile-shell .home-message-meta { flex-wrap: wrap; gap: 4px 10px; }
+.mobile-shell .home-message-meta strong { font: 300 var(--font-body)/1.4 var(--name-font); }
+.mobile-shell .home-attachment > button { min-height: var(--control-touch-size); min-width: var(--control-touch-size); }
+.mobile-shell .home-attachment > button.home-attachment-image > img { max-height: 40dvh; }
+.mobile-crew-heading { width: 100%; min-width: 0; }
+.mobile-crew-title { display: flex; align-items: center; gap: 8px; }
+.mobile-crew-title strong { font-size: var(--font-section); }
+.mobile-active-orders > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-order-dot { width: 7px; height: 7px; border-radius: var(--radius-round); background: var(--ink-muted); flex: none; }
+.mobile-crew-members { overflow-x: auto; overscroll-behavior-x: contain; border-bottom: 1px solid var(--border-light); margin-top: 8px; }
+.mobile-crew-members ul { display: flex; align-items: flex-start; gap: 4px; width: 100%; margin: 0; padding: 1px 0 7px; list-style: none; }
+.mobile-crew-members li { display: flex; flex: 1 0 56px; min-width: 0; align-items: center; flex-direction: column; gap: 2px; }
+.mobile-member-avatar { position: relative; display: block; width: 32px; height: 32px; }
+.mobile-member-avatar img { display: block; width: 32px; height: 32px; border-radius: var(--radius-round); }
+.mobile-shell .mobile-member-avatar .status-dot { position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; border: 1px solid var(--surface-dialog); }
+.mobile-member-name { max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--font-aux)/1.4 var(--ui); }
+.mobile-crew-members .mobile-member-state { display: block; margin: 0; font: 500 var(--font-aux)/1.4 var(--ui); color: var(--ink-muted); white-space: nowrap; }
+.mobile-crew-members > :where(.ui-status-message) { margin: 0 0 var(--space-2); }

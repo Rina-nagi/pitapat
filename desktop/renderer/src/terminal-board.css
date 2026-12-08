@@ -1,0 +1,64 @@
+.terminal-board { min-height: 0; min-width: 0; color: var(--term-fg); font: var(--font-code)/var(--line-code) var(--mono); padding: 18px 20px 10px; }
+.board-stream { flex: 1; min-height: 0; overflow: auto; overflow-anchor: none; padding-right: 6px; }
+.board-welcome { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 4px 18px; border: 1px solid var(--term-accent); border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; align-items: center; }
+.board-welcome img { width: 88px; height: 88px; object-fit: contain; }
+.board-welcome strong { color: var(--term-pink); font-size: var(--font-body); line-height: var(--line-body); }
+.board-welcome p { color: var(--term-dim); margin: 5px 0; }
+.board-welcome dl { grid-column: 1 / -1; display: grid; grid-template-columns: 90px minmax(0, 1fr); margin: 8px 0 0; }
+.board-welcome dt { color: var(--term-dim); }
+.board-welcome dd { margin: 0; overflow-wrap: anywhere; }
+.board-message { margin: 10px 0; }
+.board-row { margin: 5px 0; }
+.board-line { display: flex; align-items: baseline; gap: 1ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.board-mark { flex-shrink: 0; min-width: 1ch; }
+.board-user { background: var(--surface-selected); border-radius: 3px; padding: 2px 6px; }
+.board-user .board-mark { color: var(--term-pink); }
+.board-tool > .board-line { font-weight: 600; }
+.board-tool .board-mark { color: var(--term-green); }
+.board-tool.is-running .board-mark, .board-retry { color: var(--term-yellow); }
+.board-row.is-running .board-mark { animation: board-running-mark 1s steps(2, end) infinite; }
+@keyframes board-running-mark { 50% { opacity: .28; } }
+.board-tool.is-error .board-mark, .board-undelivered { color: var(--term-red); }
+.board-thought, .board-note, .board-separator, .board-command-output, .board-compaction, .board-raw { color: var(--term-dim); }
+.board-thought .board-mark { display: inline-flex; align-self: center; }
+.terminal-board .background-task-action { font: inherit; }
+.board-group { color: var(--term-blue); }
+.board-user.is-dim { background: transparent; }
+.board-row.is-dim, .board-row.is-dim .board-mark, .terminal-board .board-pending { color: var(--term-dim); }
+.terminal-board .board-pending, .board-undelivered { padding-left: 2ch; }
+.board-output { padding-left: 2ch; color: var(--term-dim); }
+.board-output pre { font: inherit; margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.board-more, button.ui-button.board-more { display: block; min-height: 0; color: var(--term-faint); padding: 0; text-align: left; cursor: pointer; font: inherit; border: 0; border-radius: 0; background: transparent; transition: color .12s, text-shadow .12s; }
+.board-more-indent { white-space: pre; }
+.board-more:is(:hover,:active):not(:disabled), button.ui-button.board-more:is(:hover,:active):not(:disabled) { background: transparent; scale: none; }
+.mobile-shell .board-more, .mobile-shell button.ui-button.board-more { min-height: var(--control-touch-size); border-radius: 22px; }
+.board-more:hover, .board-more:focus-visible, button.ui-button.board-more:hover, button.ui-button.board-more:focus-visible { color: var(--term-fg); font-weight: 700; text-shadow: 0 0 6px color-mix(in srgb, var(--term-pink) 35%, transparent); }
+.board-compaction { display: flex; gap: 1ch; align-items: baseline; }
+.board-compaction .compaction-notice { color: inherit; background: transparent; border: 0; padding: 0; margin: 0; font: inherit; }
+.board-compaction .compaction-notice svg { display: none; }
+.terminal-board .activity-indicator { border: 0; padding: 8px 0; font: inherit; }
+.terminal-board .activity-mark, .terminal-board .activity-label { color: var(--term-pink); }
+.terminal-board .activity-time { color: var(--term-dim); font: inherit; }
+.board-composer { position: relative; margin-top: 10px; border: 1px solid var(--border-input); border-radius: 6px; padding: 8px 12px; }
+.board-composer label { display: flex; align-items: baseline; gap: 1ch; }
+.board-composer label > span { color: var(--term-pink); }
+.board-composer textarea { flex: 1; min-width: 0; resize: vertical; min-height: var(--control-height-compact); max-height: 140px; border: 0; outline: none; background: transparent; color: var(--term-fg); font: inherit; }
+.board-composer textarea::placeholder { color: var(--term-faint); }
+.board-composer:focus-within, .board-composer.drag-active { border-color: var(--focus-ring); }
+.board-drop-overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; border-radius: 6px; background: var(--surface-dialog); color: var(--term-pink); }
+.board-attachment-notice { margin: var(--space-2) 0 0; font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--term-dim); }
+.board-composer textarea:disabled { opacity: .6; }
+.board-composer.shell-mode, .board-composer.shell-mode:focus-within { border-color: var(--term-yellow); }
+.board-composer.shell-mode label > span, .board-shell > .board-line { color: var(--term-yellow); }
+.board-shell-error { color: var(--term-red); }
+.board-cancelled, .board-shell-footer, .board-interrupt { color: var(--term-dim); }
+.board-shell-footer { margin: 2px 0; padding-left: 2ch; }
+.board-activity { display: flex; align-items: center; gap: 1ch; flex-wrap: wrap; }
+.board-composer > .command-picker { position: absolute; bottom: 100%; left: 0; right: 0; z-index: 35; }
+.terminal-board .command-picker { font-family: inherit; }
+.board-attachments { list-style: none; margin: 0 0 6px; padding: 0; color: var(--term-dim); }
+.board-attachments .close-button { margin-left: var(--space-3); }
+.terminal-board .board-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; padding-top: 6px; color: var(--term-dim); font-size: var(--font-aux); line-height: var(--line-aux); overflow-wrap: anywhere; }
+.terminal-board .board-status > span:last-child { text-align: right; }
+@media (prefers-reduced-motion: reduce) { .board-row.is-running .board-mark { animation: none; } }
+@media (max-width: 700px) { .terminal-board { padding: 12px; } .board-welcome { grid-template-columns: 64px minmax(0, 1fr); padding: 10px; gap: 8px; } .board-welcome img { width: 64px; height: 64px; } .board-welcome dl { grid-template-columns: 84px minmax(0, 1fr); } }

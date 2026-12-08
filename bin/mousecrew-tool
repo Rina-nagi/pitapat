@@ -1,0 +1,139 @@
+#!/bin/sh
+
+case "$0" in
+  */*) launcher=$0 ;;
+  *) launcher=$(command -v "$0" 2>/dev/null) || launcher=$0 ;;
+esac
+launcher_dir=$(CDPATH= cd -- "${launcher%/*}" 2>/dev/null && pwd -P)
+if [ -z "$launcher_dir" ]; then
+  echo "mousecrew-tool：找不到 App 自带工具目录" >&2
+  exit 127
+fi
+tools_dir=$(CDPATH= cd -- "$launcher_dir/../kit/tools" 2>/dev/null && pwd -P)
+if [ -z "$tools_dir" ]; then
+  echo "mousecrew-tool：找不到 App 自带工具目录" >&2
+  exit 127
+fi
+
+list_tools() {
+  echo "可用工具："
+  found_tool=0
+  for candidate in "$tools_dir"/*.py; do
+    [ -f "$candidate" ] || continue
+    filename=${candidate##*/}
+    name=${filename%.py}
+    echo "  $name"
+    found_tool=1
+  done
+  if [ "$found_tool" -eq 0 ]; then echo "  （没有）"; fi
+}
+
+usage() {
+  echo "用法：mousecrew-tool <名字> [参数]"
+  list_tools
+}
+
+command_line_tools_missing() {
+  [ "$(uname -s 2>/dev/null)" = Darwin ] || return 1
+  xcode_select=$(command -v xcode-select 2>/dev/null) || return 0
+  ! "$xcode_select" -p >/dev/null 2>&1
+}
+
+select_python() {
+  python_problem=''
+  python_state=''
+  python_version=''
+  old_version=''
+  found_python=0
+  broken_python=0
+  for command_name in python3 python py; do
+    command_path=$(command -v "$command_name" 2>/dev/null) || continue
+    if [ "$command_path" = /usr/bin/python3 ] && command_line_tools_missing; then continue; fi
+    found_python=1
+    python_option=''
+    if [ "$command_name" = py ]; then python_option='-3'; fi
+    version=$(
+      "$command_path" ${python_option:+"$python_option"} -E -B -c 'import sys; print("%d.%d.%d" % sys.version_info[:3]); raise SystemExit(0 if sys.version_info >= (3, 9) else 42)' \
+        2>/dev/null
+    )
+    status=$?
+    if [ "$status" -eq 0 ]; then
+      python_command=$command_path
+      python_state=ok
+      python_version=$version
+      return 0
+    fi
+    if [ "$status" -eq 42 ] && [ -n "$version" ]; then
+      old_version=$version
+    else
+      broken_python=1
+    fi
+  done
+  if [ -n "$old_version" ]; then
+    python_state=old
+    python_version=$old_version
+    python_problem="需要 Python 3.9 以上，当前版本是 $old_version"
+  elif [ "$found_python" -eq 1 ] || [ "$broken_python" -eq 1 ]; then
+    python_state=broken
+    python_problem='需要 Python 3.9 以上；找到了 Python，但它跑不起来'
+  else
+    python_state=missing
+    python_problem='需要 Python 3.9 以上，但没有找到 python3 或 python'
+  fi
+  python_problem="${python_problem}。macOS 可运行 xcode-select --install，Windows 请从 python.org 安装，Linux 请用系统包管理器安装"
+  case "${OS-}:${OSTYPE-}" in
+    Windows_NT:*|*:msys*|*:cygwin*) python_problem="${python_problem}；Windows 若已安装但未加入 PATH 或只有商店占位，请启用 Python 启动器 py 或将真实 Python 加入 PATH" ;;
+  esac
+  return 1
+}
+
+PYTHONDONTWRITEBYTECODE=1
+PYTHON_MANAGER_AUTOMATIC_INSTALL=0
+export PYTHONDONTWRITEBYTECODE PYTHON_MANAGER_AUTOMATIC_INSTALL
+unset PYTHONPYCACHEPREFIX
+
+if [ "${1-}" = --check-python ]; then
+  if select_python; then
+    echo "ok $python_version"
+    exit 0
+  fi
+  case "$python_state" in
+    old) echo "old $python_version" ;;
+    broken) echo broken ;;
+    *) echo missing ;;
+  esac
+  exit 1
+fi
+
+if [ "$#" -eq 0 ]; then
+  usage
+  if ! select_python; then echo "mousecrew-tool：$python_problem" >&2; fi
+  exit 0
+fi
+
+tool_name=$1
+shift
+case "$tool_name" in
+  ''|*/*|*\\*) tool_path='' ;;
+  *)
+    tool_path=''
+    for candidate in "$tools_dir"/*.py; do
+      [ -f "$candidate" ] || continue
+      filename=${candidate##*/}
+      if [ "${filename%.py}" = "$tool_name" ]; then
+        tool_path=$candidate
+        break
+      fi
+    done
+    ;;
+esac
+if [ -z "$tool_path" ]; then
+  echo "mousecrew-tool：没有工具「${tool_name}」" >&2
+  list_tools >&2
+  exit 2
+fi
+if ! select_python; then
+  echo "mousecrew-tool：运行「${tool_name}」${python_problem}" >&2
+  exit 127
+fi
+exec "$python_command" ${python_option:+"$python_option"} -E -B -X utf8 "$tool_path" "$@"

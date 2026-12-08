@@ -1,0 +1,87 @@
+{
+  "phase": "root-tests",
+  "lane": "backend",
+  "ok": true,
+  "node": "v22.19.0",
+  "architecture": "x64",
+  "home": "D:\\a\\_temp\\mousecrew-root-tests-vDsXQA",
+  "homeAcl": {
+    "currentSid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+    "ownerSid": "S-1-5-32-544",
+    "daclPresent": true,
+    "protected": true,
+    "rawAceCount": 3,
+    "rules": [
+      {
+        "sid": "S-1-5-18",
+        "type": "Allow",
+        "mask": 2032127,
+        "inherited": false,
+        "inheritance": "ContainerInherit, ObjectInherit",
+        "propagation": "None"
+      },
+      {
+        "sid": "S-1-5-32-544",
+        "type": "Allow",
+        "mask": 2032127,
+        "inherited": false,
+        "inheritance": "ContainerInherit, ObjectInherit",
+        "propagation": "None"
+      },
+      {
+        "sid": "S-1-5-21-3414932011-3134797172-3625386099-500",
+        "type": "Allow",
+        "mask": 2032127,
+        "inherited": false,
+        "inheritance": "ContainerInherit, ObjectInherit",
+        "propagation": "None"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "command": "C:\\hostedtoolcache\\windows\\node\\22.19.0\\x64\\node.exe",
+      "args": [
+        "--require",
+        "./test/clean-caller-env.js",
+        "--test",
+        "--test-timeout=90000",
+        "--test-reporter=spec",
+        "--test-reporter-destination=stdout",
+        "--test-reporter=file:///D:/a/sample-repo/sample-repo/scripts/windows-check/test-reporter.cjs",
+        "--test-reporter-destination=D:\\a\\_temp\\windows-check-results\\root-tests\\events.jsonl"
+      ],
+      "cwd": "D:\\a\\sample-repo\\sample-repo",
+      "seconds": 1500,
+      "files": [
+        "D:\\a\\sample-repo\\sample-repo\\test\\routes-5.test.js",
+        "D:\\a\\sample-repo\\sample-repo\\test\\session-ledger-ownership.test.js",
+        "D:\\a\\sample-repo\\sample-repo\\test\\session-ledger-snapshot.test.js"
+      ],
+      "startedAt": "2026-11-25T10:41:08.766Z",
+      "pid": 724,
+      "timedOut": false,
+      "exitCode": 0,
+      "signal": null,
+      "finishedAt": "2026-11-25T10:41:18.590Z"
+    }
+  ],
+  "tests": {
+    "complete": true,
+    "counts": {
+      "tests": 31,
+      "failed": 0,
+      "passed": 31,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "topLevel": 31,
+      "suites": 0
+    },
+    "partialEventCounts": null,
+    "failedFiles": [],
+    "failedFileCount": 0,
+    "unreportedFiles": [],
+    "malformedLines": []
+  }
+}

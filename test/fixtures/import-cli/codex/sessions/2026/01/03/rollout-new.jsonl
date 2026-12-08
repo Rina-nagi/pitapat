@@ -1,0 +1,8 @@
+{"timestamp":"2026-01-03T00:00:01.000Z","type":"session_meta","payload":{"id":"codex-new","cwd":"/fake/codex-initial"}}
+{"timestamp":"2026-01-03T00:00:02.000Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"generated developer context"}]}}
+{"timestamp":"2026-01-03T00:00:03.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for /fake"}]}}
+not json either
+{"timestamp":"2026-01-03T00:00:04.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>generated</environment_context>"}]}}
+{"timestamp":"2026-01-03T00:00:05.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Actual Codex request"}]}}
+{"timestamp":"2026-01-03T00:00:06.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"response"}]}}
+{"timestamp":"2026-01-03T00:00:07.000Z","type":"turn_context","payload":{"cwd":"/fake/codex-latest"}}

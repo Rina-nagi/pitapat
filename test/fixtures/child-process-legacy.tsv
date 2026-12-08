@@ -1,0 +1,23 @@
+bin/mousecrew-worker.js	异步	1	常驻进程，不清
+src/lib/ClaudeLogin.js	异步	2	登录部分常驻进程，不清；状态探测由登录维护时清
+src/lib/ClaudeLogin.js	stdin 缺 error	1	常驻进程，不清
+src/lib/ExecutableLocator.js	异步	1	可执行文件定位维护时清
+src/lib/KiroLogin.js	异步	1	登录维护时清
+src/lib/agent-runtime.js	异步	2	常驻进程，不清
+src/lib/codex-quota.js	异步	1	常驻进程，不清
+src/lib/commit-verify.js	同步	1	提交核验维护时清
+src/lib/directory-snapshot-run.js	同步	1	目录快照维护时清
+src/lib/git-main-repo.js	同步	1	项目仓识别维护时清
+src/lib/handoff-prewrite.js	异步	1	常驻进程，不清
+src/lib/handoff-prewrite.js	stdin 缺 error	1	常驻进程，不清
+src/lib/kimi-quota.js	异步	1	额度维护时清
+src/lib/kiro-quota.js	异步	1	常驻进程，不清
+src/lib/provider-balance.js	异步	1	常驻进程，不清
+src/lib/provider-balance.js	stdin 缺 error	3	常驻进程，不清
+src/lib/rotation.js	同步	1	轮转维护时清
+src/lib/runners/acp-context.js	异步	1	常驻进程，不清
+src/lib/runners/acp.js	stdin 缺 error	1	常驻进程，不清
+src/lib/runners/claude-delivery.js	stdin 缺 error	1	常驻进程，不清
+src/lib/runners/claude.js	stdin 缺 error	4	常驻进程，不清
+src/lib/runners/pi.js	异步	1	常驻进程，不清
+src/lib/runners/pi.js	stdin 缺 error	7	常驻进程，不清

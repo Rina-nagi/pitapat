@@ -1,0 +1,31 @@
+{
+  "sessionId": "known-nonempty-session",
+  "localSessionId": "10c0f856-c790-4e79-b950-53c19125a9a7",
+  "sessionNumber": 3,
+  "numberedLocalSessionId": "10c0f856-c790-4e79-b950-53c19125a9a7",
+  "contextTokens": null,
+  "contextWindow": null,
+  "sessionBytes": null,
+  "sessionMessages": 0,
+  "sessions": [
+    {
+      "localSessionId": "10c0f856-c790-4e79-b950-53c19125a9a7",
+      "sessionId": "known-nonempty-session",
+      "title": "KNOWN_CONTENT_IN_OLD_SESSION",
+      "startedAt": "2026-10-01T00:15:45.530Z",
+      "lastActiveAt": "2026-10-01T00:15:45.533Z",
+      "runner": "claude"
+    },
+    {
+      "localSessionId": "713e4613-d7b6-47f5-921b-4eb0beab8421",
+      "sessionId": null,
+      "title": null,
+      "startedAt": "2026-10-01T00:15:45.533Z",
+      "lastActiveAt": "2026-10-01T00:15:45.533Z",
+      "runner": "claude"
+    }
+  ],
+  "pendingFork": null,
+  "todoSessions": {},
+  "updatedAt": "2026-10-01T00:15:45.533Z"
+}

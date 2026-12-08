@@ -1,0 +1,21 @@
+.todo-panel-anchor{position:relative;flex:none;-webkit-app-region:no-drag}
+.todo-panel-anchor .todo-panel-trigger{height:27px;padding:0 7px;border:1px solid transparent;border-radius:var(--radius-control);font:var(--font-aux)/1 var(--ui);color:var(--ink-action);background:transparent;display:flex;align-items:center;gap:5px;min-width:48px;font-variant-numeric:tabular-nums}
+.todo-panel-anchor .todo-panel-trigger:hover{background:var(--surface-selected)}
+.todo-panel-anchor .todo-panel-trigger[aria-expanded=true]{background:var(--surface-selected);color:var(--ink-accent)}
+.conversation-pane{position:relative}
+.todo-panel-overlay{position:absolute;inset:0;z-index:90;-webkit-app-region:no-drag;pointer-events:none}
+.todo-panel-popup.popup{pointer-events:auto;position:absolute;right:auto;display:flex;flex-direction:column;min-width:0;overflow:auto;padding:16px;background:var(--surface);color:var(--ink-popover);border:1px solid var(--border-input);border-radius:14px;box-shadow:0 12px 38px var(--shadow-task-popover-ink);box-sizing:border-box;outline:none;-webkit-app-region:no-drag;text-align:left}
+.todo-panel-popup:focus-visible{outline:none;border-color:var(--ink-accent)}
+.todo-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.todo-panel-popup .todo-panel-heading h2{margin:0;padding:0;font:700 var(--font-control)/1.4 var(--ui)}
+.todo-panel-heading>span{font-size:var(--font-aux);color:var(--ink-note);font-variant-numeric:tabular-nums}
+.todo-panel-scroll{min-height:0;max-height:360px;flex:0 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.todo-panel-list{list-style:none;margin:0;padding:0}
+.todo-panel-item{display:flex;gap:9px;padding:6px 0;font-size:var(--font-control);line-height:1.5;align-items:baseline}
+.todo-panel-mark{flex:0 0 14px;text-align:center;color:var(--ink-task-marker)}
+.todo-panel-title{overflow-wrap:anywhere;white-space:pre-wrap}
+.todo-panel-item.is-done{color:var(--ink-inactive)}
+.todo-panel-item.is-done .todo-panel-title{text-decoration:line-through}
+.todo-panel-item.is-in_progress{font-weight:700;color:var(--ink-in-progress)}
+.todo-panel-popup .todo-panel-expand{margin-top:8px;padding:5px 0;border:0;background:transparent;color:var(--ink-action);font-size:var(--font-aux);text-align:left}
+.todo-panel-note{font-size:var(--font-aux);line-height:1.5;color:var(--ink-note);margin:12px 0 0;padding-top:10px;border-top:1px solid var(--surface-divider)}

@@ -1,0 +1,13 @@
+.telegram-status{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-4) 0;color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.telegram-status span{width:7px;height:7px;border-radius:var(--radius-round);background:var(--ink-muted)}
+.telegram-status.connected span{background:var(--success-ink);box-shadow:0 0 0 var(--space-1) var(--success-surface)}
+.telegram-status.failed{color:var(--danger-ink)}
+.telegram-status.failed span{background:var(--danger-ink);box-shadow:0 0 0 var(--space-1) var(--danger-surface)}
+.telegram-form{display:grid;gap:var(--space-3)}
+.telegram-form label{display:grid;gap:var(--space-2);color:var(--ink-soft);font:var(--font-control)/var(--line-control) var(--ui)}
+.telegram-link{justify-self:start;padding:0;color:var(--ink-link);text-decoration:underline;text-underline-offset:3px;font:var(--font-aux)/var(--line-aux) var(--ui)}
+.telegram-connect,.telegram-disconnect{justify-self:end}
+.telegram-connected{display:grid;gap:var(--space-3)}
+.telegram-connected .telegram-status{margin:0}
+.telegram-connected strong{color:var(--ink);font:500 var(--font-body)/var(--line-body) var(--ui)}
+.telegram-connected p{margin:0;color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}

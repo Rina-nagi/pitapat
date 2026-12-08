@@ -1,0 +1,17 @@
+.conversation-search{position:relative;border-bottom:1px solid var(--line)}
+.conversation-search-bar{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-6)}
+.conversation-search-field{display:flex;align-items:center;gap:var(--space-2);flex:0 1 260px;min-width:120px;padding:0 var(--space-3);min-height:32px;border:1px solid var(--border-search-field);border-radius:var(--radius-pill);background:var(--surface);color:var(--ink-hint)}
+.conversation-search-field:focus-within{border-color:var(--focus-ring)}
+.conversation-search-field input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);font:var(--font-control)/var(--line-control) var(--ui)}
+.conversation-search-field input::-webkit-search-cancel-button{display:none}
+.conversation-search-count{white-space:nowrap;color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.conversation-search-newer svg{transform:rotate(180deg)}
+.conversation-search-close{margin-left:auto}
+.conversation-search-hint{margin:0;padding:0 var(--space-6) var(--space-2);color:var(--ink-hint);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.conversation-search-list{position:absolute;z-index:3;top:100%;left:var(--space-4);right:var(--space-4);max-height:min(420px,60vh);overflow:auto;display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--shadow-popup)}
+.conversation-search-hit{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);width:100%;text-align:left}
+.conversation-search-hit time{color:var(--ink);font:var(--font-control)/var(--line-control) var(--ui)}
+.conversation-search-hit small{color:var(--ink-hint);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.conversation-search-badge{padding:0 var(--space-1);border:1px solid var(--border-search-badge);border-radius:var(--radius-badge);color:var(--ink-muted)}
+.conversation-search-snippet{color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.conversation-search-sentinel{min-height:1px}

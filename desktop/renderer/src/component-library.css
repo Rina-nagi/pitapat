@@ -1,0 +1,26 @@
+body:has(.component-library){margin:0}
+.component-library{box-sizing:border-box;max-inline-size:72rem;margin-inline:auto;padding:var(--space-6);font:var(--font-body)/var(--line-body) var(--ui)}
+.component-library :is(h1,h2,h3,p){margin:0}
+.component-library h1{font:600 var(--font-page)/var(--line-page) var(--ui)}
+.component-library :is(h2,h3){font:600 var(--font-section)/var(--line-section) var(--ui)}
+:where(.component-library) p{color:var(--ink-soft)}
+.component-library-cell{min-inline-size:0;padding:var(--space-4);border:var(--control-border-width) solid var(--border-card);border-radius:var(--radius-card);background:var(--surface-card)}
+.component-library-cell code{display:block;padding:var(--space-2) var(--space-3);border-radius:var(--radius-control);background:var(--surface-code);font:var(--font-code)/var(--line-code) var(--mono);overflow-wrap:anywhere}
+.component-library-row{align-items:center;flex-wrap:wrap}
+.component-library-item{padding:var(--space-1) var(--space-2);border-radius:var(--radius-control);background:var(--surface-subtle)}
+.component-library-grid-demo{--grid-columns:repeat(2,minmax(0,1fr))}
+.component-library-state-grid{--grid-columns:repeat(3,minmax(0,1fr));font:var(--font-control)/var(--line-control) var(--ui)}
+.component-library-state-grid [data-sample-state]{min-inline-size:0;align-items:start}
+.component-library-state-grid [data-sample-state] > :last-child{max-inline-size:100%}
+.component-library-tabs{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.component-library-font-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:var(--space-4);align-items:baseline}
+.component-library-font-row>*{min-inline-size:0;overflow-wrap:anywhere}
+.component-library-font-row>code{font:var(--font-code)/var(--line-code) var(--mono)}
+.component-library .ui-dialog[data-preview],.component-library .ui-context-menu[data-preview]{position:relative;inset:auto;margin:0;max-inline-size:100%}
+.component-library .ui-context-menu[data-preview]{display:grid;gap:var(--space-1)}
+@media (min-width:54rem){
+  .component-library-cells{--grid-columns:repeat(2,minmax(0,1fr))}
+  .component-library-cell[data-component=Field]{grid-row:span 3}
+  .component-library-cell:is([data-component=Button],[data-component=IconButton]){grid-column:1/-1}
+  .component-library-button-grid{--grid-columns:repeat(2,minmax(0,1fr))}
+}

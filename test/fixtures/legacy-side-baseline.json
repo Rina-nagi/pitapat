@@ -1,0 +1,222 @@
+{
+  "generatedFrom": "04701101496b871da561534f6f29666f74ec435f",
+  "groups": [
+    {
+      "workspace": "legacy-ws-1",
+      "parentId": "legacy-main-1",
+      "parentName": "旧鼠1",
+      "homeId": "legacy-mouse-1",
+      "count": 4
+    },
+    {
+      "workspace": "legacy-ws-2",
+      "parentId": "legacy-main-2",
+      "parentName": "旧鼠2",
+      "homeId": "legacy-mouse-2",
+      "count": 1
+    },
+    {
+      "workspace": "legacy-ws-3",
+      "parentId": "legacy-main-3",
+      "parentName": "旧鼠3",
+      "homeId": "legacy-mouse-3",
+      "count": 4
+    },
+    {
+      "workspace": "legacy-ws-4",
+      "parentId": "legacy-main-4",
+      "parentName": "旧鼠4",
+      "homeId": "legacy-mouse-4",
+      "count": 4
+    },
+    {
+      "workspace": "legacy-ws-5",
+      "parentId": "legacy-main-5",
+      "parentName": "旧鼠5",
+      "homeId": "legacy-mouse-5",
+      "count": 4
+    }
+  ],
+  "sides": [
+    {
+      "workspace": "legacy-ws-1",
+      "parentId": "legacy-main-1",
+      "topic": "旧主线legacy-ws-1-1",
+      "sideId": "101abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠1 · 旧主线legacy-ws-1-1",
+      "homeIdentity": "legacy-mouse-1-s101abcde",
+      "branchOwner": "legacy-mouse-1",
+      "orderDestination": "101abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-1",
+      "parentId": "legacy-main-1",
+      "topic": "旧主线legacy-ws-1-2",
+      "sideId": "102abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠1 · 旧主线legacy-ws-1-2",
+      "homeIdentity": "legacy-mouse-1-s102abcde",
+      "branchOwner": "legacy-mouse-1",
+      "orderDestination": "102abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-1",
+      "parentId": "legacy-main-1",
+      "topic": "旧主线legacy-ws-1-3",
+      "sideId": "103abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠1 · 旧主线legacy-ws-1-3",
+      "homeIdentity": "legacy-mouse-1-s103abcde",
+      "branchOwner": "legacy-mouse-1",
+      "orderDestination": "103abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-1",
+      "parentId": "legacy-main-1",
+      "topic": "旧主线legacy-ws-1-4",
+      "sideId": "104abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠1 · 旧主线legacy-ws-1-4",
+      "homeIdentity": "legacy-mouse-1-s104abcde",
+      "branchOwner": "legacy-mouse-1",
+      "orderDestination": "104abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-2",
+      "parentId": "legacy-main-2",
+      "topic": "旧主线legacy-ws-2-1",
+      "sideId": "201abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠2 · 旧主线legacy-ws-2-1",
+      "homeIdentity": "legacy-mouse-2-s201abcde",
+      "branchOwner": "legacy-mouse-2",
+      "orderDestination": "201abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-3",
+      "parentId": "legacy-main-3",
+      "topic": "旧主线legacy-ws-3-1",
+      "sideId": "301abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠3 · 旧主线legacy-ws-3-1",
+      "homeIdentity": "legacy-mouse-3-s301abcde",
+      "branchOwner": "legacy-mouse-3",
+      "orderDestination": "301abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-3",
+      "parentId": "legacy-main-3",
+      "topic": "旧主线legacy-ws-3-2",
+      "sideId": "302abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠3 · 旧主线legacy-ws-3-2",
+      "homeIdentity": "legacy-mouse-3-s302abcde",
+      "branchOwner": "legacy-mouse-3",
+      "orderDestination": "302abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-3",
+      "parentId": "legacy-main-3",
+      "topic": "旧主线legacy-ws-3-3",
+      "sideId": "303abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠3 · 旧主线legacy-ws-3-3",
+      "homeIdentity": "legacy-mouse-3-s303abcde",
+      "branchOwner": "legacy-mouse-3",
+      "orderDestination": "303abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-3",
+      "parentId": "legacy-main-3",
+      "topic": "旧主线legacy-ws-3-4",
+      "sideId": "304abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠3 · 旧主线legacy-ws-3-4",
+      "homeIdentity": "legacy-mouse-3-s304abcde",
+      "branchOwner": "legacy-mouse-3",
+      "orderDestination": "304abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-4",
+      "parentId": "legacy-main-4",
+      "topic": "旧主线legacy-ws-4-1",
+      "sideId": "401abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠4 · 旧主线legacy-ws-4-1",
+      "homeIdentity": "legacy-mouse-4-s401abcde",
+      "branchOwner": "legacy-mouse-4",
+      "orderDestination": "401abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-4",
+      "parentId": "legacy-main-4",
+      "topic": "旧主线legacy-ws-4-2",
+      "sideId": "402abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠4 · 旧主线legacy-ws-4-2",
+      "homeIdentity": "legacy-mouse-4-s402abcde",
+      "branchOwner": "legacy-mouse-4",
+      "orderDestination": "402abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-4",
+      "parentId": "legacy-main-4",
+      "topic": "旧主线legacy-ws-4-3",
+      "sideId": "403abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠4 · 旧主线legacy-ws-4-3",
+      "homeIdentity": "legacy-mouse-4-s403abcde",
+      "branchOwner": "legacy-mouse-4",
+      "orderDestination": "403abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-4",
+      "parentId": "legacy-main-4",
+      "topic": "旧主线legacy-ws-4-4",
+      "sideId": "404abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠4 · 旧主线legacy-ws-4-4",
+      "homeIdentity": "legacy-mouse-4-s404abcde",
+      "branchOwner": "legacy-mouse-4",
+      "orderDestination": "404abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-5",
+      "parentId": "legacy-main-5",
+      "topic": "旧主线legacy-ws-5-1",
+      "sideId": "501abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠5 · 旧主线legacy-ws-5-1",
+      "homeIdentity": "legacy-mouse-5-s501abcde",
+      "branchOwner": "legacy-mouse-5",
+      "orderDestination": "501abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-5",
+      "parentId": "legacy-main-5",
+      "topic": "旧主线legacy-ws-5-2",
+      "sideId": "502abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠5 · 旧主线legacy-ws-5-2",
+      "homeIdentity": "legacy-mouse-5-s502abcde",
+      "branchOwner": "legacy-mouse-5",
+      "orderDestination": "502abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-5",
+      "parentId": "legacy-main-5",
+      "topic": "旧主线legacy-ws-5-3",
+      "sideId": "503abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠5 · 旧主线legacy-ws-5-3",
+      "homeIdentity": "legacy-mouse-5-s503abcde",
+      "branchOwner": "legacy-mouse-5",
+      "orderDestination": "503abcde-1234-5678-9abc-def012345678"
+    },
+    {
+      "workspace": "legacy-ws-5",
+      "parentId": "legacy-main-5",
+      "topic": "旧主线legacy-ws-5-4",
+      "sideId": "504abcde-1234-5678-9abc-def012345678",
+      "displayName": "旧鼠5 · 旧主线legacy-ws-5-4",
+      "homeIdentity": "legacy-mouse-5-s504abcde",
+      "branchOwner": "legacy-mouse-5",
+      "orderDestination": "504abcde-1234-5678-9abc-def012345678"
+    }
+  ],
+  "ordinaryWindows": {
+    "workspace": "legacy-ordinary",
+    "ids": [
+      "ordinary-first",
+      "ordinary-second"
+    ],
+    "fallback": "ordinary-first",
+    "directRecent": "ordinary-second",
+    "groupRecent": "ordinary-first"
+  }
+}

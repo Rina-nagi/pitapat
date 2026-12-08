@@ -1,0 +1,823 @@
+# 界面分块（desktop/renderer/）
+
+> 这份是界面 `desktop/renderer/src/`、`desktop/renderer/mobile/` 的分块规矩：二十块、四层、块间的方向、每份 `.js` / `.jsx` / `.mjs` / `.css` 归哪块。路径都相对 `desktop/renderer/`。
+> `test/renderer-architecture.test.js` 读的就是这份文件——表改了测试跟着变，⛔ 测试里另写一份块表或方向。
+> 写界面代码先读项目文档「前端配方」：共用件（状态文字、按钮、弹窗、复制、浮层、滚动跟随、提交防重入…）怎么用、哪些门在扫，都在那边，这里不抄。
+> 块名对得上她认界面用的「界面地图」。这份只立规矩、照现在的样子写，不搬代码：挪文件归属、拆大文件是后面按块开的单。
+
+## 二十块
+
+每块一句「管什么、不管什么」。按块开单、按块审都照这里认块。
+
+- **外壳**（入口）：管每台设备一个常驻 App（`main.jsx`）、设备清单和每设备客户端（`DeviceHost.jsx`）、选哪页哪个窗口、三栏开合、把各块拼起来、系统通知。不管任何一块自己的状态。
+- **手机**（入口）：管手机网页端自己的壳：配对、层栈和返回、各页、手机输入框、推送和通知落点。不管消息和房间（窗口数据）、设备请求（连接），内容尽量复用 `src/` 的件。
+- **引导**（入口）：管首次引导的流程、「认识界面」导览、用户指南里「再看一遍引导」。不管真正的登录建窗（登录和模型）、说明书编辑（中栏各页）。
+- **私聊**（区）：管一扇窗口的私聊页：顶栏、消息区滚动壳、待办浮层、工具审批卡、休眠提示、草稿和附件、发送。工单群借这个页的外框和草稿，群的消息、翻页和会议审批由外壳递进来。不管一条消息怎么画（对话件）、消息从哪来（窗口数据）。
+- **浏览区**（区）：管「浏览器 + 最近文件 + 后台任务」面板的壳：标签条、停靠、浮动、全屏、弹出、拖拽缩放、记住布局。不管面板里的内容和右栏。
+- **中栏各页**（区）：管中栏里不是聊天的整页：文件页、记忆库、全局设置页、工作区文档。不管读文件（文件）、设置弹窗（设置）。
+- **右栏和看板**（区）：管右栏 Console / Orders / Threads 三页和中栏「项目与线程」整页。不管交付流程的设置控件（设置）。
+- **左栏**（区）：管工作区、项目两个页签，窗口行（右键菜单、改名、归档）、设备浮层、新建。不管窗口状态怎么算（窗口数据）。
+- **设备**（区）：管设备页（后台状态、资源、钥匙、常驻服务、日志、用量入口）、后台起不来时的恢复页、远处装后台和升级、手机配对页。不管设备清单和连接（连接）、登录流程（登录和模型）。
+- **终端看板**（区）：管看板（私聊的终端风格画法）：逐行输出、折叠展开、看板和对话两种画法的切换、底栏状态。不管消息数据，私聊的消息和草稿由私聊页递进来；不管认路径（对话件）。
+- **终端**（区）：管终端工作区（设备页里的真终端）：终端会话的状态、画面（含 WebGL）、主题、复制粘贴键、点路径打开文件。不管认一行字里的路径（对话件）、设备页本身（设备）。
+- **设置**（区）：管窗口设置、工作区设置、交付流程设置、会话历史、导入、Telegram 配对、归档的工作区。不管设置页整页的排版（中栏各页）。
+- **群聊和会议**（区）：管家里的群、会议室列表和房间、会议申请审批卡、群名、窗口间转述。不管一条消息怎么画（对话件）、滚动（底座）。
+- **用量**（件）：管设备用量页（花费、明细、余额）和私聊底栏的额度、上下文。不管额度数据从哪来（窗口数据）。
+- **对话件**（件）：管把整理好的消息画出来（正文、过程组、附件、通知行、选区复制）和发消息的输入框（@ 选择、斜杠命令）。不管消息怎么从后台变成消息对象（窗口数据）、滚动、发送本身。
+- **登录和模型**（件）：管登录向导、重新登录、API 服务商、开窗选项、登录过期条、换模型控件和常用模型、一扇窗口的操作按钮和操作确认框（会话记录、新建、停下、重启、唤醒）。不管登录接口和事件流（连接）、设备页的账号和钥匙（设备）。
+- **文件**（件）：管读文件和目录并展示：目录网格、缩略图、预览（原文、Markdown、图片、HTML、图表）、项目文档确认条。不管文件页的工具条和历史（中栏各页）。
+- **窗口数据**（底）：管一台设备上窗口、消息、审批、额度、工单、群消息怎么读、怎么被直播事件改、怎么变成界面能直接画的样子。不管画界面。
+- **连接**（底）：管怎么跟某台设备说话：设备清单、每设备 HTTP 客户端、事件流、按设备读、时钟、联机权限。不管设备页的文案（设备）、登录流程（登录和模型）。
+- **底座**（底）：管控件（按钮、字段、开关、页签、图标、状态文字）、浮层（弹窗、确认框、右键菜单、点外面关）、机制（提交、读口、分页、复制、输入法、钟、时间、滚动跟随）、主题变量。不管任何业务词。
+
+## 方向
+
+四层从上到下：入口 > 区 > 件 > 底
+
+- 入口：外壳 > 手机 > 引导
+- 区（互相不引）：私聊、浏览区、中栏各页、右栏和看板、左栏、设备、终端看板、终端、设置、群聊和会议
+- 件：用量 > 对话件 > 登录和模型 > 文件
+- 底：窗口数据 > 连接 > 底座
+
+上面一层的可以引下面一层的，⛔ 下面的引上面的。入口、件、底这三层里照链的先后，前面的可以引后面的。区这一层是她叫得出名字的地方，区和区之间 ⛔ 互相引：两个区都要用的东西放到件或底。同一块里随便（照基础准则：单向、无环）。
+
+边认这几种：静态 `import`、`import()`、`export … from`、`import '….css'`、css 里的 `@import`。注释、字符串里的路径不算；引到界面外的（`kit/` 这类）和 `.md`、图片这类不归这份管。
+
+现在已经有的往上引、区间横向，收在最后两张表里——它们是欠账不是许可，还了就从表上划掉，两张表只会变短：测试拿这份和 origin/main 分叉点上那份比，多出来的一条就红。
+
+## 文件归属表
+
+每份文件归且只归一块。新开的文件照「改它的理由」归一块写进来；表里没有的、表里有但文件不在了的、一份归两块的，测试都会红。css 归它的选择器画的那个组件所在的块。
+
+### 外壳
+- src/DesktopSidebar.jsx
+- src/DeviceHost.jsx
+- src/DeviceSidebarSection.jsx
+- src/SidebarSlot.jsx
+- src/board.css
+- src/browser.css
+- src/chat-header.css
+- src/composer.css
+- src/dashboard.css
+- src/device-sidebar.css
+- src/import.css
+- src/live.css
+- src/login.css
+- src/loginExpiryNotifications.js
+- src/main.jsx
+- src/sidebar-create.css
+- src/style.css
+- src/telegram-pairing.css
+- src/useOpenLink.js
+- src/useNewSessionConfirm.jsx
+- src/threePaneLayout.js
+- src/useConversationJump.js
+- src/useWindowBoard.js
+- src/useOrderNotifications.js
+- src/useThreePane.js
+- src/userReportNotifications.js
+
+### 手机
+- mobile/MobileAgentControls.jsx
+- mobile/MobileApp.jsx
+- mobile/MobileAskReply.jsx
+- mobile/MobileBoard.jsx
+- mobile/MobileBoardProjects.jsx
+- mobile/MobileBoardThread.jsx
+- mobile/MobileComposer.jsx
+- mobile/MobileConversation.jsx
+- mobile/MobileCrewHeader.jsx
+- mobile/MobileDashboard.jsx
+- mobile/MobileDevicePicker.jsx
+- mobile/MobileDeviceState.jsx
+- mobile/MobileFilePage.jsx
+- mobile/MobileGroups.jsx
+- mobile/MobileGuides.jsx
+- mobile/MobileHistory.jsx
+- mobile/MobileHomeHeader.jsx
+- mobile/MobileOrderDetail.jsx
+- mobile/MobilePendingCard.jsx
+- mobile/MobilePhoneOffer.jsx
+- mobile/MobilePrivateHeader.jsx
+- mobile/MobileProjects.jsx
+- mobile/MobilePush.jsx
+- mobile/MobileRecentFiles.jsx
+- mobile/MobileReviewOrders.jsx
+- mobile/MobileSearch.jsx
+- mobile/MobileSettings.jsx
+- mobile/MobileSheetDrag.jsx
+- mobile/MobileWelcome.jsx
+- mobile/MobileWindowFind.jsx
+- mobile/MobileWindowMenu.jsx
+- mobile/MobileWindows.jsx
+- mobile/MobileWorkspaceSettings.jsx
+- mobile/WorkspaceSettingsLink.jsx
+- mobile/edgeSwipe.js
+- mobile/loadApp.js
+- mobile/main.jsx
+- mobile/mobile-board.css
+- mobile/mobile-conversation.css
+- mobile/mobile-files.css
+- mobile/mobile-groups.css
+- mobile/mobile-search.css
+- mobile/mobile-window.css
+- mobile/mobile-workspace-settings.css
+- mobile/mobile.css
+- mobile/mobileBoardReads.js
+- mobile/mobileHistory.js
+- mobile/mobileIdentity.js
+- mobile/mobileInputLayout.js
+- mobile/mobileKeyboardMotion.js
+- mobile/mobileViewport.js
+- mobile/navLayers.js
+- mobile/navTransition.js
+- mobile/notificationWindow.js
+- mobile/page-transition.css
+- mobile/pageTransition.js
+- mobile/phoneApiVersion.js
+- mobile/phoneDevices.js
+- mobile/phonePairCode.js
+- mobile/phonePush.js
+- mobile/phoneSearchDirectory.js
+- mobile/phoneWindowGroups.js
+- mobile/push-worker.js
+- mobile/searchPaging.js
+- mobile/splash.css
+- mobile/splash.js
+- mobile/useDeviceUnreachable.js
+- mobile/useGroupDraft.js
+- mobile/useMobileBoardLayer.js
+- mobile/useMobileBoardRead.js
+- mobile/useMobileDevices.js
+- mobile/useMobileFiles.js
+- mobile/useMobileJump.js
+- mobile/useMobileNotifications.js
+- mobile/useMobileProjectMaps.js
+- mobile/useMobileSearch.js
+- mobile/useWindowFind.js
+- mobile/useWorkspaceSettingsLayer.js
+- mobile/webDeviceSource.js
+- src/message-selection.css
+- src/typography.css
+
+### 引导
+- src/Onboarding.jsx
+- src/OnboardingBuild.jsx
+- src/OnboardingDevice.jsx
+- src/OnboardingDocs.jsx
+- src/OnboardingGuide.jsx
+- src/OnboardingModel.jsx
+- src/OnboardingTailscale.jsx
+- src/OnboardingTour.jsx
+- src/OnboardingVector.jsx
+- src/OnboardingWorkspace.jsx
+- src/OnboardingShell.jsx
+- src/UserGuides.jsx
+- src/onboarding.css
+- src/onboardingModels.js
+- src/onboardingProgress.js
+- src/onboardingReaders.js
+- src/onboardingTourSteps.js
+- src/useOnboarding.js
+- src/useOnboardingFlow.js
+- src/useOnboardingLogin.js
+- src/user-guides.css
+- src/userGuides.js
+
+### 私聊
+- src/ApprovalCard.jsx
+- src/ApprovalCards.jsx
+- src/CompanionDormantNotice.jsx
+- src/ConversationHeader.jsx
+- src/ConversationPage.jsx
+- src/ConversationSearchBar.jsx
+- src/DesktopConversationScroll.jsx
+- src/TodoPanel.jsx
+- src/approval.css
+- src/conversation-search.css
+- src/todo-panel.css
+- src/useConversationMenu.js
+- src/usePrivateChat.js
+- src/usePrivateDrafts.js
+
+### 浏览区
+- src/BackgroundTaskDetail.jsx
+- src/BrowserPanel.jsx
+- src/SidePanel.jsx
+- src/SidePanelActions.jsx
+- src/SidePanelTabs.jsx
+- src/browserActions.js
+- src/browserStateReader.js
+- src/side-panel.css
+- src/sidePanelLayout.js
+- src/sidePanelTabs.js
+- src/useBrowserDivider.js
+- src/useBrowserState.js
+
+### 中栏各页
+- src/AppLoginSettings.jsx
+- src/PrimaryDeviceNotice.jsx
+- src/appLoginItemReader.js
+- src/FileBrowser.jsx
+- src/GlobalSettingsPage.jsx
+- src/MainAgentSettings.jsx
+- src/MemoryEntries.jsx
+- src/MemoryEntryCard.jsx
+- src/MemoryEntryEditor.jsx
+- src/MemoryExternalEntries.jsx
+- src/MemoryExternalPage.jsx
+- src/MemoryExternalPrompt.jsx
+- src/MemoryExternalRecalls.jsx
+- src/MemoryImport.jsx
+- src/MemoryImportResults.jsx
+- src/MemoryLibraryPage.jsx
+- src/MemoryRecall.jsx
+- src/MemoryRecallRound.jsx
+- src/MemoryVectorSettings.jsx
+- src/MemoryWorkspaceSwitches.jsx
+- src/WorkspaceDocEditor.jsx
+- src/WorkspaceDocPicker.jsx
+- src/WorkspaceDocs.jsx
+- src/globalSettingsReads.js
+- src/memory-library.css
+- src/memory-vector-settings.css
+- src/memoryAddress.js
+- src/memoryEntryEdits.js
+- src/memoryEntryPresentation.js
+- src/memoryExternalApi.js
+- src/memoryExternalReader.js
+- src/memoryImportPresentation.js
+- src/memoryReaders.js
+- src/memoryVectorReader.js
+- src/memoryWorkspaceSwitchReader.js
+- src/useMemoryEntries.js
+- src/useMemoryWorkspaceSwitches.js
+- src/workspace-docs.css
+- src/workspaceDocPickerReader.js
+- src/workspaceDocTemplates.js
+- src/workspaceDocs.js
+- src/workspaceDocsReader.js
+
+### 右栏和看板
+- src/Inspector.jsx
+- src/InspectorConsole.jsx
+- src/InspectorOrders.jsx
+- src/OrderDeliveryFlow.jsx
+- src/OrderDetail.jsx
+- src/OrderReviewActions.jsx
+- src/board/AskReplyDialog.jsx
+- src/board/BoardActiveLines.jsx
+- src/board/BoardIdea.jsx
+- src/board/BoardMap.jsx
+- src/board/BoardPage.jsx
+- src/board/BoardPending.jsx
+- src/board/BoardPrivate.jsx
+- src/board/BoardProjects.jsx
+- src/board/BoardQueuedWindows.jsx
+- src/board/BoardReadProblem.jsx
+- src/board/BoardSettings.jsx
+- src/board/BoardThread.jsx
+- src/board/BoardThreadActions.jsx
+- src/board/BoardUngrouped.jsx
+- src/board/BoardWatches.jsx
+- src/board/InspectorThreads.jsx
+- src/board/MapLineRow.jsx
+- src/board/MapThreadTab.jsx
+- src/board/PageMore.jsx
+- src/board/ProjectArchiveDialog.jsx
+- src/board/ProjectArchives.jsx
+- src/board/ProjectCandidateCard.jsx
+- src/board/ProjectCandidates.jsx
+- src/board/ProjectCard.jsx
+- src/board/ProjectCreateDialog.jsx
+- src/board/ProjectDiscoveryConsent.jsx
+- src/board/ProjectDiscoverySettings.jsx
+- src/board/ProjectDropZone.jsx
+- src/board/ProjectEditDialog.jsx
+- src/board/ProjectFolderScanDialog.jsx
+- src/board/ProjectPrefixError.jsx
+- src/board/ThreadDiscussionCard.jsx
+- src/board/ThreadLog.jsx
+- src/board/ThreadShareDialog.jsx
+- src/board/UngroupedCard.jsx
+- src/board/ask-names.js
+- src/board/asked-ago.js
+- src/board/board-api-error.js
+- src/board/board-data.js
+- src/board/board-main-agent.js
+- src/board/board-page-reads.js
+- src/board/board-read-store.js
+- src/board/board-side-window.js
+- src/board/private-watch-data.js
+- src/board/private-watch.css
+- src/board/project-folder-read.js
+- src/board/project-management.css
+- src/board/thread-words.js
+- src/board/threadLogReader.js
+- src/board/threadPages.js
+- src/board/useAskActions.js
+- src/board/useAskReply.js
+- src/board/useMapItemText.js
+- src/board/useMapLayers.js
+- src/board/useProjectDiscovery.js
+- src/inspector.css
+- src/orderPages.js
+
+### 左栏
+- src/AddDeviceDialog.jsx
+- src/ArchiveDialog.jsx
+- src/CancelMemberDialog.jsx
+- src/CollectedSidePages.jsx
+- src/CollectedSideWindows.jsx
+- src/ConnectionDevices.jsx
+- src/ConnectionMenu.jsx
+- src/DeviceLinkCodeDialog.jsx
+- src/DeviceLinkForm.jsx
+- src/DeviceLinkLeaveDialog.jsx
+- src/DeviceLinkPanel.jsx
+- src/ProjectCreate.jsx
+- src/ProjectSidebar.jsx
+- src/ProjectSidebarThread.jsx
+- src/SidebarCreateDialog.jsx
+- src/SidebarPageMore.jsx
+- src/SidebarSearch.jsx
+- src/SidebarSearchResults.jsx
+- src/WindowRow.jsx
+- src/connection-menu.css
+- src/device-link.css
+- src/deviceLinkRead.js
+- src/project-sidebar.css
+- src/projectSidebarData.js
+- src/projectSidebarStore.js
+- src/side-windows.css
+- src/sidebar-search.css
+- src/useProjectSidebar.js
+
+### 设备
+- mobile/mobile-dashboard.css
+- src/BackendRecovery.jsx
+- src/DeviceAgents.jsx
+- src/DeviceArchiveMove.jsx
+- src/DeviceConnectionStatus.jsx
+- src/DeviceKeyDialog.jsx
+- src/DeviceKeys.jsx
+- src/DeviceLogs.jsx
+- src/DeviceMagpie.jsx
+- src/DevicePage.jsx
+- src/DevicePrerequisites.jsx
+- src/DeviceProviderDeleteDialog.jsx
+- src/DeviceProviderDialog.jsx
+- src/DeviceResources.jsx
+- src/PhoneConfirmDialog.jsx
+- src/PhoneOffer.jsx
+- src/PhonePage.jsx
+- src/PhonePairingDevices.jsx
+- src/PhoneQRCode.jsx
+- src/RemoteBackendInstall.jsx
+- src/RemoteInstallProgress.jsx
+- src/ResidentServices.jsx
+- src/RestartBackendDialog.jsx
+- src/UpgradeBackendDialog.jsx
+- src/appUpdateReader.js
+- src/backendInterruption.js
+- src/device-keys.js
+- src/device-page.css
+- src/deviceKeysRead.js
+- src/deviceLogs.js
+- src/devicePrerequisitesRead.js
+- src/deviceResourcesRead.js
+- src/phone-page.css
+- src/phoneOfferReads.js
+- src/phonePageReads.js
+- src/remote-install.css
+- src/resident-services.css
+- src/resident-services.js
+- src/residentServiceReads.js
+- src/useDeviceActions.js
+- src/useDeviceHealth.js
+- src/usePhoneOffer.js
+- src/usePhonePage.js
+
+### 终端看板
+- src/BoardOutput.jsx
+- src/BoardStatus.jsx
+- src/BoardSwitch.jsx
+- src/TerminalBoard.jsx
+- src/boardRows.js
+- src/terminal-board.css
+- src/useBoardMode.js
+
+### 终端
+- src/TerminalSurface.jsx
+- src/TerminalWorkspace.jsx
+- src/terminal.css
+- src/terminalClipboardKeys.js
+- src/terminalLocalLinkProvider.js
+- src/terminalState.js
+- src/terminalStyleNonce.js
+- src/terminalTheme.js
+- src/terminalView.js
+- src/terminalWebgl.js
+- src/useTerminals.js
+
+### 设置
+- src/ArchivedWorkspaces.jsx
+- src/DeliveryFlowFields.jsx
+- src/DeliveryFlowLine.jsx
+- src/DeliveryFlowProjectDialog.jsx
+- src/DeliveryFlowSettings.jsx
+- src/ImportDialog.jsx
+- src/ImportFlow.js
+- src/MouseCopyDialog.jsx
+- src/SessionHandoffDialog.jsx
+- src/SessionHistoryDialog.jsx
+- src/SettingsTabs.jsx
+- src/TelegramPairingDialog.jsx
+- src/WindowEnvSettings.jsx
+- src/WindowSettings.jsx
+- src/WorkspaceCrossDeviceRelay.jsx
+- src/WorkspaceDocsConflict.jsx
+- src/WorkspaceFallback.jsx
+- src/WorkspaceHooks.jsx
+- src/WorkspaceOtherDevices.jsx
+- src/WorkspaceSettingsDialog.jsx
+- src/WorkspaceSideLimit.jsx
+- src/delivery-flow.css
+- src/deliveryFlow.js
+- src/deliveryFlowReads.js
+- src/mouse-copy.css
+- src/mouseCopyJobs.js
+- src/mouseCopyStore.js
+- src/profile.css
+- src/session-history.css
+- src/settings-page.css
+- src/settings-tabs.css
+- src/useDocsSyncConflict.js
+- src/useMouseCopyHost.jsx
+- src/window-settings.css
+- src/workspace-cross-device-relay.css
+- src/windowEnvRules.js
+- src/windowEnvStore.js
+- src/windowLimitations.js
+- src/workspace-hooks.css
+- src/windowSettingsReads.js
+- src/workspaceFallbackReader.js
+
+### 群聊和会议
+- src/GroupInterjectionDialog.jsx
+- src/GroupMemberMenu.jsx
+- src/GroupRenameDialog.jsx
+- src/HomeGroup.jsx
+- src/HomeGroupMessage.jsx
+- src/MeetingApprovalCard.jsx
+- src/MeetingCloseDialog.jsx
+- src/MeetingList.jsx
+- src/MeetingLobby.jsx
+- src/MeetingMembers.jsx
+- src/MeetingMessages.jsx
+- src/MeetingRoom.jsx
+- src/WorkspaceConversationRelay.jsx
+- src/companion-relay.css
+- src/groupNamesStore.js
+- src/home-group.css
+- src/homeGroupMessage.js
+- src/homeGroupState.js
+- src/meeting-approval.css
+- src/meeting-room.css
+- src/meetingMessages.js
+- src/meetingReader.js
+- src/meetingRoomState.js
+- src/meetingRoomView.js
+- src/useGroupNames.js
+- src/useHomeGroup.js
+- src/useMeetingRooms.js
+
+### 用量
+- src/ContextUsage.jsx
+- src/DeviceUsage.jsx
+- src/ResetCreditRow.jsx
+- src/Usage.jsx
+- src/UsageBalances.jsx
+- src/UsageDetails.jsx
+- src/UsageReadout.jsx
+- src/UsageSummary.jsx
+- src/deviceBalances.js
+- src/deviceUsage.js
+- src/quotaDate.js
+- src/quotaGroups.js
+- src/usageText.js
+
+### 对话件
+- src/ActivityArc.jsx
+- src/ActivityIndicator.jsx
+- src/ActivityLabel.jsx
+- src/AroundSegmentView.jsx
+- src/AvatarEditor.jsx
+- src/BackgroundTaskAction.jsx
+- src/BackgroundTaskLabel.jsx
+- src/BackgroundTaskWaiting.jsx
+- src/CommandOutput.jsx
+- src/CommandPicker.jsx
+- src/CompactionNotice.jsx
+- src/Composer.jsx
+- src/Conversation.jsx
+- src/ConversationNotices.jsx
+- src/DeliveryNotice.jsx
+- src/EditableIdentity.jsx
+- src/FlowEvent.jsx
+- src/GroupConversation.jsx
+- src/HomeAttachment.jsx
+- src/LiveOutput.jsx
+- src/MainWindowMessageRow.jsx
+- src/MentionPicker.jsx
+- src/MessageCopyButton.jsx
+- src/MessageCopyProvider.jsx
+- src/MessageMarkdown.jsx
+- src/ProcessGroup.jsx
+- src/ProcessSummary.jsx
+- src/RoundActions.jsx
+- src/search-hit.css
+- src/SearchHitText.jsx
+- src/SearchJumpNotices.jsx
+- src/ThoughtMark.jsx
+- src/WashNotice.jsx
+- src/activity-indicator.css
+- src/avatarImage.js
+- src/background-tasks.css
+- src/backgroundTaskOutcome.js
+- src/composerFiles.js
+- src/conversation.css
+- src/conversationSelectionReader.js
+- src/homeAttachmentReader.js
+- src/live-feed-notice.css
+- src/main-window-message.css
+- src/mentions.js
+- src/message-copy.css
+- src/messagePath.js
+- src/messageRenderProps.js
+- src/ordinary-conversation.css
+- src/ordinaryConversation.js
+- src/round-actions.css
+- src/search-jump.css
+- src/terminalPathLinks.js
+- src/toolTitle.js
+- src/traceLabels.js
+- src/useCommandPicker.js
+- src/useMessageSelection.js
+
+### 登录和模型
+- mobile/mobile-controls.css
+- src/AgentConfirmDialog.jsx
+- src/BrainFavoritePicker.jsx
+- src/BrainFavorites.jsx
+- src/HandoffModeSelector.jsx
+- src/LoginApiFlow.js
+- src/LoginApiSettings.jsx
+- src/LoginClaudeAccounts.jsx
+- src/LoginConnectionChoices.jsx
+- src/LoginDevices.jsx
+- src/LoginDialog.jsx
+- src/LoginExpiryBanner.jsx
+- src/LoginFlow.js
+- src/LoginHookMoveDialog.jsx
+- src/LoginHookNotice.jsx
+- src/LoginHookPaths.jsx
+- src/LoginNotification.jsx
+- src/LoginPrompt.jsx
+- src/LoginProviderChoices.jsx
+- src/LoginWindowOpening.js
+- src/MagpieModelChoice.jsx
+- src/ModelControls.jsx
+- src/ModelSearch.jsx
+- src/ModelSelector.jsx
+- src/WakeFilePicker.jsx
+- src/WakeFiles.jsx
+- src/accountName.js
+- src/brain-favorites.css
+- src/brainFavoritesStore.js
+- src/brainLabel.js
+- src/canChooseLoginCarry.js
+- src/handoff-mode-selector.css
+- src/handoffModes.js
+- src/hookText.js
+- src/login-api-settings.js
+- src/login-expiry.css
+- src/login-hooks.css
+- src/login-text.js
+- src/loginApiReader.js
+- src/loginOpeningReader.js
+- src/model-search.css
+- src/modelListStore.js
+- src/modelSuppliers.js
+- src/providerRunner.js
+- src/quotaSwapLabel.js
+- src/useAgentControls.jsx
+- src/useBrainFavorites.js
+- src/useClaudeHookNotice.js
+- src/useLoginDialog.js
+- src/wakeFilePickerReader.js
+- src/wakeFiles.js
+- src/workspaceHookReads.js
+
+### 文件
+- src/DocumentConfirmation.jsx
+- src/DocumentRenderer.jsx
+- src/FileGrid.jsx
+- src/FilePreview.jsx
+- src/FilePreviewMode.jsx
+- src/FileTabContent.jsx
+- src/FileThumbnail.jsx
+- src/HtmlFilePreview.jsx
+- src/document.css
+- src/fileAddress.js
+- src/fileAddressReader.js
+- src/fileErrors.js
+- src/fileFormat.js
+- src/fileReadSelection.js
+- src/files.css
+- src/markdownRender.js
+
+### 窗口数据
+- src/activityWords.js
+- src/aroundSegment.js
+- src/arrivalOrder.js
+- src/attachmentEncode.js
+- src/attachmentLimits.js
+- src/attachmentShrink.js
+- src/attachmentType.js
+- src/backgroundTaskGroups.js
+- src/chatSearchMerge.js
+- src/chatSearchReader.js
+- src/commands.js
+- src/companionWindowState.js
+- src/crewErrors.js
+- src/crewLive.js
+- src/crewProfile.js
+- src/crewRoundActions.js
+- src/crewSessionChange.js
+- src/crewSeats.js
+- src/crewSelectionReads.js
+- src/crewStatus.js
+- src/deviceStatus.js
+- src/draftRestore.js
+- src/deviceStatusNotice.js
+- src/groupMessages.js
+- src/historyRows.js
+- src/humanReviewHoldLabel.js
+- src/liveFeed.js
+- src/liveTurn.js
+- src/mainWindowFlow.js
+- src/messageCopyText.js
+- src/messageFields.js
+- src/messageTimeline.js
+- src/messages.js
+- src/openableMainWindow.js
+- src/orders.js
+- src/orderStatus.js
+- src/pagedHistory.js
+- src/profileActions.js
+- src/resetCreditResult.js
+- src/roomEvents.js
+- src/roomProjection.js
+- src/sideDirectory.js
+- src/sideWindowPresentation.js
+- src/sideWindows.js
+- src/storedMessage.js
+- src/useCrew.js
+- src/useCrewWorkspaces.js
+- src/useJumpMode.js
+- src/windowDirectory.js
+- src/windowStatus.js
+- src/windowSettingsFields.js
+
+### 连接
+- src/api.js
+- src/deviceClient.js
+- src/deviceClock.js
+- src/deviceConnection.js
+- src/deviceHealth.js
+- src/deviceReadSelection.js
+- src/deviceSource.js
+- src/linkedDeviceAccess.mjs
+- src/loginTransport.js
+- src/phoneApiRoute.js
+- src/scopedRendererRead.js
+- src/sse.js
+
+### 底座
+- src/Button.jsx
+- src/CloseButton.jsx
+- src/ComponentLibrary.jsx
+- src/ConfirmDialog.jsx
+- src/ContextMenu.jsx
+- src/CopyStatus.jsx
+- src/Dialog.jsx
+- src/Field.jsx
+- src/GroupCard.jsx
+- src/Icon.jsx
+- src/IconButton.jsx
+- src/ImageViewer.jsx
+- src/JumpToLatest.jsx
+- src/Layouts.jsx
+- src/MobileIconButton.jsx
+- src/OlderEdge.jsx
+- src/PageEnd.jsx
+- src/RenameDialog.jsx
+- src/SegmentedControl.jsx
+- src/search-highlight.css
+- src/shortcutKey.js
+- src/StatusMessage.jsx
+- src/Switch.jsx
+- src/TabList.jsx
+- src/Tooltip.jsx
+- src/avatars.js
+- src/button.css
+- src/byteSize.js
+- src/close-button.css
+- src/component-library-entry.jsx
+- src/component-library.css
+- src/confirm-dialog.css
+- src/context-menu.css
+- src/copy-status.css
+- src/copyText.js
+- src/dialog.css
+- src/field.css
+- src/group-card.css
+- src/icon-button.css
+- src/image-viewer.css
+- src/imageViewerGeometry.js
+- src/imeComposition.js
+- src/jump-to-latest.css
+- src/layout.css
+- src/liveDuration.js
+- src/localResetTime.js
+- src/messageWindow.js
+- src/mobile-icon-button.css
+- src/older-edge.css
+- src/pagedSelection.js
+- src/portalResizeObservers.js
+- src/readPositionMemory.js
+- src/retainedSelection.js
+- src/scrollFollow.js
+- src/scrollFollowGeometry.js
+- src/scrollMotion.js
+- src/scrollPortalTarget.js
+- src/segmented-control.css
+- src/status-message.css
+- src/switch.css
+- src/theme.css
+- src/timeText.js
+- src/tooltip.css
+- src/useCopyText.js
+- src/useOverlayDismiss.js
+- src/useSearchHitFocus.js
+- src/useSearchWordMarks.js
+- src/useSubmit.js
+
+## 往上引
+
+下面的块引了上面的块（或同一层里逆着链引）。新的往上引测试会红，往这张表里添一条同样红；表上有而代码里已经没有了的也要划掉。
+
+- src/AddDeviceDialog.jsx -> src/onboardingReaders.js
+- src/GroupConversation.jsx -> src/MeetingApprovalCard.jsx
+- src/LoginDialog.jsx -> src/board/ProjectCreateDialog.jsx
+- src/WakeFilePicker.jsx -> src/workspace-docs.css
+- src/WakeFiles.jsx -> src/workspace-docs.css
+
+## 区间横向
+
+区这一层两块之间的引用。新的一条测试会红，往这张表里添也红；还了就划掉。
+
+- src/AddDeviceDialog.jsx -> src/DeviceConnectionStatus.jsx
+- src/AddDeviceDialog.jsx -> src/RemoteBackendInstall.jsx
+- src/CompanionDormantNotice.jsx -> src/companion-relay.css
+- src/ConnectionDevices.jsx -> src/DeviceConnectionStatus.jsx
+- src/ConversationHeader.jsx -> src/GroupMemberMenu.jsx
+- src/ConversationHeader.jsx -> src/companion-relay.css
+- src/DevicePage.jsx -> src/terminalState.js
+- src/FileBrowser.jsx -> src/ProjectCreate.jsx
+- src/GlobalSettingsPage.jsx -> src/ArchivedWorkspaces.jsx
+- src/GlobalSettingsPage.jsx -> src/DeliveryFlowSettings.jsx
+- src/GlobalSettingsPage.jsx -> src/appUpdateReader.js
+- src/GlobalSettingsPage.jsx -> src/board/board-main-agent.js
+- src/GlobalSettingsPage.jsx -> src/settings-page.css
+- src/GroupMemberMenu.jsx -> src/ArchiveDialog.jsx
+- src/InspectorConsole.jsx -> mobile/mobile-dashboard.css
+- src/InspectorConsole.jsx -> src/SessionHistoryDialog.jsx
+- src/InspectorConsole.jsx -> src/useDeviceActions.js
+- src/InspectorConsole.jsx -> src/useDeviceHealth.js
+- src/InspectorOrders.jsx -> src/DeliveryFlowLine.jsx
+- src/InspectorOrders.jsx -> src/deliveryFlow.js
+- src/InspectorOrders.jsx -> src/projectSidebarData.js
+- src/OrderDeliveryFlow.jsx -> src/DeliveryFlowFields.jsx
+- src/OrderDeliveryFlow.jsx -> src/DeliveryFlowLine.jsx
+- src/OrderDeliveryFlow.jsx -> src/deliveryFlow.js
+- src/OrderDetail.jsx -> src/deliveryFlow.js
+- src/OrderReviewActions.jsx -> src/deliveryFlow.js
+- src/WindowRow.jsx -> src/companion-relay.css
+- src/WorkspaceSettingsDialog.jsx -> src/WorkspaceConversationRelay.jsx
+- src/WorkspaceSettingsDialog.jsx -> src/WorkspaceDocs.jsx
+- src/WorkspaceSideLimit.jsx -> src/board/board-api-error.js
+- src/board/InspectorThreads.jsx -> src/projectSidebarData.js
+- src/globalSettingsReads.js -> src/board/board-api-error.js
+- src/projectSidebarData.js -> src/board/thread-words.js

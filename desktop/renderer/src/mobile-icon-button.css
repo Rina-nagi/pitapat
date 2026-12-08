@@ -1,0 +1,3 @@
+.mobile-icon-anchor { position: relative; display: inline-flex; flex: none; }
+.mobile-icon-anchor[data-caption] { flex-direction: column; align-items: center; gap: var(--space-1); }
+.mobile-icon-caption { font: var(--font-aux)/1.4 var(--ui); color: var(--ink-muted); white-space: nowrap; }

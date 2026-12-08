@@ -1,0 +1,56 @@
+.import-steps li{gap:var(--space-1)}
+.import-steps li:nth-child(4){flex:1.8}
+.import-file-box{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);padding:var(--space-6) var(--space-4);color:var(--ink-muted)}
+.import-filename{font:var(--font-control)/var(--line-control) var(--ui);overflow-wrap:anywhere;max-width:100%;text-align:center;color:var(--ink)}
+.import-file-box small{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted)}
+.import-end{display:flex;align-items:center;gap:var(--space-1);font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-link)}
+.import-end:not(:empty){padding:var(--space-2) var(--space-3)}
+.import-list-caption{display:flex;justify-content:space-between;align-items:center;font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);margin:var(--space-2) 0}
+.import-dialog .ui-dialog-body:has(.import-conversations){display:flex;flex-direction:column}
+.import-dialog .ui-dialog-body:has(.import-conversations)>:not(.login-body){flex-shrink:0}
+.import-dialog .login-body:has(>.import-conversations){display:flex;flex-direction:column;min-height:0}
+.import-dialog .login-body:has(>.import-conversations)>:not(.import-conversations){flex-shrink:0}
+.import-dialog .login-body:has(>.import-conversations)>h2{margin-bottom:0}
+.import-conversations{max-height:310px;overflow:auto;border:var(--control-border-width) solid var(--border-card);border-radius:var(--radius-card);background:var(--surface)}
+.import-conversation-row + .import-conversation-row{border-top:var(--control-border-width) solid var(--line)}
+.import-conversation{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);cursor:pointer}
+.import-conversation:has(input:checked){background:var(--surface-selected)}
+.import-conversation>span{min-width:0;overflow-wrap:anywhere}
+.import-dialog .import-conversation input{width:var(--space-3);height:var(--space-3);padding:0;margin:0;flex-shrink:0;accent-color:var(--ink-accent)}
+.import-conversation strong{display:block;font:400 var(--font-control)/var(--line-control) var(--ui);color:var(--ink)}
+.import-conversation small{display:block;font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);margin-top:var(--space-1)}
+.import-spinner{height:var(--space-6);width:var(--space-6);border:var(--control-border-width) solid var(--line);border-top-color:var(--ink-muted);border-radius:var(--radius-round);animation:import-spin 1s linear infinite;margin-bottom:var(--space-2)}
+.import-dialog .login-body{min-width:0}
+@keyframes import-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.import-spinner{animation:none}}
+.import-compression{border:var(--control-border-width) solid var(--warning-ink);border-radius:var(--radius-card);background:var(--surface);padding:var(--space-3);margin-top:var(--space-3);color:var(--warning-ink)}
+.import-consent{display:flex;align-items:center;gap:var(--space-2);font:var(--font-aux)/var(--line-aux) var(--ui);cursor:pointer}
+.import-dialog .import-consent input{width:var(--space-3);height:var(--space-3);flex-shrink:0;accent-color:var(--warning-ink);margin:0;padding:0}
+.import-dialog:has(.import-compression) .import-conversations{max-height:200px}
+.import-skipped{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--warning-ink);margin:var(--space-2) 0 0}
+.import-working{display:flex;align-items:center;gap:var(--space-2);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.import-working .import-spinner{width:var(--space-4);height:var(--space-4);margin:0}
+.import-row-note{margin:var(--space-2) var(--space-3);font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--warning-ink)}
+.import-results{display:grid;gap:var(--space-2);max-height:300px;overflow:auto}
+.import-result{padding:var(--space-2) var(--space-3);overflow-wrap:anywhere}
+.import-result strong{font:400 var(--font-body)/var(--line-body) var(--ui)}
+.import-result p{font:var(--font-body)/var(--line-body) var(--ui);margin:var(--space-1) 0}
+.import-result small{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted)}
+.import-result.success{background:var(--surface);color:var(--success-ink)}
+.import-result.compression,.import-result.unsupported{background:var(--surface);color:var(--warning-ink)}
+.import-result.error{background:var(--surface);color:var(--danger-ink)}
+.import-session-summary{margin-top:var(--space-4);padding-top:var(--space-2);border-top:var(--control-border-width) solid var(--line);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.import-session-summary strong{font-weight:400}
+.import-session-summary p{margin:var(--space-1) 0}
+.import-compression-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-top:var(--space-3)}
+.import-compression progress{width:100%;height:var(--space-2);margin:var(--space-2) 0;accent-color:var(--warning-ink);border:0;border-radius:var(--radius-badge);overflow:hidden}
+.import-compression progress::-webkit-progress-bar{background:var(--line)}
+.import-compression progress::-webkit-progress-value{background:var(--warning-ink)}
+.import-compression .import-consent{align-items:flex-start;line-height:var(--line-aux)}
+.import-compression .import-consent input{margin-top:var(--space-1)}
+.import-results:has(.import-compression){max-height:400px}
+.import-close-confirm{padding:var(--space-2) var(--space-3);margin-bottom:var(--space-3);border:var(--control-border-width) solid var(--warning-ink);border-radius:var(--radius-control);background:var(--surface);color:var(--warning-ink);font:var(--font-control)/var(--line-control) var(--ui)}
+.import-close-confirm p{margin:0 0 var(--space-1)}
+.import-close-confirm small{font:var(--font-aux)/var(--line-aux) var(--ui)}
+.import-close-confirm>div{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-2)}
+@media(max-height:740px){.import-conversations{max-height:240px}.import-steps{margin-bottom:var(--space-4)}.import-dialog:has(.import-compression) .import-conversations{max-height:135px}.import-results:has(.import-compression){max-height:260px}.import-dialog .ui-dialog-actions{padding-top:var(--space-3)}}

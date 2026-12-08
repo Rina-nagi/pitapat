@@ -1,0 +1,4 @@
+.jump-latest-dock { height: 56px; flex: none; display: flex; align-items: center; justify-content: flex-end; padding-right: var(--space-3); box-sizing: border-box; }
+.jump-latest-dock .jump-latest-button { position: relative; background: transparent; border-color: var(--border-card); color: var(--ink-accent); }
+.jump-latest-dock .jump-latest-button:hover { color: var(--ink); }
+.jump-latest-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 var(--space-1); border-radius: 9px; background: var(--ink-accent); color: var(--surface); font-size: var(--font-aux); line-height: var(--line-aux); text-align: center; }

@@ -1,0 +1,44 @@
+Pitapat
+Copyright (C) 2026 Rina-nagi
+
+本程序按 GNU Affero 通用公共许可证第 3 版授权（仅第 3 版，AGPL-3.0-only），许可全文见 LICENSE。
+This program is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The full license text is in LICENSE.
+
+================================================================================
+AGPL 第 7 条附加许可：elkjs / Additional permission under GNU AGPL version 3 section 7: elkjs
+================================================================================
+大意：允许把本程序和 elkjs（Eclipse Public License 2.0）合在一起发；以下面的英文原文为准。
+In short: you may convey this program combined with elkjs (Eclipse Public License 2.0). The English text below is authoritative.
+
+Additional permission under GNU AGPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it with elkjs (or a modified version of that library), containing parts covered by the terms of the Eclipse Public License 2.0, the licensors of this Program grant you additional permission to convey the resulting work. Corresponding Source for a non-source form of such a combination shall include the source code for the parts of elkjs used as well as that of the covered work.
+
+================================================================================
+AGPL 第 7 条 e 款：名字和图标 / Section 7(e) of GNU AGPL version 3: name and icon
+================================================================================
+大意：本程序不授予「Pitapat」这个名字和应用图标在商标法下的使用权；改过再发布的版本，请换一个名字和图标，别让人当成原版。以下面的英文原文为准。
+In short: the name "Pitapat" and the app icon are not licensed for use as trademarks; a modified version you convey needs its own name and icon. The English text below is authoritative.
+
+Additional term under GNU AGPL version 3 section 7(e)
+
+This Program does not grant rights under trademark law for use of the name "Pitapat" or of the app icon. If you convey a modified version of this Program, you must give it a different name and a different icon, so that it is not mistaken for the original.
+
+================================================================================
+不在 AGPL 范围内的 / Not covered by the AGPL
+================================================================================
+应用图标（desktop/build/icon.icns、desktop/build/icon.ico、desktop/build/icon.png、desktop/renderer/public/assets/pitapat-icon-512.png）是用 pencil-case（https://github.com/Qizhan7/pencil-case）画的，按 pencil-case 的 PolyForm Noncommercial 1.0.0 许可。
+The app icon (desktop/build/icon.icns, desktop/build/icon.ico, desktop/build/icon.png, desktop/renderer/public/assets/pitapat-icon-512.png) was drawn with pencil-case (https://github.com/Qizhan7/pencil-case) and follows pencil-case's PolyForm Noncommercial 1.0.0 license.
+
+================================================================================
+第三方的代码、字体和数据 / Third-party code, fonts and data
+================================================================================
+下面这些各自保留原来的许可。
+The following keep their own licenses.
+
+- 界面里借来的代码和字体：版权声明和许可原文都在 desktop/renderer/third-party-vendored.txt。构建出来的界面包里还有一份 THIRD-PARTY-NOTICES.txt，列出所有打进包里的 npm 包。
+  Code and fonts adapted or bundled into the interface: copyright notices and full license texts are in desktop/renderer/third-party-vendored.txt. Each built interface bundle also carries THIRD-PARTY-NOTICES.txt, listing every npm package bundled into it.
+- jieba 词表 kit/core/memory/common-words-jieba.txt：MIT 许可，见 kit/core/memory/jieba-LICENSE.txt。
+  The jieba word list kit/core/memory/common-words-jieba.txt: MIT License, see kit/core/memory/jieba-LICENSE.txt.
+- 其余 npm 依赖：许可文件在各自的包里。
+  Other npm dependencies: each package carries its own license files.

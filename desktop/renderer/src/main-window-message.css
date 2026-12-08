@@ -1,0 +1,25 @@
+.main-window-message{align-self:flex-start;width:86%;max-width:var(--conversation-content-width);flex-shrink:0;color:var(--ink-soft);font:var(--font-control)/var(--line-control) var(--ui)}
+.main-window-message-heading{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2);list-style:none}
+.ordinary-conversation .main-window-message>.main-window-message-heading{padding:0 var(--message-inline-padding);line-height:var(--line-body)}
+.main-window-message-process{margin:var(--space-1) var(--space-2) 0;padding-inline-start:var(--space-4)}
+.ordinary-conversation .main-window-message>.main-window-message-process{margin:0;padding-inline:calc(var(--message-inline-padding) + var(--conversation-content-inset)) var(--message-inline-padding)}
+.ordinary-conversation .main-window-message>.main-window-message-body{margin:0;padding-block-end:var(--conversation-inner-gap);padding-inline:calc(var(--message-inline-padding) + var(--conversation-content-inset)) var(--message-inline-padding)}
+summary.main-window-message-heading{cursor:pointer}
+summary.main-window-message-heading::-webkit-details-marker{display:none}
+summary.main-window-message-heading:hover{color:var(--ink-accent)}
+summary.main-window-message-heading:active{background:var(--surface-selected)}
+summary.main-window-message-heading:focus-visible{outline:none;box-shadow:var(--focus-inset)}
+.main-window-message-title{flex:1;min-width:0}
+.main-window-message-title,.main-window-message-body{overflow-wrap:anywhere}
+.main-window-message-mark{flex:none;width:16px;display:grid;place-items:center;color:var(--success-ink)}
+.main-window-message-status,.main-window-message-caret{flex:none;color:var(--ink-muted);white-space:nowrap}
+.main-window-message[open] .main-window-message-caret{transform:rotate(90deg)}
+.main-window-message[data-phase=failed] .main-window-message-status{color:var(--danger-ink)}
+.main-window-message-body{white-space:pre-wrap;margin:var(--space-1) var(--space-2) var(--space-2);padding-inline-start:var(--space-4);user-select:text}
+.ordinary-conversation .main-window-message.is-incoming{align-self:center;text-align:center}
+.ordinary-conversation .is-incoming > .main-window-message-heading{justify-content:center}
+.ordinary-conversation .is-incoming .main-window-message-title{flex:0 1 auto}
+.ordinary-conversation .is-incoming > .main-window-message-body{padding-inline:var(--message-inline-padding);text-align:left}
+.main-window-message-icon{flex:none}
+.mobile-shell .main-window-message{width:94%}
+.mobile-shell summary.main-window-message-heading{min-height:var(--control-touch-size)}

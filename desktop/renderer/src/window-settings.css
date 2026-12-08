@@ -1,0 +1,38 @@
+.window-setting-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-4) 0;border-bottom:var(--control-border-width) solid var(--line)}
+.window-setting-row>div{min-width:0;overflow-wrap:anywhere}
+.window-setting-row>div>span{font:var(--font-control)/var(--line-control) var(--ui);color:var(--ink)}
+.window-setting-row p,.window-settings .profile-description,.settings-save-note,.settings-measurements{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);margin:var(--space-2) 0}
+.window-setting-row p{margin-bottom:0}
+.window-setting-row p.permissions-warning{color:var(--danger-ink)}
+.settings-save-note:empty{display:none}
+.mcp-settings{border:0;padding:0;margin:var(--space-6) 0 0;min-width:0}
+.mcp-settings legend{font:var(--font-control)/var(--line-control) var(--ui);color:var(--ink)}
+.settings-install-info{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);background:var(--surface);border-radius:var(--radius-control);padding:var(--space-2) var(--space-3)}
+.settings-install-info p{margin:var(--space-1) 0}
+.settings-install-info .settings-install-link+.settings-install-link{margin-left:var(--space-4)}
+.wake-message-setting{margin-top:var(--space-4)}
+.wake-message-setting label{font:var(--font-control)/var(--line-control) var(--ui)}
+.wake-message-setting p{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);margin:var(--space-1) 0 var(--space-2)}
+.wake-message-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;justify-content:space-between;margin-top:var(--space-2)}
+.wake-message-count{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted)}
+.auto-wash-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-2);padding:var(--space-3) 0}
+.auto-wash-controls label{display:grid;gap:var(--space-2);font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);flex:1;min-width:var(--settings-field-min-width)}
+.auto-wash-controls .settings-install-link{margin-left:auto}
+.auto-wash-inactive{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--warning-ink);margin:var(--space-2) 0}
+.mobile-shell .window-settings .mcp-settings{margin:var(--space-4) 0 0}
+.mobile-shell .window-settings .window-setting-row{gap:var(--space-3);padding:var(--space-2) 0;margin:0}
+.mobile-shell .window-settings .window-setting-row p{margin:var(--space-1) 0 0}
+.mobile-shell .window-settings .auto-wash-controls,.mobile-shell .window-settings .auto-wash-controls label{display:grid;gap:var(--space-2);min-width:0}
+.mobile-shell .window-settings .auto-wash-controls{padding:var(--space-2) 0}
+.mobile-shell .window-settings .settings-model-control{width:100%}
+.mobile-shell .window-settings .choice-trigger{width:100%;justify-content:space-between;padding-inline:0}
+.mobile-shell .window-settings .choice-trigger span{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.mobile-shell .window-settings .choice-popover{position:static;width:100%;max-width:100%;max-height:40dvh;margin-top:var(--space-2);box-shadow:none}
+.settings-usage{display:grid;gap:var(--space-2);margin-top:var(--space-2);color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.settings-usage .conversation-usage-summary{gap:var(--space-2) var(--space-3)}
+.window-env-row{flex-wrap:wrap;align-items:flex-end;gap:var(--space-2)}
+.window-env-row>.ui-field{flex:1;min-width:min(100%,var(--settings-field-min-width))}
+.window-env-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+.window-env-row>.window-env-actions{flex-basis:100%;justify-content:flex-end}
+.window-env-feedback{flex-basis:100%;min-width:0}
+.window-limitation{margin:var(--space-2) 0;font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted)}

@@ -1,0 +1,5 @@
+.ui-layout{--layout-gap:normal;gap:var(--layout-gap)}
+.ui-layout[data-layout=stack]{display:flex;flex-direction:column}
+.ui-layout[data-layout=row]{display:flex}
+.ui-layout[data-layout=grid]{display:grid;grid-template-columns:var(--grid-columns, minmax(0,1fr))}
+.conversation-pane>*{--pane-page-gutter:clamp(var(--space-4),4cqi,var(--space-6));--pane-page-inline:max(var(--pane-page-gutter),(100cqi - var(--pane-page-width))/2)}

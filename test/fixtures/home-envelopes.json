@@ -1,0 +1,37 @@
+{
+  "source": {
+    "commit": "0eb0c54d2164dbef19c8f942e32ab6f71a0f5f63",
+    "functions": {
+      "cmux-sidecar.js": [
+        "parseMetadata",
+        "structuredFieldValues",
+        "explicitOrderId",
+        "explicitRevision",
+        "canonicalOrderKind",
+        "mechanicalOrderKey",
+        "compactMechanicalNotices",
+        "renderGroupBatchItems",
+        "oneLine",
+        "formatLiveOrderSnapshots",
+        "needsBodyFile",
+        "roomLabel",
+        "groupBatchEnvelope",
+        "envelope"
+      ],
+      "attachments.js": [
+        "renderAttachments"
+      ]
+    },
+    "inputs": "home-envelope-inputs.js",
+    "mechanicalTransform": "The home order prefix is replaced by the three-letter fixture prefix; private reply instructions use the neutral configured hint."
+  },
+  "expected": {
+    "group-short": "[工单群] 【idle 合批：1 条待投消息 → 1 次注入】\n── 1/1 · fixture-sender · 2026-10-16T04:00:00.000Z ──\nfirst\n\n【flush 时 live 工单快照 · 2026-10-16T04:00:00.000Z】\n未引用可识别工单",
+    "group-lounge-attachments": "[闲聊群] 【idle 合批：1 条待投消息 → 1 次注入】\n── 1/1 · fixture-sender · 2026-10-16T04:00:00.000Z ──\nsecond\n\n【附件 2 个 —— 她发了图，已由 sidecar 取到本地；本地副本超过 7 天由 sidecar 每小时清一次】\n  📎 sample.png（image/png，1KB） → 本地 /fixture/image.png（用 Read 工具读它）\n  📎 bad.png → ⛔ 附件被拒绝（external-url：不是本站 /uploads/ 下的文件），未提供。她发了东西但这边拿不到，⛔ 别装作看过。\n\n【flush 时 live 工单快照 · 2026-10-16T04:00:00.000Z】\n未引用可识别工单",
+    "group-unknown-prefix": "[工单群] 【idle 合批：2 条待投消息 → 1 次注入】\n── 1/2 · system · 2026-10-16T04:00:00.000Z ──\nnotice 1\n\n── 2/2 · system · 2026-10-16T04:00:00.000Z ──\nnotice 2\n\n【flush 时 live 工单快照 · 2026-10-16T04:00:00.000Z】\n未引用可识别工单",
+    "group-long": "[工单群] 【idle 合批：1 条待投消息 → 1 次注入】\n（正文 754 字，下面只是前 600 字，⚠️ 回复前必须先读全文：/fixture/body.txt）\n── 1/1 · fixture-sender · 2026-10-16T04:00:00.000Z ──\n长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长……\n\n【flush 时 live 工单快照 · 2026-10-16T04:00:00.000Z】\n未引用可识别工单",
+    "dm-short": "[私聊] fixture-sender  ——回复：sample-reply --name fixture-mouse --as fixture-mouse\n──────── 以下是 fixture-sender 说的话 ────────\nprivate fixture\n\n【附件 1 个 —— 她发了图，已由 sidecar 取到本地；本地副本超过 7 天由 sidecar 每小时清一次】\n  📎 sample.png（image/png，1KB） → 本地 /fixture/image.png（用 Read 工具读它）",
+    "dm-long": "[私聊] fixture-sender（全文 700 字，下面只是前 600 字的摘要，⚠️ 回复前必须先读全文：/fixture/body.txt）  ——回复：sample-reply --name fixture-mouse --as fixture-mouse\n──────── 以下是 fixture-sender 说的话 ────────\n私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私私……",
+    "group-configured-collapse": "[工单群] 【idle 合批：6 条待投消息 → 1 次注入；同单同 revision 同类机械通知收敛 1 条】\n── 1/5 · system · 2026-10-16T04:00:00.000Z ──\n@潮 notice-new\n\n── 2/5 · system · 2026-10-16T04:00:00.000Z ──\n@潮 other-revision\n\n── 3/5 · system · 2026-10-16T04:00:00.000Z ──\n@潮 other-kind\n\n── 4/5 · fixture-sender · 2026-10-16T04:00:00.000Z ──\n@潮 human-one\n\n── 5/5 · fixture-sender · 2026-10-16T04:00:00.000Z ──\n@潮 human-two\n\n【flush 时 live 工单快照 · 2026-10-16T04:00:00.000Z】\nABC-900001｜assigned｜updated fixture-update｜rev2｜frozen_head fixture-head"
+  }
+}

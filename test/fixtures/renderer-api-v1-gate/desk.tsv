@@ -1,0 +1,4 @@
+method	path	reason
+POST	/api/agent/:id/shell/abort	小树：只被 import() 引到的文件打它，测只桌面表放行
+PUT	/api/agents/:id/stale-row	小树：故意过期
+GET	/api/agents/status	小树：故意和名单重

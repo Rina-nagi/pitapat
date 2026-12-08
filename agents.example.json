@@ -1,0 +1,109 @@
+{
+  "// note": [
+    "One entry per crew member. `id` is what the machine uses; `displayName` is what people type after @.",
+    "Workspace ownership is enforced, not just documented: an agent may only be assigned work whose",
+    "`repo` appears in its `repos` list. See docs/OWNERSHIP.md for why."
+  ],
+
+  "workspaces": [
+    {
+      "id": "companion",
+      "displayName": "Companion",
+      "workDir": "~/mousecrew/companion"
+    },
+    { "id": "development", "displayName": "Development", "workDir": "~/myproject-dev" },
+    { "id": "audit", "displayName": "Audit", "workDir": "~/myproject-audit" },
+    { "id": "planning", "displayName": "Planning", "workDir": "~/myproject-planner" }
+  ],
+
+  "agents": [
+    {
+      "id": "backend",
+      "displayName": "backend",
+      "aliases": ["be", "server"],
+      "workspace": "development",
+      "transport": "local",
+      "runner": "claude",
+      "model": "claude-sonnet-4-6",
+      "repos": ["myproject"],
+      "idleTimeoutMs": 1800000,
+      "contextLimit": 200000,
+      "contextWatch": true
+    },
+    {
+      "id": "auditor",
+      "displayName": "auditor",
+      "aliases": ["review"],
+      "workspace": "audit",
+      "transport": "local",
+      "runner": "claude",
+      "model": "claude-sonnet-4-6",
+      "repos": ["myproject"],
+      "idleTimeoutMs": 1800000,
+      "contextLimit": 200000,
+      "contextWatch": true
+    },
+    {
+      "id": "frontend",
+      "displayName": "frontend",
+      "aliases": ["fe", "app"],
+      "// transport": "remote = runs on another machine via the WebSocket bridge (bin/mousecrew-worker.js).",
+      "transport": "remote",
+      "repos": ["myapp"]
+    },
+    {
+      "id": "scout",
+      "displayName": "scout",
+      "aliases": [],
+      "// transport": "terminal = an interactive TUI you also use. Needs the terminal adapter (batch 2).",
+      "transport": "terminal",
+      "// inputBox": "Optional: claude-code delays delivery while its input text is changing.",
+      "// rotation": "Optional: any configured rule reaching its limit queues a reminder. tokens reads Claude-style usage; marker counts matching JSONL lines.",
+      "terminal": {
+        "// paseo": "Create it first with: paseo terminal create --name scout. The fixed terminal name is its identity.",
+        "adapter": "paseo",
+        "target": "scout",
+        "inputBox": "claude-code",
+        "rotation": [
+          { "kind": "tokens", "limit": 120000 },
+          { "kind": "marker", "marker": "\"type\":\"compacted\"", "limit": 10 }
+        ]
+      },
+      "repos": ["myproject"]    },
+    {
+      "id": "runner",
+      "displayName": "runner",
+      "aliases": [],
+      "workspace": "development",
+      "// runner:exec": "Generic adapter — any CLI that reads a prompt on stdin and prints a reply.",
+      "transport": "local",
+      "runner": "exec",
+      "exec": {
+        "command": "my-agent-cli",
+        "args": ["--quiet"],
+        "promptOn": "stdin"
+      },
+      "repos": ["myproject"],
+      "idleTimeoutMs": 600000
+    },
+    {
+      "id": "planner",
+      "displayName": "planner",
+      "aliases": [],
+      "workspace": "planning",
+      "transport": "local",
+      "runner": "pi",
+      "pi": {
+        "command": ["pi"],
+        "env": {},
+        "provider": "kimi-coding",
+        "model": "k3",
+        "sessionDir": "./.pi-sessions/planner",
+        "extensions": ["./extensions/company-tools.ts"],
+        "args": ["--no-skills"]
+      },
+      "repos": ["myproject"],
+      "idleTimeoutMs": 600000
+    }
+  ]
+}

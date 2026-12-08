@@ -1,0 +1,18 @@
+node_modules
+desktop/node_modules
+desktop/.electron-cache/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+__pycache__/
+logs/
+state/
+config.json
+agents.json
+.env
+.DS_Store
+
+# thread-reads-legacy.test.js untars the merge-base tree here per run
+.legacy-baseline-*/

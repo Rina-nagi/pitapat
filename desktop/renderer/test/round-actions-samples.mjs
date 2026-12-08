@@ -1,0 +1,52 @@
+import { createRequire } from 'node:module';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const require = createRequire(import.meta.url), { build } = require('esbuild');
+const renderer = fileURLToPath(new URL('..', import.meta.url));
+const output = path.resolve(process.argv[2]);
+const scene = process.argv[3] || 'rounds';
+mkdirSync(output, { recursive: true });
+const result = await build({ stdin: { contents: `
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {flushSync} from 'react-dom';
+import ChatMessage from './Conversation.jsx';
+import {roundActionMessages} from './RoundActions.jsx';
+import {historyMessages,applyAgentEvent} from './messages.js';
+import {OrdinaryConversation} from './ordinaryConversation.js';
+import MobileConversation from '../mobile/MobileConversation.jsx';
+import './theme.css';import './conversation.css';import './typography.css';import './profile.css';
+${scene === 'mobile-error' ? "import '../mobile/mobile.css';import '../mobile/mobile-conversation.css';import '../mobile/mobile-controls.css';" : ''}
+const scene=${JSON.stringify(scene)};
+const initialStorage={local:localStorage.length,session:sessionStorage.length};
+if(localStorage.length||sessionStorage.length)throw Error('Sample storage was not empty');
+const avatar='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" rx="18" fill="#eae3ef"/></svg>');
+const prompts=['这几天想把散步捡到的小东西整理起来。','那照片和随手写的几句话，怎么放在一起比较好？','好，就从今天这片叶子开始。'];
+const replies=['可以先按每一次散步放在一起。不急着分很多类别，地点、日期和当时注意到的东西，就已经是一段完整的小记录。','照片放前面，下面留两三句原话。先保留你当时为什么停下来看它，名字以后再慢慢查。','好呀。这一页就记下今天的叶子、路边的风，还有你为什么把它带回来。'];
+let messages=prompts.flatMap((text,index)=>[{id:'u'+index,clientMessageId:'u'+index,role:'user',name:'You',avatar,text,date:new Date(2026,10,16,22,index).toISOString(),phase:'done'}, {id:'a'+index,role:'assistant',turnId:'t'+index,name:'Heng',avatar,text:replies[index],turn:{items:[{id:'text'+index,type:'text',text:replies[index]}],durationMs:55000},date:new Date(2026,10,16,22,index,30).toISOString(),phase:'done'}]);
+let rounds=prompts.map((_,index)=>({messageId:index+1,clientMessageId:'u'+index,turnId:'t'+index,after:3-index}));
+if(scene!=='rounds'){
+  const direct=scene==='private-error';
+  const metadata=direct?{clientMessageId:'sample-request',executionTurnId:'sample-turn'}:{type:'delivery',delivery:'group',executionTurnId:'sample-turn'};
+  let room={id:'sample',active:null,messages:historyMessages([{id:7,role:direct?'user':'system',content:direct?'请检查一下刚才的消息。':'收到一条群消息',ts:'2026-11-30T14:23:00Z',metadata}],'sample')};
+  room=applyAgentEvent(room,{type:'flow',turn:true,turnId:'sample-turn',id:'sample-error',kind:'error',text:'模型连接失败，本轮没有生成回复。可以稍后重试。',ts:'2026-11-30T14:23:01Z'});
+  room=applyAgentEvent(room,{type:'error'});
+  messages=(scene==='reopened'?room.messages.slice(0,1):room.messages).map(message=>({...message,name:message.role==='user'?'示例用户':'示例助手',avatar}));
+  rounds=[{messageId:7,clientMessageId:direct?'sample-request':null,turnId:'sample-turn',after:1,directMessage:direct}];
+}
+const actions=roundActionMessages(messages,rounds);
+window.roundActionCalls=[];
+const client={deviceId:'sample',key:(...parts)=>parts.join(':'),revision:()=>0};
+const changeRound=(action,id)=>action==='check'?Promise.resolve(rounds.find(round=>round.messageId===id)):window.roundActionCalls.push([action,id]);
+const crew={rooms:{sample:{messages,rounds,state:'idle',approvals:{}}},agents:{sample:{displayName:'示例助手',state:'idle'}},profile:{name:'示例用户',avatar},avatars:{sample:avatar},sideWindows:[],transport:'ready',readOlder(){},noteKeep(){},changeRound:(id,...args)=>changeRound(...args)};
+window.roundActionSample={scene,initialStorage};
+const content=scene==='mobile-error'?<main className="mobile-shell" style={{width:390,height:844}}><MobileConversation crew={crew} client={client} selected="sample" connected draft="" onChange={()=>{}} onSend={()=>{}} attachments={[]} onAddFiles={()=>{}} onRemoveAttachment={()=>{}} /></main>:<main className="desktop"><section className="conversation-pane" style={{height:'100vh',boxSizing:'border-box'}}><div className="conversation-surface"><OrdinaryConversation.Provider value={scene!=='rounds'}><div className={'conversation-content'+(scene!=='rounds'?' ordinary-conversation':'')} role="log">{messages.map(message=><ChatMessage key={message.id} message={message} roundAction={actions.get(message.id)} onRoundAction={changeRound} />)}</div></OrdinaryConversation.Provider></div></section></main>;
+flushSync(()=>createRoot(document.getElementById('root')).render(content));
+if(location.hash==='#confirm')flushSync(()=>document.querySelector('.round-actions button').click());
+`, resolveDir: path.join(renderer, 'src'), loader: 'jsx' }, bundle: true, format: 'iife', minify: true, write: false, outdir: output, logLevel: 'silent', plugins: [{ name: 'fonts', setup(builder) { builder.onResolve({ filter: /^\/assets\// }, args => ({ path: args.path, external: true })); } }] });
+let css = result.outputFiles.find(file => file.path.endsWith('.css')).text;
+css = css.replace(/url\((['"]?)\/assets\/([^)'"\s]+)\1\)/g, (_, quote, name) => `url(data:font/ttf;base64,${readFileSync(path.join(renderer, 'public/assets', name)).toString('base64')})`);
+const js = result.outputFiles.find(file => file.path.endsWith('.js')).text.replace(/<\/script/gi, '<\\/script');
+writeFileSync(path.join(output, 'round-actions.html'), `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}*{box-sizing:border-box}${css}</style><div id="root"></div><script>${js}</script></html>`);
+console.log('真实 ChatMessage/MobileConversation 合成样张（' + scene + '）：' + path.join(output, 'round-actions.html'));

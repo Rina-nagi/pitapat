@@ -1,0 +1,230 @@
+name: Windows check
+
+on:
+  push:
+    branches:
+      - 'win/**'
+      - 'win-ui/**'
+  workflow_dispatch:
+    inputs:
+      renderer:
+        description: 'Also run the renderer (UI) tests'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  WINDOWS_CHECK_NODE: '22.19.0'
+
+concurrency:
+  group: windows-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: windows-2025
+    # timeout-minutes has no env context, so the lane predicate is repeated from the env below.
+    timeout-minutes: ${{ ((github.event_name == 'workflow_dispatch' && inputs.renderer) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/win-ui/'))) && 75 || 50 }}
+    env:
+      WINDOWS_CHECK_LANE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.renderer) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/win-ui/'))) && 'full' || 'backend' }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node 22.19 (x64)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.19.0'
+          architecture: x64
+      - name: Install root dependencies
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs install-root
+      - name: Save root installation result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-install-root
+          path: ${{ runner.temp }}/windows-check-results/install-root/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Install desktop dependencies
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs install-desktop
+      - name: Save desktop installation result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-install-desktop
+          path: ${{ runner.temp }}/windows-check-results/install-desktop/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Build desktop and mobile frontends
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs build
+      - name: Save frontend build results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-build
+          path: ${{ runner.temp }}/windows-check-results/build/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Start standalone backend and read healthz
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs backend
+      - name: Save backend health and startup errors
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-backend
+          path: ${{ runner.temp }}/windows-check-results/backend/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Load node-pty in Electron and read PowerShell nonce
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs terminal
+      - name: Save Electron and terminal results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-terminal
+          path: ${{ runner.temp }}/windows-check-results/terminal/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Print bundled pi version without login or conversation
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs pi
+      - name: Save pi version result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-pi
+          path: ${{ runner.temp }}/windows-check-results/pi/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Run renderer tests
+        if: ${{ !cancelled() && env.WINDOWS_CHECK_LANE == 'full' }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs renderer-tests
+      - name: Save renderer tests
+        if: ${{ always() && env.WINDOWS_CHECK_LANE == 'full' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-renderer-tests
+          path: ${{ runner.temp }}/windows-check-results/renderer-tests/
+          if-no-files-found: warn
+          retention-days: 14
+
+  shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WINDOWS_CHECK_LANE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.renderer) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/win-ui/'))) && 'full' || 'backend' }}
+    outputs:
+      list: ${{ steps.count.outputs.list }}
+      count: ${{ steps.count.outputs.count }}
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node 22.19 (x64)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.WINDOWS_CHECK_NODE }}
+          architecture: x64
+      - name: Count root test shards from the number of root test files
+        id: count
+        run: node scripts/windows-check/run.cjs shards
+
+  root-tests:
+    needs: shards
+    runs-on: windows-2025
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.shards.outputs.list) }}
+    env:
+      WINDOWS_CHECK_LANE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.renderer) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/win-ui/'))) && 'full' || 'backend' }}
+      WINDOWS_CHECK_TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node 22.19 (x64)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.WINDOWS_CHECK_NODE }}
+          architecture: x64
+      - name: Install root dependencies
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs install-root
+      - name: Install desktop dependencies
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs install-desktop
+      - name: Run this shard of the root tests
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node scripts/windows-check/run.cjs root-tests
+      - name: Save this shard of the root tests
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-root-tests-${{ matrix.shard }}
+          path: ${{ runner.temp }}/windows-check-results/root-tests/
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    needs: [check, shards, root-tests]
+    if: ${{ always() }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      WINDOWS_CHECK_LANE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.renderer) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/win-ui/'))) && 'full' || 'backend' }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node 22.19 (x64)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.WINDOWS_CHECK_NODE }}
+          architecture: x64
+      - name: Download every result of this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: ${{ runner.temp }}/windows-check-results
+      - name: Publish truthful overall result
+        run: node scripts/windows-check/run.cjs summary --artifacts ${{ needs.shards.outputs.count }}
+      - name: Save overall summary
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-summary
+          path: ${{ runner.temp }}/windows-check-results/summary/
+          if-no-files-found: warn
+          retention-days: 14

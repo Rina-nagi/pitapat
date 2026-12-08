@@ -1,0 +1,25 @@
+.delivery-flow-settings h3{font:var(--font-body)/var(--line-body) var(--ui);font-weight:600;margin:var(--space-4) 0 var(--space-2)}
+.delivery-flow-fields{display:grid;gap:var(--space-3);min-width:0;margin:var(--space-3) 0}
+.delivery-flow-fields .ui-field{min-width:0}
+.delivery-flow-fields select{min-width:0;max-width:100%;width:100%}
+.delivery-flow-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2)}
+.delivery-flow-fields>.delivery-flow-actions{justify-content:flex-start}
+.delivery-flow-note{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);overflow-wrap:anywhere;margin:var(--space-2) 0}
+.delivery-flow-line{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-2);font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);overflow-wrap:anywhere;margin:var(--space-2) 0;min-width:0}
+.delivery-flow-line>span{min-width:0;overflow-wrap:anywhere}
+.delivery-flow-line>span+span::before{content:'· ';}
+.delivery-flow-temporary{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-accent);margin:var(--space-1) 0}
+.delivery-flow-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+.delivery-flow-projects{margin-top:var(--space-6)}
+.delivery-flow-project{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;border-top:1px solid var(--border-card);padding:var(--space-3) 0}
+.delivery-flow-project>div{min-width:0}
+.delivery-flow-project h4{font:var(--font-body)/var(--line-body) var(--ui);margin:0;overflow-wrap:anywhere}
+.delivery-flow-dialog .ui-dialog-body{gap:var(--space-3)}
+.order-review{min-width:0;margin:var(--space-3) 0;padding-top:var(--space-3);border-top:1px solid var(--border-card)}
+.order-review .delivery-flow-actions{justify-content:flex-start;margin-top:var(--space-3)}
+.order-review-reason{margin-top:var(--space-3);display:grid;gap:var(--space-2)}
+button.ui-button.order-card-open{display:block;text-align:left;width:100%;padding:0}
+.mobile-review-orders{margin-top:var(--space-4)}
+.mobile-review-orders article{border:1px solid var(--border-card);border-radius:var(--radius-card);padding:var(--space-4);margin:var(--space-3) 0}
+.mobile-review-orders h3{font:var(--font-body)/var(--line-body) var(--ui);overflow-wrap:anywhere;margin:var(--space-2) 0}
+.mobile-order-detail{overflow:auto;min-height:0}

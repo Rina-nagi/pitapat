@@ -1,0 +1,129 @@
+mobile/MobileApp.jsx	-	2
+mobile/MobileApp.jsx	close-button	1
+mobile/MobileApp.jsx	mobile-status-link	1
+mobile/MobileBoard.jsx	mobile-board-card mobile-thread-card	1
+mobile/MobileComposer.jsx	-	1
+mobile/MobileDashboard.jsx	-	1
+mobile/MobileFilePage.jsx	-	2
+mobile/MobileGroups.jsx	mobile-group-row	2
+mobile/MobileHistory.jsx	-	1
+mobile/MobilePush.jsx	-	3
+mobile/MobileRecentFiles.jsx	close-button	2
+mobile/MobileRecentFiles.jsx	mobile-recent-open	1
+mobile/MobileSettings.jsx	-	1
+mobile/MobileWelcome.jsx	-	1
+mobile/MobileWindows.jsx	mobile-device-fold	1
+mobile/MobileWindows.jsx	mobile-window	1
+mobile/OlderEdge.jsx	-	1
+src/BackgroundTaskWaiting.jsx	background-task-toggle	1
+src/board/BoardActiveLines.jsx	board-summary-row	1
+src/board/BoardMap.jsx	`line-row${finished ? ' thread-finished' : ''}`	1
+src/board/BoardMap.jsx	map-item-head	1
+src/board/BoardPage.jsx	crumb-link	2
+src/board/BoardPage.jsx	layer === key ? 'active' : ''	1
+src/board/BoardPending.jsx	ask-reply-open	1
+src/board/BoardPending.jsx	pending-main	1
+src/board/BoardProjects.jsx	metric	3
+src/board/BoardThread.jsx	ask-reply-open	1
+src/board/BoardThreadActions.jsx	-	2
+src/board/BoardThreadActions.jsx	thread-goto-button	1
+src/board/BoardUngrouped.jsx	line-row	1
+src/board/InspectorThreads.jsx	-	2
+src/board/InspectorThreads.jsx	active-thread-card	1
+src/board/InspectorThreads.jsx	board-back	1
+src/board/InspectorThreads.jsx	discussion-thread-open	1
+src/board/InspectorThreads.jsx	tab === key ? 'active' : ''	1
+src/board/ProjectArchives.jsx	-	1
+src/board/ProjectArchives.jsx	project-fold	1
+src/board/ProjectCandidates.jsx	-	1
+src/board/ProjectCandidates.jsx	project-fold	1
+src/board/ProjectCard.jsx	-	3
+src/board/ProjectCard.jsx	project-card-open	1
+src/board/ProjectDiscoveryConsent.jsx	-	2
+src/board/ProjectDiscoverySettings.jsx	-	1
+src/board/ProjectDropZone.jsx	-	2
+src/board/ProjectPrefixError.jsx	project-prefix-suggestion	1
+src/board/ThreadDiscussionCard.jsx	discussion-head	1
+src/board/ThreadDiscussionCard.jsx	discussion-retry	1
+src/board/UngroupedCard.jsx	project-card ungrouped-card	1
+src/BoardOutput.jsx	board-more	1
+src/BrowserPanel.jsx	browser-owner browser-notice	1
+src/CommandPicker.jsx	`command-picker-item${index === active ? ' active' : ''}`	1
+src/Composer.jsx	`composer-send ${stopping ? 'stop-button' : ''}`	1
+src/Composer.jsx	attach-button	1
+src/Composer.jsx	command-button	1
+src/ConnectionMenu.jsx	connection-add	2
+src/ConnectionMenu.jsx	connection-trigger	1
+src/Conversation.jsx	attachment-card file-card attachment-file-button	1
+src/Conversation.jsx	attachment-image	1
+src/Conversation.jsx	attachment-retry	1
+src/Conversation.jsx	remove-attachment close-button	1
+src/DeviceAgents.jsx	device-agent-open	1
+src/DeviceConnectionStatus.jsx	device-copy-command	1
+src/DevicePage.jsx	-	2
+src/DocumentConfirmation.jsx	-	1
+src/EditableIdentity.jsx	`editable-avatar ${small ? 'small' : ''}`	1
+src/EditableIdentity.jsx	name-cancel	1
+src/EditableIdentity.jsx	name-pencil	1
+src/EditableIdentity.jsx	name-save	1
+src/EditableIdentity.jsx	window-select	1
+src/FileBrowser.jsx	-	5
+src/FileBrowser.jsx	file-refresh	1
+src/FileGrid.jsx	`file-tile ${entry.kind}`	1
+src/FileGrid.jsx	file-tile file-create-tile	1
+src/FilePreview.jsx	-	1
+src/FileTabContent.jsx	-	5
+src/HomeAttachment.jsx	-	1
+src/HomeAttachment.jsx	home-attachment-image	1
+src/HomeGroupMessage.jsx	-	2
+src/HomeGroupMessage.jsx	home-expand	1
+src/ImageViewer.jsx	-	2
+src/ImageViewer.jsx	close-button	1
+src/ImageViewer.jsx	image-viewer-ratio	1
+src/ImageViewer.jsx	image-viewer-reset	1
+src/Inspector.jsx	-	1
+src/Inspector.jsx	close-button	1
+src/InspectorOrders.jsx	board-back	1
+src/InspectorOrders.jsx	order-card-open	1
+src/main.jsx	-	4
+src/main.jsx	`session ${active && view === 'group' ? 'selected' : ''}`	1
+src/main.jsx	`session ${active && view === 'home-group' ? 'selected' : ''}`	1
+src/main.jsx	close-button	1
+src/main.jsx	conversation-menu-button	5
+src/main.jsx	dashboard-card	5
+src/main.jsx	import-example	1
+src/main.jsx	inspector-toggle	1
+src/main.jsx	quick-action	1
+src/main.jsx	workspace-toggle	1
+src/MeetingList.jsx	`meeting-list-row${selected === room.id ? ' selected' : ''}`	1
+src/MemoryEntryCard.jsx	memory-entry-open	1
+src/MemoryRecallRound.jsx	memory-entry-open	1
+src/MentionPicker.jsx	-	1
+src/MentionPicker.jsx	mention-trigger	1
+src/ModelControls.jsx	choice-option	1
+src/ModelControls.jsx	choice-trigger	1
+src/ProjectCreate.jsx	-	2
+src/ProjectSidebar.jsx	project-rest-toggle	1
+src/ProjectSidebar.jsx	project-sidebar-toggle	1
+src/ProjectSidebarThread.jsx	`project-sidebar-window${collected ? ' collected' : ''}${side.id === selected ? ' selected' : ''}`	1
+src/ProjectSidebarThread.jsx	`project-sidebar-window${owner.id === selected ? ' selected' : ''}`	1
+src/ProjectSidebarThread.jsx	project-sidebar-board	1
+src/ProjectSidebarThread.jsx	project-thread-toggle	1
+src/ResidentServices.jsx	device-link	2
+src/SidebarCreateDialog.jsx	-	2
+src/SidePanel.jsx	-	7
+src/SidePanel.jsx	`side-panel-browser-tab${activeTab === 'browser' ? ' active' : ''}`	1
+src/SidePanel.jsx	close-button	1
+src/SidePanel.jsx	side-panel-browser-tab	1
+src/TelegramPairingDialog.jsx	telegram-link	2
+src/TerminalBoard.jsx	-	2
+src/TerminalBoard.jsx	close-button	1
+src/TerminalWorkspace.jsx	-	1
+src/TerminalWorkspace.jsx	terminal-add	1
+src/TerminalWorkspace.jsx	terminal-close close-button	1
+src/TerminalWorkspace.jsx	terminal-return	1
+src/TodoPanel.jsx	close-button	1
+src/TodoPanel.jsx	todo-panel-expand	1
+src/TodoPanel.jsx	todo-panel-trigger	1
+src/WindowRow.jsx	`window-select${sideThread ? ' has-side-thread' : ''}`	1
+src/WindowRow.jsx	window-approval-button	1

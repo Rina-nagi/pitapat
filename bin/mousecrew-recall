@@ -1,0 +1,10 @@
+#!/bin/sh
+
+if [ -z "${MOUSECREW_RECALL_RUNTIME:-}" ] || [ -z "${MOUSECREW_RECALL_SCRIPT:-}" ]; then
+  echo "mousecrew-recall：不在 mousecrew 窗口环境里，拿不到命令运行位置" >&2
+  exit 2
+fi
+
+ELECTRON_RUN_AS_NODE=1
+export ELECTRON_RUN_AS_NODE
+exec "$MOUSECREW_RECALL_RUNTIME" "$MOUSECREW_RECALL_SCRIPT" "$@"

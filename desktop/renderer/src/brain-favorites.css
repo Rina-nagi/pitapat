@@ -1,0 +1,18 @@
+.brain-favorites{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2);padding-bottom:var(--space-3);margin-bottom:var(--space-3);border-bottom:var(--control-border-width) solid var(--line);min-width:0}
+.brain-favorites .choice-title{padding-bottom:0}
+.favorite-row{display:flex;align-items:center;min-width:0;border-radius:var(--radius-control)}
+.favorite-row:is(:hover,:has(>.choice-option[aria-pressed=true])){background:var(--surface-selected)}
+.favorite-row>.choice-option.ui-button[data-variant]{flex:1;min-width:0;background:transparent}
+.favorite-row .favorite-label{display:grid;min-width:0;text-align:left}
+.favorite-label>*{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.favorite-label small{color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.favorite-row .favorite-remove{color:var(--danger-ink)}
+.brain-favorites .ui-state-empty{margin:0;padding:0 var(--space-2);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.favorite-target,.favorite-candidates p{margin:0;padding:0 var(--space-2);overflow-wrap:anywhere;font:var(--font-control)/var(--line-control) var(--ui)}
+.favorite-candidates{min-width:0}
+.favorite-added{flex-shrink:0;white-space:nowrap}
+.favorite-picker{display:grid;gap:var(--space-2);min-width:0}
+.favorite-actions{display:flex;justify-content:flex-end;gap:var(--space-2);flex-wrap:wrap}
+.favorite-spinner{animation:favorite-spin 1s linear infinite;flex-shrink:0}
+@keyframes favorite-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.favorite-spinner{animation:none}}

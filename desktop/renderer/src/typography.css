@@ -1,0 +1,8 @@
+.message-identity time,.turn-total,.message-delivery-state,.message-end-state,.delivery-notice,.usage-strip,.flow-time{font:var(--font-aux)/var(--line-aux) var(--ui);font-variant-numeric:tabular-nums}
+.choice-trigger,.choice-option,.turn-process-summary,.thought-row,.activity-indicator{font:var(--font-control)/var(--line-control) var(--ui)}
+.conversation-content,.message-text,.message-markdown,.mobile-messages>p{font:var(--font-body)/var(--line-body) var(--ui)}
+.type-document{font:var(--font-document)/var(--line-document) var(--ui)}
+.composer .composer-textarea,.mobile-composer textarea{font:var(--font-input)/var(--line-input) var(--ui)}
+.trace-output,.activity-live-output,.thought-row pre,.command-output pre,.message-markdown pre,.command-row code{font:var(--font-code)/var(--line-code) var(--mono)}
+.message-markdown h3,.message-markdown h4,.message-markdown h5,.message-markdown h6{font:600 var(--font-section)/var(--line-section) var(--ui)}
+.message-markdown h1,.message-markdown h2{font:600 var(--font-page)/var(--line-page) var(--ui)}

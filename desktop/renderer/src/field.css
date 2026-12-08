@@ -1,0 +1,10 @@
+.ui-field{display:grid;gap:var(--space-1);min-width:0}
+.ui-field>label{font:var(--font-control)/var(--line-control) var(--ui);color:var(--ink)}
+.ui-field-control{box-sizing:border-box;width:100%;min-width:0;min-height:var(--control-height);padding:var(--space-1) var(--space-2);border:var(--control-border-width) solid var(--border-input);border-radius:var(--radius-control);background:var(--surface-input);color:var(--ink);font:var(--font-input)/var(--line-input) var(--ui)}
+textarea.ui-field-control{resize:vertical;min-height:var(--field-textarea-min-height);max-height:var(--field-textarea-max-height)}
+.ui-field-control::placeholder{color:var(--ink-muted)}
+.ui-field-control:disabled{background:var(--surface-subtle);color:var(--ink-muted);cursor:not-allowed}
+.ui-field-control:focus-visible{outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}
+.ui-field-control[aria-invalid=true]{border-color:var(--danger-ink);border-style:dashed}
+.ui-field-hint,.ui-field-error{margin:0;font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);overflow-wrap:anywhere}
+.ui-field-error{color:var(--danger-ink)}

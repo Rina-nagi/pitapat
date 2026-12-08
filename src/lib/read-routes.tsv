@@ -1,0 +1,149 @@
+path	file	kind	basis	note
+/api/messages/search	src/routes/messages.js	paged	src/lib/message-search-query.js	`search` 的 PAGE_SIZE=20，decodeCursor 验 before，首屏 total、往旧翻 more
+/api/agents/seats	src/routes/agent-seats.js	paged	src/routes/agent-seats.js	不带参数只回没收起的窗口；带 limit/cursor 按窗口 id 一页回全部窗口（含收起的），`pageLimit`/`encodeCursor`/`decodeCursor`，路由自己调 list-page
+/api/agents/:id/seat	src/routes/agent-seats.js	one		回这一扇窗的座位 `res.json(await seatOf(cfg))`
+/api/agents/status	src/routes/agents.js	legacy	上限 100	主窗和醒着的副窗的状态，按窗口 id 作键；收起的副窗不回（和 scope=active 一样），醒着的副窗每个工作区受 `sideLimit` 封顶，不跟开过的副窗涨
+/api/integrations/kimi-cu	src/routes/agents.js	one		回 KimiCU 集成的一份状态 `kimiCu.status()`
+/api/agents/:id/status	src/routes/agents.js	one		回这一扇窗的状态，找不到回 404
+/api/agents/:id/telegram	src/routes/agents.js	one		回这一扇窗的 Telegram 配对状态 `telegram.status(id)`
+/api/agents/:id/sessions	src/routes/agents.js	paged	src/lib/session-index.js	`sessionIndex.sessionPage(rt, req.query, ...)` 按页回会话，session-index.js 里用 `pageLimit`/`encodeCursor`/`decodeCursor`，agents.js 直接 require 它
+/api/agents/:id/sessions/:localSessionId/handoff	src/routes/agents.js	one		回这一个会话的交接文本（open/written/none）
+/api/dm/events	src/routes/agents.js	one		SSE 长连接事件流，不是列表，不随条数涨
+/api/dm/pending	src/routes/agents.js	bounded	src/lib/pending-dms.js:MAX_PENDING	`pendingDms.pending()` 回待递私聊，每种有固定上限（私聊 MAX_PENDING=500、后台话 MAX_BACKGROUND=200，满了丢最老的）
+/api/device-commands/next	src/routes/device-commands.js	bounded	src/routes/device-commands.js:createDeviceCommandsRouter	一次回一条，只回这台最早的未完成命令
+/api/agent/:id/history	src/routes/agents.js	paged	src/lib/message-history.js	`readHistory` 传 before/around/after 到 message-history.js；旧页1~200缺省50，新参数1~100缺省25；成员合并历史新参数409
+/api/agent/:id/todo	src/routes/agents.js	one		回这一扇窗当前会话的一份待办 `readTodo()`
+/api/agent/:id/attachment	src/routes/agents.js	one		回一个附件文件 `homeDmAttachments.read`
+/api/agents/events	src/routes/agents.js	one		SSE 长连接事件流 `liveFeed.open`，带 since 补缺口，不是列表
+/api/agent/:id/commands	src/routes/agents.js	legacy	上限 100	这扇窗 runner 的斜杠命令 `readCommands()`，跟模型走、不跟对话涨
+/api/asks/recipients	src/routes/asks.js	legacy	上限 100	没收起的窗口（主窗和醒着的副窗）各一条，收起的副窗不列，不跟开过的副窗涨
+/api/asks	src/routes/asks.js	legacy	欠账 第17项	问话整张读、整张回，跟着问过的话涨
+/api/attachments/limits	src/routes/attachments.js	one		回附件上限这份常量配置 `LIMITS`
+/api/agent/:id/background-tasks	src/routes/background-tasks.js	legacy	上限 50	`readBackgroundTasks()` 只回这个会话正在跑的，内存里的，跑完就走
+/api/agent/:id/background-tasks/:taskId/output	src/routes/background-tasks.js	one		回某一个后台任务的输出 `readBackgroundOutput(...)`
+/mcp/browser	src/routes/browser-mcp.js	one		MCP 只收 POST，GET 跟 DELETE 一起回固定的 405 JSON（`router[method]` 循环 `['get', 'delete']`），不读数据
+/api/workspaces/:id/conversation-export	src/routes/conversation-export.js	paged	src/routes/conversation-export.js	按（时间, id）一页页读，第一页定上界（id 和排序键）；不带 limit / cursor 400 export_needs_page
+/api/agents/:id/sessions/:localSessionId/conversation-export	src/routes/conversation-export.js	paged	src/routes/conversation-export.js	按（时间, id）一页页读，第一页定上界（id 和排序键）；不带 limit / cursor 400 export_needs_page
+/mcp/crew	src/routes/crew-mcp.js	one		MCP 只收 POST，GET 跟 DELETE 一起回固定的 405 JSON（`router[method]` 循环 `['get', 'delete']`），不读数据
+/api/device-keys	src/routes/device-keys.js	legacy	上限 20	`deviceKeys.list()` 回她手发的设备钥匙，一台设备一把
+/api/device-link	src/routes/device-link.js	one		回本机设备连接的一份状态 `link.status()`
+/api/device-link/connection	src/routes/device-link.js	one		回本机设备连接的一条连接情况 `link.connection()`
+/api/device-offers	src/routes/device-offers.js	legacy	上限 20	`offers.list()` 内存里的设备地址邀约，一台设备一条，重启清空
+/api/workspaces/:id/memory/external/prompt	src/routes/external-memory.js	one		回一份接入提示词 `res.json({ workspace, kind, platform, prompt })`
+/api/workspaces/:id/memory/external	src/routes/external-memory.js	one		回这个工作区外部记忆库的一份概要 `shape(space)`
+/api/workspaces/:id/memory/external/entries	src/routes/external-memory.js	paged	src/lib/external-memory-pages.js	`readEntryPage(workDir, id, { cursor, limit })` 按页回条目，external-memory-pages.js 里用 `pageLimit`/`encodeCursor`/`decodeCursor`，路由文件直接 require 它
+/api/workspaces/:id/memory/external/recall-log	src/routes/external-memory.js	bounded	src/routes/external-memory.js:createExternalMemoryRouter	`const limit = Math.min(requested || 50, 200)` 召回轮次最多 200 条，上限是路由函数里的行内字面数
+/api/files/locations	src/routes/files.js	legacy	上限 50	`files.locations()` 每个工作区一条加 Projects，工作区是她手建的
+/api/files/directory	src/routes/files.js	bounded	src/lib/directory-snapshot-run.js:LIST_LIMIT	`files.list()` 一个目录最多回 `LIST_LIMIT = 200` 条，回包带 total/returned/truncated
+/api/files/file	src/routes/files.js	one		回一个文件的内容 `files.read(location, path)`（内容最多读 256KB，但仍是一个文件）
+/api/files/image	src/routes/files.js	one		回一张图片 `res.send(image.bytes)`
+/api/group-names	src/routes/group.js	one		回群名的一份配置 `groupNames.snapshot()`（就几个群各一个名字）
+/api/group/attachment	src/routes/group.js	one		回一个附件文件 `res.sendFile(target)`
+/api/group/events	src/routes/group.js	one		SSE 长连接事件流 `hub.addClient(res)`，不是列表
+/api/group/history	src/routes/group.js	paged	src/lib/message-history.js	`hub.historyPage` 传 before/around/after 到 message-history.js；旧页最多200，around/after最多100，游标双向可用
+/healthz	src/routes/health.js	one		回一份健康状态 `res.json({ ok, agents, version, ... })`
+/api/browser/owner	src/routes/health.js	one		回浏览器当前占用者一份状态 `browserMcp.ownerState()`
+/api/threads	src/routes/home-data-mousecrew.js	legacy	欠账 第17项	线整表读，跟着开过的线涨
+/api/threads/:name	src/routes/home-data-mousecrew.js	paged	src/routes/threads.js	转发：家是 mousecrew 时 `visibleHomeThread` 带着 `log_cursor` 转给家那台的同一路径，日志按页在那边（src/routes/threads.js 那行）
+/api/asks/recipients	src/routes/home-data-mousecrew.js	legacy	上限 100	原样转发家里的 `/api/asks/recipients`：家那头只回没收起的窗口，不跟开过的副窗涨
+/api/asks	src/routes/home-data-mousecrew.js	legacy	欠账 第17项	问话整张读、整张回，跟着问过的话涨
+/api/maps/:project	src/routes/home-data-mousecrew.js	legacy	欠账 第17项	一个项目的整棵地图加全部线，跟着地图项和线涨
+/api/projects	src/routes/home-data-mousecrew.js	legacy	上限 50	转给家那台回项目列表，项目是她手建的
+/api/orders	src/routes/home-data-mousecrew.js	paged	src/routes/orders.js	转发：转给家那台的 /api/orders，不带 limit / cursor 时家那台同 src/routes/orders.js 那行的门（不带 limit / cursor 只收 ids（≤200）/ open=1（在途的）/ thread（一条线的），别的 400 list_needs_page；按页那支筛 assignee / thread 都在 SQL 里）
+/api/orders/:id	src/routes/home-data-mousecrew.js	paged	src/routes/orders.js	转发：`read` 原样转给家那台的同一路径，留言和流转按页在那边（src/routes/orders.js 那行）
+/api/orders/meta/states	src/routes/home-data.js	one		这句 `next('router')` 往下放，实际由 `src/routes/orders.js:128` 回固定一份 `{ states: STATES }` 状态常量
+/api/threads	src/routes/home-data.js	legacy	欠账 第17项	线整表读，跟着开过的线涨
+/api/threads/:name	src/routes/home-data.js	legacy	欠账 第17项	一条线的整份日志，跟着日志涨
+/api/asks/recipients	src/routes/home-data.js	legacy	上限 20	家是服务器那种时回固定的几只（`DM_AGENTS`），不跟窗口数涨
+/api/asks	src/routes/home-data.js	legacy	欠账 第17项	问话整张读、整张回，跟着问过的话涨
+/api/projects	src/routes/home-data.js	legacy	上限 50	`forward(res, 'get', '/api/projects', ...)` 回项目列表，项目是她手建的
+/api/projects/prefix-suggestion	src/routes/home-data.js	one		回给一个名字建议的一个前缀 `{ prefix: payload.prefix }`
+/api/maps/:project	src/routes/home-data.js	legacy	欠账 第17项	一个项目的整棵地图加全部线，跟着地图项和线涨
+/api/orders	src/routes/home-data.js	paged	src/lib/home-order-forward.js	`forwardOrders`（src/lib/home-order-forward.js）：不带 limit / cursor 只认 ids / open=1 / thread，别的 400 list_needs_page；按页走 `forwardOrderPage`，pageLimit 限页大小、decodeCursor 先验游标形状（不进就 400 不上服务器），assignee / thread 原样转给服务器筛
+/api/orders/:id	src/routes/home-data.js	one		回一张单；家是服务器那种时总带 paged=1，留言、流转各回最新 50
+/api/home-group/settings	src/routes/home-group.js	one		回家里群的一份设置 `settings.snapshot()`（home/app 两个群各一份）
+/api/home-group	src/routes/home-group.js	bounded	src/lib/HomeGroupView.js:SNAPSHOT_ROWS	快照只回最新 200 条，更早的走 /api/home-group/history
+/api/home-group/history	src/routes/home-group.js	bounded	src/lib/HomeGroupView.js:HomeGroupView	`pageOlder(before, limit)` 把页大小封顶 200 再问家那台；家那台回包没有 `older`（不按页）就报 `home_paging_unsupported`，不会整份回
+/api/home-group/events	src/routes/home-group.js	one		SSE 长连接事件流，不是列表
+/api/home-group/attachment	src/routes/home-group.js	one		回一个附件文件 `res.send(bytes)`
+/api/agent/:id/recall	src/routes/home-recall.js	paged	src/lib/recall-query.js	从新到旧一页 ≤8 条带往前翻的记号；词不到 3 个字或索引不可用时一次最多扫 5000 条
+/api/windows/self/recall	src/routes/home-recall.js	paged	src/lib/recall-query.js	从新到旧一页 ≤8 条带往前翻的记号；词不到 3 个字或索引不可用时一次最多扫 5000 条；家里那台的窗转给家
+/mcp/image	src/routes/image-mcp.js	one		MCP 只收 POST，GET 跟 DELETE 一起回固定的 405 JSON（`router[method]` 循环 `['get', 'delete']`），不读数据
+/api/login/providers	src/routes/login.js	legacy	上限 50	登录方式清单：pi 内置的几家加她手建的
+/api/login/models	src/routes/login.js	legacy	上限 500 裁决 1294 C-001	一次只回一家的型号 `login.listModels(provider)`，跟上游目录走、不跟使用涨；magpie 那家代码里封顶 `MAX_MODELS = 500`
+/api/login/events	src/routes/login.js	one		登录状态的 SSE 事件流，首帧 login_state，不是一份会涨的列表
+/api/login/state	src/routes/login.js	one		`res.json(login.state())` 回当前登录状态一份
+/api/logs	src/routes/logs.js	bounded	src/routes/logs.js:createLogsRouter	每次最多 500 条（limit 默认 200，`if (parsedLimit > 500) parsedLimit = 500`），带 after/before 序号翻页但没用 list-page 的游标
+/api/maps/:project	src/routes/map-items.js	legacy	欠账 第17项	一个项目的整棵地图加全部线，跟着地图项和线涨
+/api/meetings	src/routes/meetings.js	paged	src/lib/meeting-pages.js	`pages.list(req.query)` 里 `pageLimit(limit)` 加 encodeCursor 翻已结束会议，进行中的整份附在首页
+/api/meeting-requests	src/routes/meetings.js	legacy	上限 50	`listPendingMeetingRequests()` 只回待批的，一个发起人只挂一条
+/api/meeting-requests/resolved	src/routes/meetings.js	bounded	src/lib/meeting-service.js:MeetingService	`MeetingService#listResolvedMeetingRequests(limit)` 里 `Math.min(Math.max(parsed, 1), 100)`，每次最多 100 条
+/api/meeting-requests/:id	src/routes/meetings.js	one		`meetings.requireMeetingRequest(id)` 回一条会议申请
+/api/meetings/:id/history	src/routes/meetings.js	paged	src/lib/meeting-pages.js	`pages.history` 经 GroupHub 传 before/around/after 到 message-history.js，页大小旧200/新100封顶
+/api/meetings/:id/events	src/routes/meetings.js	one		这一场会议的 SSE 事件流，首帧 connected，不是列表
+/mcp/memory	src/routes/memory-mcp.js	one		MCP 只收 POST，GET 跟 DELETE 一起回固定的 405 JSON（`router[method]` 循环 `['get', 'delete']`），不读数据
+/api/memory/vector-settings	src/routes/memory-vector-settings.js	one		`res.json(index.settings())` 回向量检索那一份设置
+/api/workspaces/:id/memory	src/routes/memory.js	paged	src/lib/memory-library.js	`memory.listPage(scope, req.query)`：`pageLimit(limit)` 加 cursor 翻页；memory 是 server.js 传进来的 MemoryLibrary
+/api/workspaces/:id/memory/recall-log	src/routes/memory.js	bounded	src/routes/memory.js:createMemoryRouter	`Math.min(requested || 50, 200)` 每次最多 200 轮召回记录
+/api/memory/import-prompt	src/routes/memory.js	one		`{ prompt: readImportPrompt() }` 回一段固定的导入提示词
+/m	src/routes/mobile.js	one		手机页入口，不带斜杠就 302 到 /m/
+/m/	src/routes/mobile.js	one		`serve` 回手机页静态文件（index.html）
+/m/*	src/routes/mobile.js	one		`serve` 按路径回一个手机页静态文件
+/api/orders	src/routes/orders.js	paged	src/lib/order-list.js	`listOrders`：不带 limit / cursor 只收 ids（≤200）/ open=1（在途的）/ thread（一条线的），别的 400 list_needs_page；按页那支筛 assignee / thread 都在 SQL 里
+/api/orders/:id	src/routes/orders.js	paged	src/lib/order-detail-view.js	回一张单加按页的留言时间线（`orderDetailView(...)`，PAGE=50，用 encodeCursor/decodeCursor 翻 before），但 `revisions` 整份附上
+/api/orders/meta/states	src/routes/orders.js	one		`res.json({ states: STATES })` 回固定的工单状态枚举，不随数据涨
+/api/phone/codes/current	src/routes/phone.js	one		`phoneKeys.currentCode()` 回当前那一个配对码
+/api/phone/phones	src/routes/phone.js	legacy	上限 20	`phoneKeys.listForDesktop()` 回她配对过的手机
+/api/phone/offers	src/routes/phone.js	legacy	上限 20	`offers.listFor(phoneId)` 内存里这部手机名下的邀约，过期即删
+/api/phone/push	src/routes/phone.js	one		回这部手机的推送公钥和是否已订阅
+/api/phone/push/webhook	src/routes/phone.js	one		只回这部手机的一份出口地址，没有登记回 null
+/preview/:id	src/routes/preview.js	one		`files.readWholeHtml` 回一份 HTML 预览文件
+/api/profile	src/routes/profile.js	one		`readProfile(profileDirectory, ...)` 回她的个人资料一份
+/api/profile/avatar	src/routes/profile.js	one		`res.type('png').send(avatar)` 回头像图片
+/api/project-tree/projects	src/routes/project-documents.js	legacy	上限 50	`projects.listProjects()` 回她手建的项目文件夹
+/api/project-tree/projects/:project/documents/:document	src/routes/project-documents.js	one		`projects.readDocument(project, document)` 回一份文档
+/api/projects/candidates	src/routes/projects.js	legacy	上限 100	Claude 每个项目文件夹 stat 一次、codex 从新到旧最多读 500 个，回包最多 100 个
+/api/projects/folder-scan	src/routes/projects.js	bounded	src/lib/project-folder-scan.js:createProjectFolderScan	最多 `dirLimit = 5000` 个目录、最深 `MAX_DEPTH = 3` 层、20 秒时限，超了回 `truncated: true`
+/api/projects/prefix-suggestion	src/routes/projects.js	one		`{ prefix: projects.suggestPrefix(name) }` 回一个建议前缀
+/api/projects	src/routes/projects.js	legacy	上限 50	`projects.list(archived === 'all')` 回她手建的项目，归档的默认滤掉
+/mcp/reply-attachment	src/routes/reply-attachment-mcp.js	one		MCP 只收 POST，GET 跟 DELETE 一起回固定的 405 JSON（`router[method]` 循环 `['get', 'delete']`），不读数据
+/api/roster	src/routes/roster.js	legacy	上限 100	主窗和醒着的副窗各一行（带不带 `group=app` 都是），收起的副窗不回，不跟开过的副窗涨
+/api/agent/:id/rounds	src/routes/rounds.js	paged	src/lib/retract-service.js	`service.page(id, from, limit)` 按 `from` 加 `limit`（1~200，缺省 200）回一页候选轮带 `next`，retract-service.js 里过 `pageLimit` 再交给 round-page.js 查库；`messageId` 只核一轮；两个都不带回 400
+/api/device/resources	src/routes/services.js	one		`res.json(readResources())` 回这台机器的资源状态一份
+/api/device/prerequisites	src/routes/services.js	one		`res.json(await readPrerequisites())` 回这台机器的前置条件检查结果一份
+/api/services	src/routes/services.js	legacy	上限 20	`services.list()` 回后台托管的那几个服务，装机就定了
+/api/services/:id/logs	src/routes/services.js	bounded	src/routes/services.js:createServicesRouter	`lines = Math.min(2000, Number(req.query.lines))` 默认 200、最多 2000 行
+/api/side-windows	src/routes/side-windows.js	paged	src/lib/side-window-page.js	不带参数只回醒着的副窗和每个工作区的 `collectedCount`；收起的按 `collected=1&workspace=` 一页页读，`ids`/`thread` 一次 ≤200，side-window-page.js 里用 `pageLimit`/`encodeCursor`/`decodeCursor`
+/api/window-open-options	src/routes/side-windows.js	legacy	上限 100	每个工作区一行：醒着的副窗（`sideLimit` 封顶）和最近更新的 `RECENT_MAIN_THREADS`（50）条主线，收起的副窗、更老的线不回，不跟开过的副窗和线涨
+/api/main-agent	src/routes/side-windows.js	one		`res.json(mainAgent.read())` 回主窗绑定在哪个工作区这一份配置
+/api/delivery-flow	src/routes/side-windows.js	one		`deliveryFlow.view(project)` 回交付流程这一份配置（默认那格、各项目改过的格）和算出来生效的那一份，项目是她手建的，不随数据涨
+/api/user-notifications	src/routes/side-windows.js	legacy	上限 100	最近 50 条通知、开着的批准最新 25 条、待她验收的单最新 25 张，各自封顶；状态只问没收起的窗口，不随收起的副窗和旧单涨
+/api/main-agent/brains	src/routes/side-windows.js	legacy	上限 2000 裁决 1294 C-002	登录了的每家 × 每家的型号（`workspaceBrain.list()`），家数是她手配的、不跟使用涨，每家 ≤500；Claude 那几家不列型号
+/api/thread-watches	src/routes/thread-watches.js	legacy	欠账 第17项	结束了的盯梢不滤，跟着盯过的涨
+/api/threads	src/routes/threads.js	legacy	欠账 第17项	线整表读，跟着开过的线涨
+/api/threads/:name	src/routes/threads.js	paged	src/lib/thread-detail-view.js	回一条线的详情，里面的日志按 `LOG_PAGE = 50` 一页、用 encodeCursor/decodeCursor 的 log_cursor 往前翻，不调 pageLimit
+/mcp/todo	src/routes/todo-mcp.js	one		MCP 只收 POST，GET 跟 DELETE 一起回固定的 405 JSON（`router[method]` 循环 `['get', 'delete']`），不读数据
+/api/usage/balances	src/routes/usage.js	legacy	上限 20	`{ providers: answer.providers }` 回她配过的按量供应商
+/api/usage	src/routes/usage.js	one		`usageLedger.summarize({from, to, by, billing})` 回一份按时间段汇总好的用量数字，不是逐条记录
+/api/usage/rows	src/routes/usage.js	bounded	src/routes/usage.js:createUsageRouter	逐条用量记录，`limit` 只认 1~200（默认 50），用自己的行号 cursor 翻页，没用 list-page
+/api/agents/:id/avatar	src/routes/window-avatar.js	one		`res.type('png').send(fs.readFileSync(target))` 回这扇窗的头像图片
+/api/agents/:id/env	src/routes/window-env.js	one		回这扇窗所在工作区的环境变量那一份配置加规则
+/api/windows/self	src/routes/windows-self.js	one		回调用这扇窗自己的 id、名字、副窗信息
+/api/workspaces/:id/hooks	src/routes/workspace-hooks.js	one		回一个工作区的Hook清单概览、按事件与命令归并的近7天失败和未知工具摘要；不回原账本行
+/api/workspaces/:id/hooks/claude	src/routes/workspace-hooks.js	one		回一个工作区的两份原生设置在本次快照下的搬迁前计划；全局只回统计和启用插件名，不回设置原文
+/api/workspaces/:id/docs	src/routes/workspace-docs.js	one		`workspaceDocs.status(dir)` 按固定六份说明书（system / user / base / mainAgent / claude / agents）各回一个状态，条数固定
+/api/workspaces/:id/docs/:key	src/routes/workspace-docs.js	one		`workspaceDocs.read(dir, key, {source})` 回一份说明书的内容
+/api/workspaces/:id/docs-sync	src/routes/workspace-docs.js	bounded	src/lib/mouse-files.js:MAX_FILES	`homeFilesSync.status()` 经 HomeFilesWorkspace.status 回至多 MAX_FILES 条冲突，带 total/truncated
+/api/workspaces/:id/docs-sync/conflict	src/routes/workspace-docs.js	one		`homeFilesSync.conflict()` 只读 path 指定的一份冲突两边内容
+/api/main-agent/workspaces/:workspace/fallback	src/routes/workspace-fallback.js	one		回这个工作区的备用模型配置和换号记录（`swaps` 只取这个工作区的）
+/api/workspaces/:id/memory-switches	src/routes/workspace-memory-switches.js	one		回这个工作区记忆库两个开关（library / recall）
+/api/workspaces	src/routes/workspaces.js	legacy	上限 100	她手建的工作区一个一行，`windows` 只放主窗和醒着的副窗，收起的副窗不回，不跟开过的副窗涨
+/api/workspace-archives	src/routes/workspaces.js	paged	src/routes/workspaces.js	`archives.page({ cursor, limit: pageLimit(req.query.limit) })` 加 `encodeCursor(page.nextCursor)`，路由自己调 list-page
+/api/worktree-sweep	src/routes/worktree-sweep.js	paged	src/lib/WorktreeSweep.js	`previewPage` 默认只回要删 / 要清登记的行加 keptCount；kept=1 按页回留着的行（list-page 的 pageLimit / cursor，按 path 排）
+/api/brain-favorites	src/routes/brain-favorites.js	one		最多 12 条；`favorites` 只回此刻已登录、能直接用的那几条，`candidates` 是已登录各家能加的模型
+/api/mouse-bodies	src/routes/mouse-bodies.js	paged	src/lib/mouse-bodies.js	按鼠 id 排序，list-page 的 pageLimit 限页大小、encodeCursor / decodeCursor 翻页
+/api/mouse-bodies/:mouse/relay	src/routes/mouse-relay.js	one		回这只鼠在家的一份跨设备接力开关和活跃目标；成员仅回名册投影
+/api/mouse-files/:mouse	src/routes/mouse-files.js	bounded	src/lib/mouse-files.js:MAX_FILES	每只登记鼠最多 MAX_FILES=1000 份；列出当前清单，不包含历史内容
+/api/mouse-copy/candidates	src/routes/mouse-copy.js	bounded	src/routes/mouse-copy.js:MAX_CANDIDATE_BYTES	`copy.candidates()` 两个方向都回候选和 clashes，JSON 最多 MAX_CANDIDATE_BYTES=64KiB；工作区只随手动新建增加，超限回 413，不分页、不截断
+/api/mouse-copy/:id	src/routes/mouse-copy.js	one		`copy.read(id)` 回一笔拷工作区记录的当前进度
+/api/agent/:id/relay-handoff	src/routes/relay-handoff.js	one		回这只鼠家里最新一份交接与代际、家历史归属；交接正文限 512KiB，不含历史列表

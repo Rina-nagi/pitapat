@@ -1,0 +1,7 @@
+{"type":"user","sessionId":"cc-new","cwd":"/fake/initial","timestamp":"2026-01-03T00:00:01.000Z","message":{"role":"user","content":"<system-reminder>generated context</system-reminder>"}}
+this is not json
+{"type":"user","sessionId":"cc-new","cwd":"/fake/middle","timestamp":"2026-01-03T00:00:02.000Z","toolUseResult":{"ok":true},"message":{"role":"user","content":[{"type":"tool_result","content":"generated result"}]}}
+{"type":"user","sessionId":"cc-new","cwd":"/fake/middle","timestamp":"2026-01-03T00:00:03.000Z","message":{"role":"user","content":"<command-name>generated command</command-name>"}}
+{"type":"user","sessionId":"cc-new","cwd":"/fake/middle","timestamp":"2026-01-03T00:00:04.000Z","message":{"role":"user","content":[{"type":"text","text":"Actual Claude request with a newline\nfor the title"}]}}
+{"type":"assistant","sessionId":"cc-new","cwd":"/fake/middle","timestamp":"2026-01-03T00:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"response"}]}}
+{"type":"system","sessionId":"cc-new","cwd":"/fake/latest","timestamp":"2026-01-03T00:00:06.000Z"}

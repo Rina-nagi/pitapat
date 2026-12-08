@@ -1,0 +1,26 @@
+mobile/MobileApp.jsx	-	1	F6 别的单改完的那几份
+mobile/MobileApp.jsx	close-button	1	F6 别的单改完的那几份
+mobile/MobileApp.jsx	mobile-status-link	1	F6 别的单改完的那几份
+mobile/MobileBoard.jsx	mobile-board-card mobile-thread-card	1	F6 别的单改完的那几份
+mobile/MobileComposer.jsx	-	1	F6 别的单改完的那几份
+mobile/MobileDashboard.jsx	-	1	F6 别的单改完的那几份
+mobile/MobileHistory.jsx	-	1	F6 别的单改完的那几份
+src/DeviceConnectionStatus.jsx	device-copy-command	1	F6 别的单改完的那几份
+src/main.jsx	-	3	F6 别的单改完的那几份
+src/main.jsx	`session ${active && view === 'group' ? 'selected' : ''}`	1	F6 别的单改完的那几份
+src/main.jsx	`session ${active && view === 'home-group' ? 'selected' : ''}`	1	F6 别的单改完的那几份
+src/main.jsx	close-button	1	F6 别的单改完的那几份
+src/main.jsx	conversation-menu-button	5	F6 别的单改完的那几份
+src/main.jsx	dashboard-card	5	F6 别的单改完的那几份
+src/main.jsx	inspector-toggle	1	F6 别的单改完的那几份
+src/main.jsx	workspace-toggle	1	F6 别的单改完的那几份
+src/ModelControls.jsx	choice-option	1	F6 别的单改完的那几份
+src/ModelControls.jsx	choice-trigger	1	F6 别的单改完的那几份
+src/ProjectCreate.jsx	-	2	F6 别的单改完的那几份
+src/SidebarCreateDialog.jsx	-	1	F6 别的单改完的那几份
+src/TelegramPairingDialog.jsx	telegram-link	2	F6 别的单改完的那几份
+src/TodoPanel.jsx	close-button	1	F6 别的单改完的那几份
+src/TodoPanel.jsx	todo-panel-expand	1	F6 别的单改完的那几份
+src/TodoPanel.jsx	todo-panel-trigger	1	F6 别的单改完的那几份
+src/WindowRow.jsx	`window-select${sideThread ? ' has-side-thread' : ''}`	1	F6 别的单改完的那几份
+src/WindowRow.jsx	window-approval-button	1	F6 别的单改完的那几份

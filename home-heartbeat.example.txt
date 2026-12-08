@@ -1,0 +1,5 @@
+{time} · {id} · since the last heartbeat: {sinceBeat|not recorded yet} · since the last private message: {sinceDm|not recorded yet}
+[周日]Review this week's notes and promote recurring preferences into the memory file.
+[深夜]It is late; she may be asleep.
+[清晨]It is early; she may still be asleep.
+This is your own quiet moment.

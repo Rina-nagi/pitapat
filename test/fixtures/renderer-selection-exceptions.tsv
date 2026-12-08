@@ -1,0 +1,20 @@
+desktop/renderer/mobile/phonePush.js	createPhonePush.run	[["read","data",null]]	手机通知是固定家设备的权限与订阅事务，读取与写后确认共用取消和超时。	architect	不到期
+desktop/renderer/mobile/phonePush.js	createPhonePush.run.read	[["client.api","data","/api/phone/push"]]	只读固定家设备的推送状态，切换手机所选设备不改变它。	architect	不到期
+desktop/renderer/mobile/webDeviceSource.js	createWebDeviceSource.homeRequest	[["fetcher","response",null]]	家设备请求的一层连接封装，按登录令牌作废，不持有当前选中项。	architect	不到期
+desktop/renderer/mobile/webDeviceSource.js	createWebDeviceSource.retry	[["fetcher",null,null]]	固定家设备的重连探测，不跟手机当前所选设备。	architect	不到期
+desktop/renderer/mobile/webDeviceSource.js	createWebDeviceSource.retryDirect	[["fetcher",null,null]]	各直连设备可同时探测，各自绑定连接生命周期。	architect	不到期
+desktop/renderer/src/DeviceLinkForm.jsx	DeviceLinkForm.poll	[["bridge.getDeviceLink","reply",null]]	关联或重试期间读取当前操作进度，不读选中的设备。	architect	不到期
+desktop/renderer/src/FileThumbnail.jsx	queueThumbnail	[["files.image",null,"location"]]	同一网格可排队读取多张可见缩略图，按设备最多同时读取三张，不跟随单一选中项。	architect	不到期
+desktop/renderer/src/LoginDevices.jsx	LoginDevices	[["client.api",null,"/api/login/providers"]]	登录页同时读取各台设备的登录状态，选中只决定下一步操作哪台。	architect	不到期
+desktop/renderer/src/OnboardingTailscale.jsx	OnboardingTailscale	[["source.listTailscalePeers",null,null]]	开页只读一次网络邻居清单，选择设备不触发重读。	architect	不到期
+desktop/renderer/src/deviceClient.js	createDeviceClient.health	[["fetchResponse","response",null]]	底层健康请求封装，按连接作废，上层监视器才持有选中上下文。	architect	不到期
+desktop/renderer/src/deviceClient.js	createDeviceClient.request	[["fetchResponse","response",null]]	通用的读写传输和鉴权封装，按连接作废，不绑定页面选择。	architect	不到期
+desktop/renderer/src/profileActions.js	WindowAvatarCache.load	[["this.readRevision","blob","id"]]	各窗口头像按 ID 并行缓存，窗口切换不作废其他头像。	architect	不到期
+desktop/renderer/src/sse.js	subscribeSSE	[["fetchImpl","response",null],["getConnection","config",null],["reader.read",null,null]]	事件流在连接期间持续读取和重连，不是对选中项的一次读取。	architect	不到期
+desktop/renderer/src/terminalClipboardKeys.js	attachTerminalClipboardKeys.transfer	[["clipboard.readText","text",null]]	按键触发的一次性剪贴板读取，属于终端粘贴动作。	architect	不到期
+desktop/renderer/src/useCrew.js	useCrew.readInterjections	[["api","data",null]]	插话出队事件触发的补读，按批改状态，不跟选中项。	architect	不到期
+desktop/renderer/src/useOnboardingLogin.js	useOnboardingLogin.finish	[["result.client.api",null,"/api/login/providers"]]	建窗后核对实际登录方式，再确认引导进度，不是页面选择读取。	architect	不到期
+desktop/renderer/src/usePhoneOffer.js	usePhoneOffer.send	[["request","identity","client"]]	身份读取只为本次递卡写入，随这次操作取消，不是页面读取。	architect	不到期
+desktop/renderer/src/useSubmit.js	useSubmitLock.run	[["action","value",null]]	带作用域的提交锁：作用域一换就掐请求、晚回来的不回调；写的回执和一次性读（挑本地文件）原样交回调用方。读选中项仍走 retainedSelection。	architect	不到期
+desktop/renderer/src/userReportNotifications.js	startUserReportNotifications.read	[["client.api","data","/api/user-notifications"]]	本机通知定时轮询，去重跨选中项保留，不跟选中项。	architect	不到期
+desktop/renderer/src/crewProfile.js	createCrewProfile.applyWrite	[["fetchAvatarBlob","blob",null]]	写后补读头像，随连接清理作废，不是对选中项的读取。	architect	不到期

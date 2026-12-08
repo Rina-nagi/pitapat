@@ -1,0 +1,15 @@
+.memory-vector-section,.onboarding-vector,.memory-vector-settings,.memory-vector-settings form,.memory-vector-advanced,.memory-vector-status {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  gap:var(--space-4)
+}
+.memory-vector-section { margin-top:var(--space-6) }
+.memory-vector-section h2 { margin:0; font:var(--font-section)/var(--line-section) var(--ui) }
+.memory-vector-settings { font:var(--font-body)/var(--line-body) var(--ui); color:var(--ink) }
+.memory-vector-settings p { margin:0; overflow-wrap:anywhere }
+.memory-vector-status { gap:var(--space-2) }
+.memory-vector-status strong { color:var(--success-ink) }
+.memory-vector-status p { color:var(--ink-muted); font:var(--font-aux)/var(--line-aux) var(--ui) }
+.memory-vector-advanced-toggle { align-self:flex-start }
+.memory-vector-actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3) }

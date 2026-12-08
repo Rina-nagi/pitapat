@@ -1,0 +1,45 @@
+button.close-button.close-button {
+  --close-hit-size: 29px;
+  display: inline-grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: none;
+  width: var(--close-hit-width, var(--close-hit-size));
+  height: var(--close-hit-size);
+  min-width: var(--close-hit-width, var(--close-hit-size));
+  min-height: var(--close-hit-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-dismiss);
+  vertical-align: middle;
+}
+button.close-button.close-button::before {
+  content: '';
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  pointer-events: none;
+}
+button.close-button.close-button > svg {
+  grid-area: 1 / 1;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+button.close-button.close-button:hover:not(:disabled)::before,
+button.close-button.close-button:where([inert][data-button-preview=hover]):not(:disabled)::before { background: var(--surface-selected); }
+button.close-button.close-button:focus-visible,
+button.close-button.close-button:where([inert][data-button-preview=focus]) { outline: none; }
+button.close-button.close-button:focus-visible::before,
+button.close-button.close-button:where([inert][data-button-preview=focus])::before { border-color: var(--ink-accent); }
+button.close-button.terminal-close { --close-hit-size: 26px; }
+.image-viewer-dialog button.close-button { --close-hit-size: 32px; }
+.board-attachments button.close-button { --close-hit-width: 20px; --close-hit-size: calc(1lh + 2px); }
+.live-notice button.close-button { --close-hit-width: 24px; --close-hit-size: 16.5px; }

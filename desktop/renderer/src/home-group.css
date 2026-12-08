@@ -1,0 +1,273 @@
+.home-group {
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden
+}
+.home-group-heading {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0
+}
+.home-group-heading > h2 {
+  margin:0;
+  font:var(--font-control)/var(--line-control) var(--ui);
+  color:var(--ink);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+.home-group-heading small {
+  font:var(--font-aux)/var(--line-aux) var(--ui);
+  color:var(--ink-muted);
+  white-space:nowrap
+}
+.home-group-heading .home-link-state {
+  display:flex;
+  align-items:center;
+  gap:6px
+}
+.home-link-state.offline,.home-sidebar-state {
+  color:var(--danger-ink)
+}
+.home-sidebar-name {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  flex:1;
+  min-width:0
+}
+.home-sidebar-state {
+  font:var(--font-aux)/var(--line-aux) var(--ui);
+  white-space:nowrap
+}
+.home-unread {
+  border-radius:10px;
+  background:var(--ink-accent);
+  color:var(--surface);
+  padding:1px 6px;
+  font:var(--font-aux)/var(--line-aux) var(--ui);
+  min-width:18px;
+  text-align:center
+}
+.home-messages {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  overflow-anchor:none;
+  padding:24px 28px;
+  display:flex;
+  flex-direction:column;
+  gap:22px
+}
+.home-disconnected {
+  flex-shrink:0;
+  margin:12px 18px 0;
+  padding:9px 12px;
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--danger-ink);
+  font:var(--font-control)/var(--line-control) var(--ui)
+}
+.home-message {
+  display:flex;
+  gap:12px;
+  align-self:flex-start;
+  flex-shrink:0;
+  width:90%;
+  min-width:0;
+  max-width:760px
+}
+.home-avatar {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  flex-shrink:0;
+  border-radius:var(--radius-round);
+  background:var(--surface-divider);
+  color:var(--ink-avatar-action);
+  font:var(--font-control) var(--ui);
+  border:1px solid var(--border-avatar-overlay)
+}
+.home-message-body {
+  min-width:0;
+  flex:1
+}
+.home-message-meta {
+  display:flex;
+  align-items:baseline;
+  gap:12px;
+  margin-bottom:7px
+}
+.home-message-meta strong {
+  font:var(--font-control)/var(--line-control) var(--ui);
+  color:var(--ink-soft)
+}
+.home-message-meta time {
+  font:var(--font-aux)/var(--line-aux) var(--ui);
+  color:var(--ink-muted)
+}
+.home-message-text {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  margin:0;
+  color:var(--ink);
+  font:var(--font-body)/var(--line-body) var(--ui)
+}
+.home-system {
+  flex-shrink:0;
+  color:var(--ink-muted);
+  font:var(--font-aux)/var(--line-aux) var(--ui);
+  min-width:0
+}
+.home-system>.home-system-toggle {
+  display:block;
+  text-align:center;
+  width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap
+}
+.home-system-full {
+  padding:10px 12px;
+  margin-top:6px
+}
+.home-system-full p {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  margin:0
+}
+.home-outgoing {
+  align-self:flex-end;
+  flex-direction:row-reverse;
+  background:var(--surface);
+  border-radius:var(--radius-card);
+  padding:10px 12px
+}
+.home-outgoing .home-message-text {
+  color:var(--ink-muted)
+}
+.home-delivery {
+  margin-top:6px;
+  color:var(--ink-muted);
+  font:var(--font-aux)/var(--line-aux) var(--ui)
+}
+.home-delivery.failed {
+  color:var(--danger-ink)
+}
+.home-delivery .home-delivery-retry {
+  text-align:left
+}
+.home-attachment {
+  margin-top:9px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:5px
+}
+.home-attachment .home-attachment-load {
+  max-width:100%;
+  overflow-wrap:anywhere;
+  text-align:left
+}
+.home-attachment>button.home-attachment-image, button.ui-button.home-attachment-image {
+  display:block;
+  max-width:100%;
+  padding:0;
+  border:0;
+  background:transparent
+}
+.home-attachment>button.home-attachment-image:active, button.ui-button.home-attachment-image:active {
+  scale:none
+}
+.home-attachment>button.home-attachment-image:focus-visible, button.ui-button.home-attachment-image:focus-visible {
+  box-shadow:none
+}
+.home-attachment>button.home-attachment-image:focus-visible>img {
+  outline:2px solid var(--ink-accent);
+  outline-offset:-2px
+}
+.home-attachment>button.home-attachment-image>img {
+  display:block;
+  max-width:100%;
+  max-height:420px;
+  object-fit:contain;
+  border-radius:9px
+}
+.home-attachment>.ui-state-error {
+  margin:0
+}
+.home-group button:not(.image-viewer button):focus-visible {
+  outline:none;
+  box-shadow:var(--focus-inset)
+}
+@media(max-width:900px) {
+  .home-messages {
+    padding:18px
+  }
+  .home-message {
+    width:100%
+  }
+  .home-group-heading {
+    gap:6px
+  }
+  .home-group-heading > h2 {
+    max-width:220px
+  }
+}
+.home-speaker{display:flex;flex-direction:column;min-width:0;max-width:100%}
+.home-speaker>strong,.home-speaker-thread{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-speaker-thread{color:var(--ink-muted);font:var(--font-aux)/var(--line-aux) var(--ui)}
+.home-message-meta:has(.home-speaker) time{flex:none}
+
+.group-interjection-entry {
+  flex:none;
+  -webkit-app-region:no-drag
+}
+.group-interjection-dialog {
+  width:440px
+}
+.group-interjection-senders {
+  display:flex;
+  flex-direction:column;
+  gap:var(--space-2);
+  margin:0;
+  padding:0;
+  border:0;
+  min-width:0
+}
+.group-interjection-senders legend {
+  padding:0;
+  font:var(--font-control)/var(--line-control) var(--ui)
+}
+.group-interjection-senders label {
+  display:flex;
+  align-items:flex-start;
+  gap:var(--space-2);
+  font:var(--font-body)/var(--line-body) var(--ui);
+  overflow-wrap:anywhere
+}
+.group-interjection-senders input {
+  flex:none;
+  accent-color:var(--ink-accent)
+}
+.group-interjection-senders input:focus-visible {
+  outline:none;
+  box-shadow:var(--focus-inset)
+}
+.group-interjection-fallback {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--space-3);
+  font:var(--font-control)/var(--line-control) var(--ui)
+}
+.group-interjection-retry {
+  display:flex;
+  align-items:flex-start;
+  flex-direction:column;
+  gap:var(--space-2)
+}

@@ -1,0 +1,71 @@
+import { testElectron } from './test-electron.mjs';
+import test from 'node:test';
+import { localSourceModule } from './device-fixture.mjs';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+const require = createRequire(import.meta.url), { build } = require('esbuild');
+
+test('Todo in the real App header: progress, states, disclosure, dismissals, updates and session isolation', { timeout: 60000 }, async () => {
+ const dir = mkdtempSync(path.join(tmpdir(), 'todo-panel-'));
+ const output = process.env.TODO_SCREENSHOT_DIR;
+ try {
+  if (output) mkdirSync(output, { recursive: true });
+  const fixture = `import {useState} from 'react';
+const avatar='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" rx="24" fill="#dfd0da"/><text x="24" y="31" text-anchor="middle" font-size="22" fill="#735367">A</text></svg>');
+const initial={sessionId:'s1',updatedAt:100,items:[{title:'Read requirements',status:'done'},{title:'Map the screens',status:'done'},{title:'Build the task panel',status:'in_progress'},{title:'Check live updates',status:'pending'},{title:'Review narrow windows',status:'pending'},{title:'Run the test suite',status:'done'},{title:'Prepare delivery notes',status:'pending'}]};
+const crew={meetingUpdates:{connection:0,ids:{}},agents:{one:{displayName:'Assistant',transport:'local',state:'busy',model:'Example'},two:{displayName:'Writer',transport:'local',state:'idle'}},workspaces:[{id:'desk',displayName:'Workspace',windows:['one','two']}],avatars:{one:avatar,two:avatar},group:[],orders:[],quotas:{},sessions:{},profile:{name:'Home',avatar},transport:'ready',notice:'',saveProfileAvatar(){},saveProfileName(){},saveAvatar(){},saveName(){},refreshOrders(){}};
+export default function useFixture(){const [todo,setTodo]=useState(initial),[transport,setTransport]=useState('local');window.updateTodo=setTodo;window.updateTransport=setTransport;window.initialTodo=initial;return {...crew,agents:{...crew.agents,one:{...crew.agents.one,transport}},rooms:{one:{state:'busy',todo,messages:[],approvals:{}},two:{state:'idle',messages:[],todo:{sessionId:'other',items:[{title:'Other window task',status:'pending'}]}}}};}`;
+  await build({ entryPoints: [fileURLToPath(new URL('../src/main.jsx', import.meta.url))], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{name:'fixture-crew',setup(builder){builder.onResolve({filter:/^\/assets\//},args=>({path:'.'+args.path,external:true}));builder.onResolve({filter:/^\.\/deviceSource\.js$/},()=>({path:'devices',namespace:'devices'}));builder.onLoad({filter:/.*/,namespace:'devices'},()=>({contents:localSourceModule,loader:'js'}));builder.onResolve({filter:/^\.\/useCrew\.js$/},()=>({path:'crew',namespace:'fixture'}));builder.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:fixture,loader:'js',resolveDir:fileURLToPath(new URL('../src',import.meta.url))}));}}] });
+  const assets = fileURLToPath(new URL('../public/assets', import.meta.url));
+  cpSync(assets, path.join(dir,'assets'), { recursive: true });
+  writeFileSync(path.join(dir,'index.html'), '<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'self\';script-src \'self\';style-src \'self\' \'unsafe-inline\';img-src \'self\' data:;connect-src \'none\';font-src \'self\'"><link rel="stylesheet" href="./app.css"><div id="root"></div><script type="module" src="./app.js"></script>');
+  writeFileSync(path.join(dir,'driver.cjs'), `const {app,BrowserWindow}=require('electron');const fs=require('node:fs');let w;const delay=ms=>new Promise(r=>setTimeout(r,ms));const js=s=>w.webContents.executeJavaScript(s,true);const check=async(label,s)=>{const deadline=Date.now()+3000;for(;;){try{if(await js(s))return;}catch{}if(Date.now()>=deadline)throw Error(label+': '+await js('JSON.stringify({rects:[".conversation-pane",".todo-panel-trigger",".todo-panel-popup"].map(s=>document.querySelector(s)?.getBoundingClientRect().toJSON()),samePanel:window.savedPanel===document.querySelector(".todo-panel-popup")})'));await delay(20)}};const act=async s=>{await js(s)};const shot=async name=>{w.webContents.invalidate();await delay(250);if(${JSON.stringify(output || '')})fs.writeFileSync(${JSON.stringify(output || '')}+'/'+name+'.png',(await w.webContents.capturePage()).toPNG())};app.setPath('userData',${JSON.stringify(path.join(dir,'user'))});app.whenReady().then(async()=>{try{
+const anchored='(()=>{const r=document.querySelector(".todo-panel-popup").getBoundingClientRect(),p=document.querySelector(".conversation-pane").getBoundingClientRect(),b=document.querySelector(".todo-panel-trigger").getBoundingClientRect();const left=Math.max(p.left+8,Math.min(b.x+b.width/2-r.width/2,p.right-8-r.width));return r.left>=p.left&&r.right<=p.right&&r.top>=p.top&&r.bottom<=Math.min(p.bottom,innerHeight)&&Math.abs(r.left-left)<=1&&Math.abs(r.top-Math.max(p.top,b.bottom+8))<=1})()';
+w=new BrowserWindow({show:false,width:960,height:640,useContentSize:true,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});await w.loadFile(${JSON.stringify(path.join(dir,'index.html'))});for(let i=0;i<150&&!await js('!!document.querySelector(".window-select")');i++)await delay(20);
+await check('dashboard has no todo','!document.querySelector(".todo-panel-trigger")');
+await act('document.querySelector("[data-window=one] .window-select").click()');
+await check('header progress and accessible label','document.querySelector(".header-actions .todo-panel-trigger").textContent.includes("3/7") && document.querySelector(".todo-panel-trigger").getAttribute("aria-label")==="待办 3/7"');
+await act('document.querySelector(".todo-panel-trigger").click()');
+await check('five rows and all three states','document.querySelectorAll(".todo-panel-item").length===5 && document.querySelector(".is-done .todo-panel-mark").textContent==="✓" && getComputedStyle(document.querySelector(".is-done .todo-panel-title")).textDecorationLine.includes("line-through") && getComputedStyle(document.querySelector(".is-in_progress")).fontWeight==="700" && document.querySelector(".is-pending .todo-panel-mark").textContent==="○"');
+await check('folded count','document.querySelector(".todo-panel-expand").textContent==="… +2 more (1 done)"');
+await check('wide popup below trigger and centered when not clamped',anchored+'&&(()=>{const r=document.querySelector(".todo-panel-popup").getBoundingClientRect(),b=document.querySelector(".todo-panel-trigger").getBoundingClientRect();return Math.abs(r.x+r.width/2-b.x-b.width/2)<=1})()');
+await shot('todo-900');
+w.setContentSize(860,640);await act('document.querySelector(".inspector-toggle").click()');await act('window.savedPanel=document.querySelector(".todo-panel-popup");updateTransport("ssh")');await check('narrow remote header moves the same popup inward at the right edge',anchored+'&&savedPanel===document.querySelector(".todo-panel-popup")&&(()=>{const r=document.querySelector(".todo-panel-popup").getBoundingClientRect(),b=document.querySelector(".todo-panel-trigger").getBoundingClientRect();return b.x+b.width/2>r.x+r.width/2+1})()');
+await act('updateTransport("local")');await act('document.querySelector(".inspector-toggle").click()');w.setContentSize(960,640);await check('restored header controls keep anchor alignment',anchored);
+await act('document.querySelector(".todo-panel-expand").click()');await check('expand','document.querySelectorAll(".todo-panel-item").length===7');
+await act('window.savedPanel=document.querySelector(".todo-panel-popup");updateTodo({...initialTodo,reminded:true,turnsSinceUpdate:10,items:initialTodo.items.map((v,i)=>i===2?{...v,status:"done"}:v)})');
+await check('updates preserve dialog and disclosure','savedPanel===document.querySelector(".todo-panel-popup") && document.querySelectorAll(".todo-panel-item").length===7 && document.querySelector(".todo-panel-trigger").textContent.includes("4/7") && document.querySelector(".todo-panel-note").textContent==="10 turns without an update · Reminder sent"');
+await act('document.querySelector(".todo-panel-expand").click()');await check('collapse','document.querySelectorAll(".todo-panel-item").length===5');
+await act('document.querySelector(".todo-panel-trigger").click()');await check('button closes','!document.querySelector(".todo-panel-popup")');
+const clickOutside=async label=>{
+ const point=await js('(()=>{const input=document.querySelector(".conversation-pane .composer-textarea"), r=input.getBoundingClientRect();window.todoOutsideClicks=0;input.addEventListener("click",()=>window.todoOutsideClicks++,{once:true});return {x:Math.round(r.left+r.width/8),y:Math.round(r.top+r.height/2)}})()');
+ for(const type of ['mouseDown','mouseUp'])w.webContents.sendInputEvent({type,...point,button:'left',clickCount:1});
+ await check(label,'!document.querySelector(".todo-panel-popup")&&window.todoOutsideClicks===1&&document.activeElement===document.querySelector(".conversation-pane .composer-textarea")');
+};
+await act('document.querySelector(".todo-panel-trigger").click()');await check('outside setup focuses panel','document.activeElement===document.querySelector(".todo-panel-popup")');await clickOutside('outside click reaches the composer and keeps its focus');
+await act('document.querySelector(".todo-panel-trigger").click()');await act('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');await check('escape closes and restores focus','!document.querySelector(".todo-panel-popup") && document.activeElement===document.querySelector(".todo-panel-trigger")');
+await act('document.querySelector(".inspector-toggle").click()');await act('document.querySelector(".todo-panel-trigger").click()');
+await check('narrow popup follows its trigger and stays in the pane',anchored);
+await check('header controls do not overlap','(()=>{const a=[...document.querySelectorAll(".header-actions>*,.conversation-header>.conversation-menu-button")].map(n=>n.getBoundingClientRect()).sort((a,b)=>a.left-b.left);return a.every((r,i)=>r.left>=0&&r.right<=innerWidth&&(!i||r.left>=a[i-1].right))})()');await shot('todo-620');
+await act('updateTodo({...initialTodo,items:Array.from({length:35},(_,i)=>({title:i===0?"LongTitle".repeat(35):"Task "+i,status:"pending"}))})');await act('document.querySelector(".todo-panel-expand").click()');await act('document.querySelector(".todo-panel-scroll").scrollTop=150;window.beforeScroll=document.querySelector(".todo-panel-scroll").scrollTop;window.savedPanel=document.querySelector(".todo-panel-popup");updateTodo({...initialTodo,reminded:true,turnsSinceUpdate:20,items:Array.from({length:35},(_,i)=>({title:i===0?"LongTitle".repeat(35):"Task "+i,status:"pending"}))})');
+await check('long content contained and reading position stable','savedPanel===document.querySelector(".todo-panel-popup") && document.querySelector(".todo-panel-scroll").scrollTop===beforeScroll && document.querySelector(".todo-panel-scroll").scrollWidth<=document.querySelector(".todo-panel-scroll").clientWidth');
+w.setContentSize(960,600);await check('short popup stays below trigger with long list scrolling inside pane',anchored+'&&document.querySelector(".todo-panel-scroll").scrollHeight>document.querySelector(".todo-panel-scroll").clientHeight');await shot('todo-short');
+await clickOutside('outside click in short pane reaches the composer and keeps its focus');
+await act('updateTodo({...initialTodo,sessionId:"s2",items:[]})');await check('session empty hides button and panel','!document.querySelector(".todo-panel-trigger,.todo-panel-popup")');
+await act('updateTodo({...initialTodo,sessionId:"s2"})');await check('new list stays closed','!!document.querySelector(".todo-panel-trigger")&&!document.querySelector(".todo-panel-popup")');
+await act('document.querySelector(".todo-panel-trigger").click()');await act('document.querySelector("[data-window=two] .window-select").click()');await check('window switch closes popup and replaces count','!document.querySelector(".todo-panel-popup") && document.querySelector(".todo-panel-trigger").textContent.includes("0/1")');
+await act('[...document.querySelectorAll(".tabs button")].find(b=>b.textContent==="group").click()');await act('document.querySelector(".sidebar button.session").click()');await check('group hides todo','!document.querySelector(".todo-panel-trigger,.todo-panel-popup")');
+fs.writeFileSync(${JSON.stringify(path.join(dir,'result.json'))},JSON.stringify({pass:true}));
+}catch(e){fs.writeFileSync(${JSON.stringify(path.join(dir,'result.json'))},JSON.stringify({pass:false,error:e.stack,body:w?await js('document.body.innerText').catch(()=>null):null}));}finally{app.quit()}});`);
+  const result = spawnSync(testElectron(), [path.join(dir,'driver.cjs')], { encoding:'utf8',timeout:45000 });
+  assert.equal(result.error, undefined, String(result.error) + result.stderr);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(readFileSync(path.join(dir,'result.json'),'utf8'));
+  assert.equal(report.pass,true,JSON.stringify(report));assert.equal(result.status,0,result.stderr.slice(-2000));
+ } finally { rmSync(dir,{recursive:true,force:true}); }
+});

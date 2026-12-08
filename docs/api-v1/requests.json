@@ -1,0 +1,1912 @@
+{
+ "DELETE /api/meetings/:id/members/:windowId": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "DELETE /api/phone/offers/:id": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404
+  ]
+ },
+ "DELETE /api/phone/push": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "DELETE /api/phone/push/webhook": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   503
+  ]
+ },
+ "DELETE /api/workspaces/:id/docs/:key": {
+  "query": [],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409,
+   422,
+   500
+  ]
+ },
+ "GET /api/agent/:id/attachment": {
+  "query": [
+   "path"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/agent/:id/background-tasks": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/agent/:id/commands": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   409
+  ]
+ },
+ "GET /api/agent/:id/history": {
+  "query": [
+   "after",
+   "around",
+   "before",
+   "limit",
+   "localSessionId",
+   "sinceId"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409,
+   500,
+   502,
+   503
+  ]
+ },
+ "GET /api/agent/:id/rounds": {
+  "query": [
+   "from",
+   "limit",
+   "messageId"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404,
+   409
+  ]
+ },
+ "GET /api/agent/:id/todo": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404
+  ]
+ },
+ "GET /api/agents/:id/avatar": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404,
+   409
+  ]
+ },
+ "GET /api/agents/:id/seat": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404
+  ]
+ },
+ "GET /api/agents/:id/sessions": {
+  "query": [
+   "cursor",
+   "q"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "GET /api/agents/:id/status": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404
+  ]
+ },
+ "GET /api/agents/events": {
+  "query": [
+   "server",
+   "since"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/agents/seats": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/agents/seats?limit": {
+  "query": [
+   "cursor",
+   "limit"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   403
+  ]
+ },
+ "GET /api/agents/status": {
+  "query": [
+   "scope"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/asks": {
+  "query": [
+   "cursor",
+   "id",
+   "include_archived",
+   "limit",
+   "project",
+   "space",
+   "space[0]",
+   "space[]",
+   "state",
+   "thread"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   502
+  ]
+ },
+ "GET /api/asks/recipients": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/attachments/limits": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/browser/owner": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/device/prerequisites": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/device/resources": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/files/directory": {
+  "query": [
+   "location",
+   "path"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   404
+  ]
+ },
+ "GET /api/files/file": {
+  "query": [
+   "location",
+   "path"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/files/image": {
+  "query": [
+   "location",
+   "path"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404,
+   413,
+   415
+  ]
+ },
+ "GET /api/files/locations": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/group-names": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/group/attachment": {
+  "query": [
+   "path"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404,
+   500
+  ]
+ },
+ "GET /api/group/events": {
+  "query": [
+   "rooms"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/group/history": {
+  "query": [
+   "after",
+   "around",
+   "before",
+   "limit",
+   "localSessionId",
+   "paged",
+   "room"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   404
+  ]
+ },
+ "GET /api/home-group": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/home-group/attachment": {
+  "query": [
+   "path"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   502
+  ]
+ },
+ "GET /api/home-group/events": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/home-group/history": {
+  "query": [
+   "before",
+   "limit"
+  ],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/login/models": {
+  "query": [
+   "provider"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   409,
+   502
+  ]
+ },
+ "GET /api/logs": {
+  "query": [
+   "limit",
+   "q"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   500
+  ]
+ },
+ "GET /api/main-agent": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/main-agent/brains": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   409
+  ]
+ },
+ "GET /api/main-agent/workspaces/:workspace/fallback": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/maps/:project": {
+  "query": [
+   "item",
+   "parent",
+   "root"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   404
+  ]
+ },
+ "GET /api/meeting-requests": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/meeting-requests/:id": {
+  "query": [
+   "limit"
+  ],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/meetings": {
+  "query": [
+   "cursor"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "GET /api/meetings/:id/history": {
+  "query": [
+   "after",
+   "around",
+   "before",
+   "limit",
+   "localSessionId"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/messages/search": {
+  "query": [
+   "before",
+   "group",
+   "meeting",
+   "q",
+   "window"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   503
+  ]
+ },
+ "GET /api/orders/:id": {
+  "query": [
+   "full",
+   "logs_cursor",
+   "since",
+   "timeline_cursor"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/orders/meta/states": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/orders?ids": {
+  "query": [
+   "assignee",
+   "brief",
+   "ids",
+   "open",
+   "project_id",
+   "status",
+   "thread"
+  ],
+  "body": null,
+  "errors": [
+   400
+  ]
+ },
+ "GET /api/orders?limit": {
+  "query": [
+   "assignee",
+   "cursor",
+   "limit",
+   "open",
+   "project_id",
+   "q",
+   "status",
+   "thread"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   403
+  ]
+ },
+ "GET /api/orders?other": {
+  "query": [
+   "assignee",
+   "brief",
+   "project_id",
+   "status"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "GET /api/phone/offers": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/phone/push": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/phone/push/webhook": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "GET /api/profile": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   500
+  ]
+ },
+ "GET /api/profile/avatar": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/project-tree/projects": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/project-tree/projects/:project/documents/:document": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404
+  ]
+ },
+ "GET /api/projects": {
+  "query": [
+   "archived"
+  ],
+  "body": null,
+  "errors": [
+   401,
+   409
+  ]
+ },
+ "GET /api/side-windows": {
+  "query": [
+   "collected",
+   "cursor",
+   "ids",
+   "limit",
+   "thread",
+   "thread[x]",
+   "workspace"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "GET /api/threads": {
+  "query": [
+   "archived",
+   "counts",
+   "cursor",
+   "kind",
+   "limit",
+   "mapped",
+   "owner",
+   "parent",
+   "project",
+   "space",
+   "space[0]",
+   "space[]",
+   "status",
+   "thread",
+   "ui"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   502
+  ]
+ },
+ "GET /api/threads/:name": {
+  "query": [
+   "discussion",
+   "discussion_cursor",
+   "log",
+   "log_cursor",
+   "paged",
+   "part"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   502
+  ]
+ },
+ "GET /api/usage": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/usage/balances": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/usage/rows": {
+  "query": [
+   "limit"
+  ],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/workspace-archives": {
+  "query": [
+   "cursor",
+   "limit"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "GET /api/workspaces": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "GET /api/workspaces/:id/docs": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   404,
+   409
+  ]
+ },
+ "GET /api/workspaces/:id/docs-sync": {
+  "query": [
+   "extra"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "GET /api/workspaces/:id/docs/:key": {
+  "query": [
+   "source"
+  ],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409,
+   413,
+   422
+  ]
+ },
+ "PATCH /api/agents/:id": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "displayName": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "PATCH /api/agents/:id/settings": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "autoCompact": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "autoWash": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "by": {
+       "t": [
+        "string"
+       ]
+      },
+      "enabled": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "limit": {
+       "t": [
+        "number"
+       ]
+      }
+     }
+    },
+    "compactKind": {
+     "t": [
+      "string"
+     ]
+    },
+    "effort": {
+     "t": [
+      "string"
+     ]
+    },
+    "homeIdentity": {
+     "t": [
+      "null",
+      "object"
+     ],
+     "f": {
+      "aliases": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      },
+      "id": {
+       "t": [
+        "string"
+       ]
+      },
+      "name": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "idleShutdown": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "kimiCu": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "lifetick": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "localMcp": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "model": {
+     "t": [
+      "string"
+     ]
+    },
+    "permissions": {
+     "t": [
+      "string"
+     ]
+    },
+    "wakeItems": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "command": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
+       },
+       "maxBytes": {
+        "t": [
+         "number"
+        ]
+       },
+       "mode": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "path": {
+        "t": [
+         "string"
+        ]
+       },
+       "timeoutMs": {
+        "t": [
+         "number"
+        ]
+       }
+      }
+     }
+    },
+    "wakeMessage": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   404,
+   409
+  ]
+ },
+ "PATCH /api/workspaces/:id": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "companion": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "conversationRelay": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "content": {
+       "t": [
+        "string"
+       ]
+      },
+      "enabled": {
+       "t": [
+        "boolean"
+       ]
+      }
+     }
+    },
+    "displayName": {
+     "t": [
+      "string"
+     ]
+    },
+    "mouseName": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   404,
+   409
+  ]
+ },
+ "POST /api/agent/:id/abort": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404,
+   409
+  ]
+ },
+ "POST /api/agent/:id/approval/:requestId": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "decision": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   404,
+   409
+  ]
+ },
+ "POST /api/agent/:id/chat": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "attachments": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "data": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "type": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "clientMessageId": {
+     "t": [
+      "string"
+     ]
+    },
+    "delivery": {
+     "t": [
+      "string"
+     ]
+    },
+    "message": {
+     "t": [
+      "string"
+     ]
+    },
+    "source": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409,
+   500,
+   502
+  ]
+ },
+ "POST /api/agent/:id/command": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "clientMessageId": {
+     "t": [
+      "string"
+     ]
+    },
+    "command": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   409
+  ]
+ },
+ "POST /api/agent/:id/restart": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404,
+   409
+  ]
+ },
+ "POST /api/agent/:id/rounds/regenerate": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "messageId": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403,
+   404,
+   409,
+   500
+  ]
+ },
+ "POST /api/agent/:id/rounds/retract": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "messageId": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403,
+   404,
+   409,
+   500
+  ]
+ },
+ "POST /api/agent/:id/wake": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404,
+   409
+  ]
+ },
+ "POST /api/agents/:id/session/new": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   409
+  ]
+ },
+ "POST /api/agents/:id/session/switch": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "localSessionId": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   404,
+   409
+  ]
+ },
+ "POST /api/asks/:id/dismiss": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403,
+   409
+  ]
+ },
+ "POST /api/asks/:id/reply": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "cc": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    },
+    "text": {
+     "t": [
+      "string"
+     ]
+    },
+    "to": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   502
+  ]
+ },
+ "POST /api/board/thread/forward": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "POST /api/board/thread/side-window": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "POST /api/group/chat": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "attachments": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "data": {
+        "t": [
+         "string"
+        ]
+       },
+       "name": {
+        "t": [
+         "string"
+        ]
+       },
+       "type": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "message": {
+     "t": [
+      "string"
+     ]
+    },
+    "sender": {
+     "t": [
+      "string"
+     ]
+    },
+    "to": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "string"
+      ]
+     }
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   415
+  ]
+ },
+ "POST /api/home-group/chat": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401
+  ]
+ },
+ "POST /api/meeting-requests/:id/approve": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "members": {
+     "t": [
+      "array"
+     ]
+    },
+    "topic": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401
+  ]
+ },
+ "POST /api/meeting-requests/:id/reject": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "reason": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401
+  ]
+ },
+ "POST /api/meetings/:id/chat": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "message": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "POST /api/meetings/:id/close": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "scribe": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "POST /api/meetings/:id/members": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "member": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403,
+   409
+  ]
+ },
+ "POST /api/meetings/:id/pause": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   403
+  ]
+ },
+ "POST /api/orders/:id/accept": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "actor": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409,
+   502
+  ]
+ },
+ "POST /api/orders/:id/transition": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "actor": {
+     "t": [
+      "string"
+     ]
+    },
+    "audit_revision": {
+     "t": [
+      "number"
+     ]
+    },
+    "cancelled": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "comment": {
+     "t": [
+      "string"
+     ]
+    },
+    "commit_hash": {
+     "t": [
+      "string"
+     ]
+    },
+    "delivery": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "handled_to": {
+       "t": [
+        "string"
+       ]
+      },
+      "repos": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "base": {
+          "t": [
+           "string"
+          ]
+         },
+         "head": {
+          "t": [
+           "string"
+          ]
+         },
+         "name": {
+          "t": [
+           "string"
+          ]
+         }
+        }
+       }
+      },
+      "tier": {
+       "t": [
+        "string"
+       ]
+      },
+      "types": {
+       "t": [
+        "array"
+       ],
+       "i": {
+        "t": [
+         "string"
+        ]
+       }
+      }
+     }
+    },
+    "force_reason": {
+     "t": [
+      "string"
+     ]
+    },
+    "git_branch": {
+     "t": [
+      "string"
+     ]
+    },
+    "to_status": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   409,
+   500
+  ]
+ },
+ "POST /api/phone/pair": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "code": {
+     "t": [
+      "string"
+     ]
+    },
+    "name": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "POST /api/preview": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "location": {
+     "t": [
+      "string"
+     ]
+    },
+    "path": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403,
+   404,
+   413,
+   415
+  ]
+ },
+ "POST /api/workspace-archives/:id/restore": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   409,
+   422,
+   500
+  ]
+ },
+ "POST /api/workspaces/:id/archive": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404,
+   409,
+   500
+  ]
+ },
+ "PUT /api/agents/:id/avatar": {
+  "query": [],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   404,
+   409,
+   415
+  ]
+ },
+ "PUT /api/main-agent": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "workspace": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403
+  ]
+ },
+ "PUT /api/main-agent/orders/:id/flow": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "after_merge": {
+     "t": [
+      "string"
+     ]
+    },
+    "merge": {
+     "t": [
+      "string"
+     ]
+    },
+    "review": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   409
+  ]
+ },
+ "PUT /api/main-agent/workspaces/:workspace/fallback": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "allow_metered": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "at": {
+     "t": [
+      "number"
+     ]
+    },
+    "brain": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "model": {
+       "t": [
+        "string"
+       ]
+      },
+      "provider": {
+       "t": [
+        "string"
+       ]
+      },
+      "runner": {
+       "t": [
+        "string"
+       ]
+      }
+     }
+    },
+    "clear": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403
+  ]
+ },
+ "PUT /api/phone/push": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "contact": {
+     "t": [
+      "string"
+     ]
+    },
+    "subscription": {
+     "t": [
+      "object"
+     ],
+     "f": {
+      "endpoint": {
+       "t": [
+        "string"
+       ]
+      },
+      "keys": {
+       "t": [
+        "object"
+       ],
+       "f": {
+        "auth": {
+         "t": [
+          "string"
+         ]
+        },
+        "p256dh": {
+         "t": [
+          "string"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "errors": [
+   400,
+   401
+  ]
+ },
+ "PUT /api/phone/push/webhook": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "url": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   503
+  ]
+ },
+ "PUT /api/profile/avatar": {
+  "query": [],
+  "body": null,
+  "errors": [
+   400,
+   401,
+   403
+  ]
+ },
+ "PUT /api/profile/name": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "name": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403
+  ]
+ },
+ "PUT /api/workspaces/:id/docs/:key": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "content": {
+     "t": [
+      "string"
+     ]
+    },
+    "include": {
+     "t": [
+      "boolean"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409,
+   413,
+   422,
+   500
+  ]
+ },
+ "PUT /api/workspaces/:id/side-limit": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "limit": {
+     "t": [
+      "number"
+     ]
+    }
+   }
+  },
+  "errors": [
+   400,
+   401,
+   403,
+   404,
+   409
+  ]
+ }
+}

@@ -1,0 +1,80 @@
+.mobile-header.mobile-private-header { min-height: 52px; padding-block: var(--space-1); padding-inline: var(--space-2); gap: var(--space-1); }
+.mobile-header.mobile-private-header > .avatar-image { flex: none; width: 36px; height: 36px; margin: var(--space-1); }
+.mobile-messages .message-identity > .avatar-image { margin: var(--space-1); }
+.mobile-private-name { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.mobile-private-name strong { min-width: 0; }
+.mobile-private-name button.ui-button.mobile-rename-trigger { flex: 0 1 auto; min-width: var(--control-touch-size); min-height: var(--control-touch-size); max-width: 100%; justify-content: flex-start; gap: var(--space-1); padding: 0; border-radius: var(--radius-control); text-align: left; }
+.mobile-private-name .mobile-rename-pencil { flex: none; color: var(--ink-muted); }
+.mobile-private-name .mobile-status-link { flex: none; }
+:where(.mobile-shell .rename-dialog) input.ui-field-control { border-color: var(--ink-muted); }
+.mobile-private-header .mobile-heading small.human-review-hold-label { display: block; font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--warning-ink); white-space: normal; overflow-wrap: anywhere; }
+.mobile-conversation { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.mobile-conversation > :is(.live-feed-notice, .login-expiry-banner, .ui-status-message, .companion-dormant-notice) { position: relative; z-index: 2; }
+.mobile-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-anchor: none; gap: 24px; padding: 20px 16px; overscroll-behavior-y: contain; background: transparent; }
+.mobile-messages > .mobile-private-shelf { position: sticky; inset-block-end: 0; z-index: 1; flex: none; margin-block-start: auto; pointer-events: none; }
+/* 空架子不该多占一份 gap；负边距放在前一项上：放在架子自己身上会顶掉 margin-block-start:auto，短对话里「回到最新」就浮在最后一条上 */
+.mobile-messages:has(> .mobile-private-shelf .mobile-private-attachments:empty) > :nth-last-child(2) { margin-block-end: calc(-1 * var(--conversation-group-gap)); }
+.mobile-messages:has(> .mobile-private-shelf .mobile-private-attachments:not(:empty)) { padding-block-end: 0; }
+.mobile-private-shelf > .jump-latest-dock { position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + var(--space-1)); height: auto; padding: 0; }
+.mobile-private-shelf .jump-latest-button { pointer-events: auto; }
+.mobile-private-attachments > .attachment-list { pointer-events: auto; }
+.mobile-messages .chat-message { width: 94%; }
+.mobile-messages .chat-message.user-message { width: 88%; }
+.mobile-messages .message-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.mobile-messages .message-identity strong { font-size: var(--font-body); }
+.mobile-messages .turn-process-summary, .mobile-messages .trace-block summary, .mobile-messages .thought-row summary, .mobile-messages .stderr-collapsible summary, .mobile-messages .command-output summary { min-height: var(--control-touch-size); }
+.mobile-messages .turn-process-summary > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mobile-messages .attachment-list { display: flex; gap: 8px; --attachment-max-height: 220px; }
+.mobile-messages .attachment-card { max-width: 100%; overflow-wrap: anywhere; }
+.mobile-messages .attachment-image img { max-width: 100%; max-height: var(--attachment-max-height); }
+.mobile-messages .attachment-card--sized { --attachment-display-width: min(var(--attachment-width), var(--attachment-max-height) * var(--attachment-ratio)); width: var(--attachment-display-width); min-width: min(100%, var(--control-touch-size)); }
+.mobile-messages .attachment-card--sized .attachment-image, .mobile-messages .attachment-card--sized button.ui-button.attachment-image { display: grid; place-items: center; justify-content: normal; width: 100%; min-width: 0; padding: 0; }
+.mobile-messages .attachment-card--sized .attachment-image > :is(span, img) { width: min(100%, var(--attachment-display-width)); aspect-ratio: var(--attachment-ratio); }
+.mobile-messages .attachment-card--sized .attachment-image > span { display: grid; place-items: center; overflow: hidden; }
+.mobile-messages .attachment-card--sized .attachment-image > img { display: block; object-fit: contain; }
+.mobile-messages .command-row { flex-wrap: wrap; }
+.mobile-composer { position: relative; flex: none; padding: 5px 14px 7px; background: transparent; }
+.mobile-attachment-notice { margin: var(--space-1) var(--space-1) 0; font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--ink-muted); }
+.mobile-input-frame { border: 1px solid var(--border-card); border-radius: 23px; background: var(--surface-strong); box-shadow: var(--shadow-card); }
+.mobile-input-seat { display: flex; align-items: flex-end; gap: 0; padding: 2px 1px 2px 3px; }
+.mobile-composer textarea { display: block; flex: 1; min-width: 0; width: 100%; resize: none; border: 0; background: transparent; border-radius: var(--radius-input); padding: 11px 6px; --mobile-ta-max: 154px; min-height: var(--control-touch-size); max-height: var(--mobile-ta-max); }
+:root[data-mobile-kb-hide-caret='1'] .mobile-composer textarea { caret-color: transparent; }
+.mobile-input-frame:focus-within { border-color: var(--ink-accent); }
+.mobile-composer textarea:focus, .mobile-composer textarea:focus-visible { outline: none; box-shadow: none; }
+.mobile-composer textarea::placeholder { color: var(--ink-muted); }
+.mobile-shell .mobile-input-seat .mobile-send { position: relative; isolation: isolate; color: var(--surface-strong); }
+.mobile-input-seat .mobile-send::before { position: absolute; z-index: -1; content: ''; width: 34px; height: 34px; border-radius: var(--radius-round); background: var(--surface-send); }
+.mobile-input-seat .mobile-send:disabled::before { background: var(--surface-send-disabled); }
+.mobile-image-picker { display: none; }
+.mobile-composer > :where(.ui-status-message) { margin: var(--space-2) 0; }
+.mobile-mention-menu { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: calc(100% + 4px); max-height: 35dvh; overflow: auto; padding: 6px; border: 1px solid var(--border-card); border-radius: 18px; background: var(--surface-dialog); box-shadow: var(--shadow-popup); }
+.mobile-mention-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: var(--radius-card); text-align: left; font-size: var(--font-control); line-height: var(--line-control); }
+.mobile-mention-menu img, .mobile-mention-initial { width: 24px; height: 24px; border-radius: var(--radius-round); flex: none; }
+.mobile-mention-initial { display: grid; place-items: center; background: var(--surface-selected); color: var(--ink-muted); }
+.mobile-mention-menu button > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.mobile-mention-menu small { display: block; font-size: var(--font-aux); line-height: var(--line-aux); color: var(--ink-muted); }
+:is(.mobile-composer, .mobile-private-attachments) > .attachment-list { --mobile-kb-att-cap: 80px; --mobile-kb-att-img-min: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-height: 20dvh; overflow: auto; padding: var(--space-1) var(--space-1) var(--space-2); margin: 0; background: transparent; }
+:root[data-mobile-keyboard=open] :is(.mobile-composer, .mobile-private-attachments) > .attachment-list { max-height: var(--mobile-kb-att-height, var(--mobile-kb-att-cap)); }
+:is(.mobile-composer, .mobile-private-attachments) :is(.attachment-card, .attachment-draft) { position: relative; max-width: 100%; }
+:is(.mobile-composer, .mobile-private-attachments) .image-card { background: transparent; }
+.mobile-shell .file-card { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 10px 12px; border: 1px solid var(--border-card); border-radius: 13px; background: var(--surface-card); }
+:is(.mobile-composer, .mobile-private-attachments) .file-card { padding-right: calc(var(--space-8) + var(--space-4)); }
+.mobile-shell .file-thumbnail { display: grid; justify-items: center; gap: 3px; flex: none; width: 30px; font: var(--font-aux)/var(--line-aux) var(--ui); color: var(--ink-muted); }
+.mobile-shell .file-info { display: grid; gap: 5px; min-width: 0; }
+.mobile-shell .file-name { overflow-wrap: anywhere; font-size: var(--font-control); line-height: var(--line-control); }
+.mobile-shell .file-meta { font-size: var(--font-aux); line-height: var(--line-aux); color: var(--ink-muted); }
+:is(.mobile-composer, .mobile-private-attachments) .attachment-image, :is(.mobile-composer, .mobile-private-attachments) button.ui-button.attachment-image { padding: 0; }
+.mobile-shell .attachment-image, .mobile-shell button.ui-button.attachment-image { border: 0; border-radius: 22px; background: var(--surface); }
+.mobile-shell .attachment-image:is(:hover,:active):not(:disabled), .mobile-shell button.ui-button.attachment-image:is(:hover,:active):not(:disabled) { background: var(--surface); scale: none; }
+.mobile-shell button.ui-button.attachment-file-button { display: flex; align-items: center; inline-size: auto; }
+:is(.mobile-composer, .mobile-private-attachments) .attachment-image img { display: block; max-width: 110px; max-height: 100px; border-radius: var(--radius-card); }
+:root[data-mobile-keyboard=open] :is(.mobile-composer, .mobile-private-attachments) .attachment-image img { max-height: max(var(--mobile-kb-att-img-min), calc(var(--mobile-kb-att-height, var(--mobile-kb-att-cap)) - var(--space-1) - var(--space-2))); }
+:is(.mobile-composer, .mobile-private-attachments) .remove-attachment { position: absolute; top: 0; right: 0; }
+.mobile-shell .approval-card-frame { width: 100%; }
+.mobile-messages .approval-card summary { min-height: var(--control-touch-size); display: flex; align-items: center; }
+.mobile-shell .approval-actions { grid-template-columns: 1fr; }
+.mobile-messages .approval-card.resolved > :not(.approval-result) { display: none; }
+.mobile-messages .approval-card.resolved .approval-result { margin: 0; }
+.mobile-shell .todo-panel-popup { background: var(--surface-dialog); color: inherit; border: 1px solid var(--border-light); border-radius: 18px; box-shadow: var(--shadow-popup); }
+.mobile-shell .todo-panel-heading > button { flex: none; min-height: var(--control-touch-size); min-width: var(--control-touch-size); }
+.mobile-shell .todo-panel-item, .mobile-shell .todo-panel-empty { font-size: var(--font-control); }

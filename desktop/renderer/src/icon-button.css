@@ -1,0 +1,6 @@
+button.ui-icon-button{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:var(--icon-button-size);height:var(--icon-button-size);min-width:var(--icon-button-size);min-height:var(--icon-button-size);padding:0;border:var(--control-border-width) solid transparent;border-radius:var(--radius-round);background:transparent;color:var(--ink-muted);font:var(--font-section)/var(--line-section) var(--ui);cursor:pointer;touch-action:manipulation;--icon-button-size:var(--control-height)}
+button.ui-icon-button[data-size=compact]{--icon-button-size:var(--control-height-compact)}
+button.ui-icon-button:where(:hover:not(:disabled),[aria-pressed=true],[inert][data-button-preview=hover]:not(:disabled)){background:var(--surface-selected);color:var(--ink)}
+button.ui-icon-button:is(:active,:where([inert][data-button-preview=active])):not(:disabled){scale:.9;background:var(--surface-button);color:var(--ink)}
+button.ui-icon-button:disabled{opacity:var(--control-disabled-opacity);cursor:not-allowed}
+button.ui-icon-button:is(:focus-visible,:where([inert][data-button-preview=focus])){outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}

@@ -1,0 +1,15 @@
+/* 手机进出页面的舞台。时长/缓动只写在这里（--mnav-ms / --mnav-ease），JS（pageTransition.js）读它播 WAAPI，文件页的 CSS 动画也用同一份。
+   「减少动态效果」：JS 侧直接不播（一下换掉），文件页那条由 mobile.css:64 的总闸关掉。 */
+.mobile-shell { --mnav-ms: 240ms; --mnav-ease: ease-out; }
+.mnav-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.mnav-page { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--canvas-gradient); }   /* 转场两页并存：当前页要有自己的不透明底才遮得住旧页（rev1 B4：穿透重叠） */
+.mnav-page.mnav-under { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+/* 文件页退场要露出下面那页（rev1 B4）：mobile-files.css 那条“开着时藏住兄弟”只在开着时成立，退场一开始就恢复可见 */
+.mobile-shell.mobile-file-open.files-leaving > :not(.mobile-file-page) { visibility: visible; }
+/* 文件页算一层：每次开都是新挂载，装载动画用 CSS 就够（不会重挂，没有不重跑的问题） */
+@keyframes mnav-file-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes mnav-file-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.mobile-shell .mobile-file-page { animation: mnav-file-in var(--mnav-ms) var(--mnav-ease); }
+.mobile-shell.files-leaving .mobile-file-page { animation: mnav-file-out var(--mnav-ms) var(--mnav-ease) forwards; }
+@keyframes mnav-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+.mobile-shell .window-settings[open] { animation: mnav-sheet-in var(--mnav-ms) var(--mnav-ease); }

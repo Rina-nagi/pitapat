@@ -1,0 +1,34 @@
+import React from 'react';
+import { SignInIcon } from '@phosphor-icons/react/dist/csr/SignIn';
+import { TrayArrowDownIcon } from '@phosphor-icons/react/dist/csr/TrayArrowDown';
+import { BookOpenTextIcon } from '@phosphor-icons/react/dist/csr/BookOpenText';
+import { PlusIcon } from '@phosphor-icons/react/dist/csr/Plus';
+import { SlidersHorizontalIcon } from '@phosphor-icons/react/dist/csr/SlidersHorizontal';
+import { CaretDownIcon } from '@phosphor-icons/react/dist/csr/CaretDown';
+import { DotsThreeIcon } from '@phosphor-icons/react/dist/csr/DotsThree';
+import { XIcon } from '@phosphor-icons/react/dist/csr/X';
+import { ArrowClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowClockwise';
+import { StackIcon } from '@phosphor-icons/react/dist/csr/Stack';
+import { CheckIcon } from '@phosphor-icons/react/dist/csr/Check';
+import { SidebarSimpleIcon } from '@phosphor-icons/react/dist/csr/SidebarSimple';
+import { TerminalWindowIcon } from '@phosphor-icons/react/dist/csr/TerminalWindow';
+import { KanbanIcon } from '@phosphor-icons/react/dist/csr/Kanban';
+import { GitBranchIcon } from '@phosphor-icons/react/dist/csr/GitBranch';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
+import { ArrowLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowLeft';
+import { FlagIcon } from '@phosphor-icons/react/dist/csr/Flag';
+import { ClockIcon } from '@phosphor-icons/react/dist/csr/Clock';
+import { ChatCircleIcon } from '@phosphor-icons/react/dist/csr/ChatCircle';
+import { PaperPlaneTiltIcon } from '@phosphor-icons/react/dist/csr/PaperPlaneTilt';
+import { CheckCircleIcon } from '@phosphor-icons/react/dist/csr/CheckCircle';
+import { PaperclipIcon } from '@phosphor-icons/react/dist/csr/Paperclip';
+import { DevicesIcon } from '@phosphor-icons/react/dist/csr/Devices';
+import { CaretRightIcon } from '@phosphor-icons/react/dist/csr/CaretRight';
+import { CaretUpIcon } from '@phosphor-icons/react/dist/csr/CaretUp';
+import { HouseIcon } from '@phosphor-icons/react/dist/csr/House';
+import { ListBulletsIcon } from '@phosphor-icons/react/dist/csr/ListBullets';
+const icons = { attachment: PaperclipIcon, login: SignInIcon, import: TrayArrowDownIcon, guide: BookOpenTextIcon, plus: PlusIcon, panel: SlidersHorizontalIcon, chevron: CaretDownIcon, dots: DotsThreeIcon, close: XIcon, forge: ArrowClockwiseIcon, compress: StackIcon, check: CheckIcon, sidebar: SidebarSimpleIcon, console: TerminalWindowIcon, orders: KanbanIcon, threads: GitBranchIcon, search: MagnifyingGlassIcon, back: ArrowLeftIcon, goal: FlagIcon, time: ClockIcon, message: ChatCircleIcon, forward: PaperPlaneTiltIcon, complete: CheckCircleIcon, devices: DevicesIcon, next: CaretRightIcon, up: CaretUpIcon, home: HouseIcon, list: ListBulletsIcon };
+export default function Icon({ name, size = 20, ...props }) {
+  const Glyph = icons[name];
+  return <Glyph size={size} weight="light" aria-hidden="true" {...props} />;
+}
