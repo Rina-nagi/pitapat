@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { createFakeProcess } = require('./fixtures/pi-fixture');
+const { createFakeProcess, readSessionTailWithRepoPi } = require('./fixtures/pi-fixture');
 const { spawn: spawnChild } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -189,6 +189,7 @@ function fixture(t, overrides = {}) {
   const subject = new PiHandoffPrewrite(cfg, {
     spawn, scopedTokens: overrides.scopedTokens || scopedTokens,
     fs: overrides.fs,
+    readSessionTail: overrides.readSessionTail || readSessionTailWithRepoPi,
     createMcpConfig: overrides.createMcpConfig || createMcpConfig,
     openThreadRows: overrides.openThreadRows,
     threadRowsTimeoutMs: overrides.threadRowsTimeoutMs,

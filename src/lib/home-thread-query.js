@@ -14,10 +14,8 @@ function emptyThreads(query) {
 }
 
 function homeThreadQuery(query, manager, scope, mousecrew) {
-  const modern = ['limit', 'cursor', 'thread', 'counts'].some(key => query[key] !== undefined);
   const params = new URLSearchParams();
-  const keys = modern ? Object.keys(query) : ['archived', 'project', 'kind', 'parent', 'space', 'status', 'mapped'];
-  for (const key of keys) {
+  for (const key of Object.keys(query)) {
     const value = query[key];
     if (key === 'owner' || value === undefined) continue;
     const target = !mousecrew && key === 'archived' ? 'include_archived' : key;
@@ -28,22 +26,21 @@ function homeThreadQuery(query, manager, scope, mousecrew) {
       params.append(target, !mousecrew && key === 'archived' ? '1' : mapped);
     }
   }
-  if (!modern) return { endpoint: `/api/threads${params.size ? `?${params}` : ''}`, modern };
   const counts = query.counts !== undefined;
   let owners = [...new Set((Array.isArray(query.owner) ? query.owner : query.owner === undefined ? [] : [query.owner])
     .flatMap(owner => ownerNames(owner, manager)))];
-  if (query.owner !== undefined && !owners.length) return { empty: emptyThreads(query), modern };
+  if (query.owner !== undefined && !owners.length) return { empty: emptyThreads(query) };
   const spaces = (Array.isArray(query.space) ? query.space : [query.space ?? 'public'])
     .map(space => mapValue('space', space, 'local'));
   if (scope.privateMode !== 'all' && (counts || scope.privateMode === 'none')) {
-    if (spaces.includes('private')) return { empty: emptyThreads(query), modern };
+    if (spaces.includes('private')) return { empty: emptyThreads(query) };
     if (spaces.includes('all')) params.set('space', mapValue('space', 'public', mousecrew ? 'local' : 'home'));
   } else if (spaces.includes('private') && scope.privateMode === 'owner') {
-    if (!scope.owner || (owners.length && !owners.includes(scope.owner))) return { empty: emptyThreads(query), modern };
+    if (!scope.owner || (owners.length && !owners.includes(scope.owner))) return { empty: emptyThreads(query) };
     owners = [scope.owner];
   }
   for (const owner of owners) params.append('owner', owner);
-  return { endpoint: `/api/threads${params.size ? `?${params}` : ''}`, modern };
+  return { endpoint: `/api/threads${params.size ? `?${params}` : ''}` };
 }
 
 function homeThreadPage(payload, localThread) {

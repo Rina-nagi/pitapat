@@ -36,11 +36,7 @@ function mouseConfigError(body, { claudeAccountsDir, lstat = (p) => require('fs'
   if (body.permissions !== undefined && !['ask', 'never'].includes(body.permissions)) {
     return 'permissions must be "ask" or "never"';
   }
-  for (const key of ['localMcp', 'kimiCu']) {
-    if (body[key] !== undefined && typeof body[key] !== 'boolean') {
-      return `${key} must be a boolean`;
-    }
-  }
+  if (body.kimiCu !== undefined && typeof body.kimiCu !== 'boolean') return 'kimiCu must be a boolean';
   try { launchOptions(body); } catch (error) { return error.message; }
   if (body.contextLimit !== undefined
       && (!Number.isInteger(body.contextLimit) || body.contextLimit < 1)) {
@@ -90,7 +86,6 @@ function buildWindowEntry({ workspace, body, id }) {
       transport: 'local',
       runner: body.runner,
       permissions: body.permissions || 'ask',
-      localMcp: body.localMcp !== false,
       kimiCu: body.kimiCu !== false,
       compactKind: body.compactKind === undefined
         ? defaultCompactKind({ companionWorkspace: isCompanionWorkspace(workspace) }) : body.compactKind,

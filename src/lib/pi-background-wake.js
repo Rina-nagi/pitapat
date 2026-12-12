@@ -34,7 +34,7 @@ class PiBackgroundWake {
     if (!this.runtime || this.runtime._destroyed) return 'the window was torn down';
     if (!this._queues()) return 'this runner does not queue wake turns';
     if (!signal.taskId) return 'the signal carried no task id';
-    if (signal.processGone) return 'the pi process was already gone';
+    if (signal.processGone) return 'the brain process was already gone';
     if (this.queued()) return 'a wake is already queued';
     if (this.runtime._stopping) return 'the window is stopping';
     return null;
@@ -108,8 +108,8 @@ class PiBackgroundWake {
     const line = `${task.id} (${task.label || 'unlabelled'}): ${task.status}`;
     if (!restarted) return line;
     return task.logPath
-      ? `${line} — ended before a pi restart, so background_output no longer has it; its log is ${task.logPath}`
-      : `${line} — ended before a pi restart, so background_output no longer has it`;
+      ? `${line} — ended before a process restart, so background_output no longer has it; its log is ${task.logPath}`
+      : `${line} — ended before a process restart, so background_output no longer has it`;
   }
 }
 

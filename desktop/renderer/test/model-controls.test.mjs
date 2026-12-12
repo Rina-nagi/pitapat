@@ -21,7 +21,15 @@ function mounted(file, initial) {
   const frames = new Map(), listeners = new Map(); let frame, effects = [], props = { capabilities: { modelSelection: true, modelRequired: initial.runner === 'pi' }, provider: initial.runner === 'claude' ? 'claude' : 'provider-a', client: { revision: () => 0, api: async () => ({ models: [{ id: 'provider-model', name: 'Provider model' }] }) }, onReadKimiCu: async () => ({ installed: false }), ...initial };
   const hooks = { ...React,
     useContext: context => context._currentValue,
-    useState(value) { const slots = frame.slots, i = frame.cursor++; if (!(i in slots)) slots[i] = value; return [slots[i], update => slots[i] = typeof update === 'function' ? update(slots[i]) : update]; },
+    useState(value) {
+      const slots = frame.slots, i = frame.cursor++;
+      if (!(i in slots)) {
+        const state = { value: typeof value === 'function' ? value() : value };
+        state.set = update => { state.value = typeof update === 'function' ? update(state.value) : update; };
+        slots[i] = state;
+      }
+      return [slots[i].value, slots[i].set];
+    },
     useRef(value) { const i = frame.cursor++; return frame.slots[i] ||= { current: value }; },
     useEffect(fn, deps) { const slots = frame.slots, i = frame.cursor++, previous = slots[i]; if (!previous || !deps || deps.some((item, at) => !Object.is(item, previous.deps[at]))) effects.push(() => { previous?.cleanup?.(); slots[i] = { deps, cleanup: fn() }; }); },
     useCallback(fn, deps) { const slots = frame.slots, i = frame.cursor++, previous = slots[i]; if (!previous || deps.some((item, at) => !Object.is(item, previous.deps[at]))) slots[i] = { deps, value: fn }; return slots[i].value; },

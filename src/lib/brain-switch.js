@@ -117,7 +117,8 @@ function createBrainSwitch({ manager, prepare, validate, commit, afterReplace },
       const prepared = prepareTarget(id, body);
       if (!prepared.ok) return prepared;
       request.to = windowBrain(prepared.config);
-      const forged = forgeCarry(id, prepared.config, runtime, { summary, messages, keepFromIndex, relayOptions });
+      const forged = forgeCarry(id, prepared.config, runtime, { summary, messages, keepFromIndex, relayOptions,
+        afterMs: carried === 'prewrite' ? prewritten?.startedAt : undefined });
       runtime.cancelSessionChangeWork(token, 'brain switch');
       stage = 'roster_update_failed';
       commit(prepared, cfg => {

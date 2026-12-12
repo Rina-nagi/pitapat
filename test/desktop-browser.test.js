@@ -765,6 +765,11 @@ test('desktop main binds each browser IPC channel to the controller owner', asyn
       if (name === './AppLoginItem') return class { sync() {} read() {} set() {} };
       if (name === './registerAppSettingsHandlers') return require('../desktop/main/registerAppSettingsHandlers');
       if (name === './registerDeviceHandlers') return require('../desktop/main/registerDeviceHandlers');
+      if (name === './registerProfileHandlers') return require('../desktop/main/registerProfileHandlers');
+      if (name === './registerCallHandlers') return require('../desktop/main/registerCallHandlers');
+      if (name === './openMicrophoneSettings') return require('../desktop/main/openMicrophoneSettings');
+      if (name === './registerLoginLinkHandlers') return require('../desktop/main/registerLoginLinkHandlers');
+      if (name === './CallWindow') return class { devicesChanged() {} hangUp() {} };
       if (name === './DeviceService') return class extends inert { hubDevices() { return []; } setLinkService() {} setMemberKeyStore() {} };
       if (name === './DeviceLinkService') return class extends inert { setMemberOffer() {} };
       if (name === './RemotePhoneDoor') return class extends inert { changed() {} };

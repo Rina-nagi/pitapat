@@ -140,6 +140,28 @@ test('连不上：读回 unreachable，底下的错误挂在 cause 上', async (
   );
 });
 
+test('流式下载只限空闲：持续有字节即使整份慢也成功，停住则真断', async t => {
+  const { base, closed } = await peer(t, (req, res) => {
+    res.writeHead(200);
+    let count = 0;
+    res.write('a');
+    if (req.url === '/idle') return;
+    const timer = setInterval(() => {
+      res.write('b');
+      if (++count === 8) { clearInterval(timer); res.end(); }
+    }, 15);
+    res.on('close', () => clearInterval(timer));
+  });
+  const slow = await outboundRequest({ url: base + '/active', idleTimeoutMs: 100, maxBytes: 50 });
+  const chunks = [];
+  for await (const chunk of slow.stream()) chunks.push(chunk);
+  assert.equal(Buffer.concat(chunks).toString(), 'abbbbbbbb');
+  const idle = await outboundRequest({ url: base + '/idle', idleTimeoutMs: 60 });
+  await assert.rejects(async () => { for await (const chunk of idle.stream()) assert.equal(chunk.toString(), 'a'); }, error => error.code === 'timeout');
+  for (let i = 0; i < 40 && !closed.includes('/idle'); i++) await new Promise(resolve => setTimeout(resolve, 25));
+  assert.ok(closed.includes('/idle'));
+});
+
 test('正文读完了外面才撤：也读回 cancelled', async (t) => {
   const { base } = await peer(t, (req, res) => {
     res.writeHead(200, { 'content-type': 'text/plain' });

@@ -8,6 +8,7 @@ const http = require('node:http');
 const express = require('express');
 const { open } = require('../src/db');
 const ConversationRepository = require('../src/lib/ConversationRepository');
+const { sessionIndex } = require('../src/lib/ConversationExportPages');
 const createRoundsRouter = require('../src/routes/rounds');
 const ReferenceService = require('./fixtures/retract-reference/retract-service');
 const { temporaryRoot } = require('./server-cli-fixture.cjs');
@@ -62,6 +63,67 @@ test('paged and single-round HTTP preserve the legacy result and reject invalid 
     assert.equal(invalid.body.code, 'invalid_query');
   }
   assert.equal(after, 1);
+});
+
+test('paged HTTP jumps over old sessions and keeps the current page and single-round check', async t => {
+  const h = await fixture(t);
+  h.store.db.prepare('UPDATE messages SET ts = ?, metadata = ?').run('2025-01-01T00:00:00.000Z', JSON.stringify({ localSessionId: 'previous' }));
+  for (let i = 0; i < 400; i++) h.store.msg.insert.run('dm-window', 'user', 'old', '2025-01-01T00:00:00.000Z', '{}');
+  const data = { dm: true, localSessionId: 'current', executionTurnId: 'new', retractBoundary: { runner: 'pi', sessionId: 'pi-session',
+    boundary: { sessionId: 'pi-session', entryId: 'head' }, turnId: 'new', startedAfterMessageId: 402, preceding: [], queuedMessageIds: [] } };
+  const target = Number(h.store.msg.insert.run('dm-window', 'user', 'current', '2026-01-02T00:00:01.000Z', JSON.stringify(data)).lastInsertRowid);
+  const answer = Number(h.store.msg.insert.run('dm-window', 'assistant', 'answer', '2026-01-02T00:00:02.000Z', '{}').lastInsertRowid);
+  h.runtime.sessions[0].startedAt = '2026-01-02T00:00:00.000Z';
+  const first = await h.get('?from=1&limit=1');
+  assert.deepEqual(first.body, { rounds: [{ messageId: target, clientMessageId: null, turnId: 'new', directMessage: true }], next: answer });
+  assert.deepEqual((await h.get(`?from=${answer}&limit=1`)).body, { rounds: [], next: null });
+  assert.equal((await h.get(`?messageId=${target}`)).body.round.messageId, target);
+});
+
+for (const start of ['unknown', 'untrusted']) test(`paged HTTP ignores ${start} session timestamps when rows carry the current identity`, async t => {
+  const h = await fixture(t);
+  if (start === 'unknown') h.runtime.sessions = [];
+  else h.runtime.sessions[0].startedAt = '2026-01-02T00:00:00.000Z';
+  const page = await h.get(`?from=${h.target}&limit=1`);
+  assert.equal(page.status, 200);
+  assert.equal(page.body.next, h.answer);
+  assert.equal(page.body.rounds[0].messageId, h.target);
+  assert.deepEqual((await h.get(`?from=${h.answer}&limit=1`)).body, { rounds: [], next: null });
+  assert.equal((await h.get(`?messageId=${h.target}`)).body.round.messageId, h.target);
+});
+
+test('paged HTTP stops at an empty page when the current session has no marked rows', async t => {
+  const h = await fixture(t);
+  assert.equal((await h.get(`?from=${h.target}&limit=1`)).body.rounds[0].messageId, h.target);
+  h.runtime.localSessionId = 'not-recorded';
+  assert.deepEqual(await h.get(`?from=${h.target}&limit=1`), { status: 200, body: { rounds: [], next: null } });
+});
+
+test('paged HTTP preserves from and next when the session index is missing', async t => {
+  const h = await fixture(t);
+  const reference = new ReferenceService({ manager: h.manager, store: h.store, archive: h.archive }).list('window');
+  const index = h.store.db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?");
+  assert.equal(index.get(sessionIndex)?.name, sessionIndex);
+  h.store.db.exec(`DROP INDEX ${sessionIndex}`);
+  assert.equal(index.get(sessionIndex), undefined, 'the session index is absent immediately before the HTTP request');
+  const page = await h.get(`?from=${h.target}&limit=1`);
+  assert.equal(page.status, 200);
+  assert.equal(page.body.next, h.answer, 'a missing index must not terminate pagination');
+  assert.deepEqual(page.body.rounds, reference.rounds.map(({ after, ...round }) => round));
+});
+
+test('paged HTTP resolves its lower bound with the existing covering session index', async t => {
+  const h = await fixture(t), plans = [];
+  const prepare = h.store.db.prepare;
+  t.mock.method(h.store.db, 'prepare', function (sql, ...args) {
+    if (/^SELECT MIN\(id\)/.test(sql)) {
+      plans.push(prepare.call(this, `EXPLAIN QUERY PLAN ${sql}`).all('dm-window', h.runtime.localSessionId));
+    }
+    return prepare.call(this, sql, ...args);
+  });
+  assert.equal((await h.get(`?from=${h.target}&limit=1`)).body.rounds[0].messageId, h.target);
+  assert.equal(plans.length, 1);
+  assert.ok(plans[0].some(row => row.detail.includes(`USING COVERING INDEX ${sessionIndex}`)), JSON.stringify(plans[0]));
 });
 
 test('paged HTTP does not read the session file, but a click rechecks it', async t => {

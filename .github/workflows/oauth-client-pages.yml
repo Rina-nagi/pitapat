@@ -1,0 +1,34 @@
+name: OAuth client metadata
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/oauth-site/**'
+      - '.github/workflows/oauth-client-pages.yml'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: oauth-client-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.repository == 'Rina-nagi/pitapat'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: src/oauth-site
+      - name: Deploy metadata
+        id: deployment
+        uses: actions/deploy-pages@v4

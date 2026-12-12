@@ -132,7 +132,7 @@ function Host() {
     connected: true,
     draft: state.draft,
     onChange: draft => window.pwaProbe.set({ draft }),
-    onSend: async () => true,
+    onSend: async () => { window.sends = (window.sends || 0) + 1; return true; },
     pending: false,
     attachments: state.attachments,
     onAddFiles: () => '',

@@ -123,7 +123,7 @@ test('compaction, failed sends, ordinary queue, attachments, incomplete and unkn
   const compaction = { phase: 'done', count: 2, tokensBefore: 100, tokensAfter: 10 };
   assert.equal(boardRows({ ...base, compaction })[0].compaction, compaction);
   const rows = boardRows({ ...base, role: 'user', attachments: [{ name: 'picture.png' }, { name: 'notes.txt' }], sendFailed: 'offline', queueAhead: 2, phase: 'incomplete' });
-  assert.deepEqual(rows.map(row => row.text), ['original <literal>', 'picture.png', 'notes.txt', 'send failed · offline', 'Turn incomplete · output above is kept']);
+  assert.deepEqual(rows.map(row => row.text), ['original <literal>', 'picture.png', 'notes.txt', 'send failed · offline', '这一轮没做完，上面的都留着']);
   assert.equal(rows[3].kind, 'error');
   assert.equal(boardRows({ ...base, queueAhead: 1 }).at(-1).text, 'queued · 1 turn ahead');
   assert.equal(boardRows({ ...base, queueAhead: 2 }).at(-1).text, 'queued · 2 turns ahead');

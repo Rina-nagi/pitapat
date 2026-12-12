@@ -116,7 +116,12 @@ function compareRequests(asked, sources) {
 
 function writeRequests(asked, allowRemove) {
   const loaded = readRequests();
-  const next = allowRemove ? asked : requests.union(loaded.value || {}, asked);
+  const next = requests.union(loaded.value || {}, asked);
+  for (const key of Object.keys(next)) {
+    if (!lib.removalAllowed(key, allowRemove)) continue;
+    if (key in asked) next[key] = asked[key];
+    else delete next[key];
+  }
   fs.mkdirSync(path.dirname(requestsPath()), { recursive: true });
   fs.writeFileSync(requestsPath(), `${JSON.stringify(next, null, 1)}\n`);
   console.log(`写请求样子：${requestsPath()}，共 ${Object.keys(next).length} 个口子`);
@@ -128,9 +133,10 @@ function writeLock(records, rows, file, asked) {
     return;
   }
   const existing = loadLock() || {};
-  const allowRemove = process.env.API_V1_SHAPES_ALLOW_REMOVE === '1';
-  writeRequests(asked, allowRemove);
+  const permission = process.env.API_V1_SHAPES_ALLOW_REMOVE;
+  const allowRemove = !permission ? false : permission === '1' ? true : JSON.parse(permission);
   const result = lib.generateLock(records, rows, existing, allowRemove);
+  writeRequests(asked, allowRemove);
   fs.writeFileSync(file, `${JSON.stringify(result.lock, null, 1)}\n`);
   const total = Object.keys(result.lock).length;
   console.log(`写锁：${file}，共 ${total} 个口子（新加 ${result.addedKeys.length}）`);

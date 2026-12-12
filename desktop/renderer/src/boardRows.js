@@ -52,6 +52,6 @@ export default function boardRows(message, now, loginNeeded = false) {
   else if (message.interjection === 'pending') add('pending', 'queued · delivered after the current tool call');
   else if (message.interjection === 'undelivered') add('undelivered', 'not delivered');
   else if (Number.isSafeInteger(message.queueAhead) && message.queueAhead > 0) add('note', `queued · ${message.queueAhead} ${message.queueAhead === 1 ? 'turn' : 'turns'} ahead`);
-  if (message.timelineSegment?.final !== false && message.phase === 'incomplete') add('note', 'Turn incomplete · output above is kept');
+  if (message.timelineSegment?.final !== false && message.phase === 'incomplete') add('note', '这一轮没做完，上面的都留着');
   return rows;
 }

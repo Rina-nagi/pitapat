@@ -20,7 +20,7 @@ test('接 mousecrew 家时 v1 orders 和 threads 转发内部地址及原查询�
   const v1 = await bootV1(t, undefined, config);
   const internal = await bootV1(t, undefined, config);
   const v1Phone = await pair(v1), internalPhone = await pair(internal);
-  for (const route of ['/api/orders?limit=2', '/api/threads']) {
+  for (const route of ['/api/orders?limit=2', '/api/threads?limit=50']) {
     const before = received.length;
     const outside = await v1.call('GET', route.replace('/api/', '/api/v1/'), undefined, { token: v1Phone.token });
     assert.equal(outside.status, 200);

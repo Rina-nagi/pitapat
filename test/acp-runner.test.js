@@ -83,7 +83,8 @@ for (const permissions of ['ask', 'never']) test(`门：${permissions} 命令行
   const request = messages(r.proc).at(-1);
   assert.equal(request.method, 'session/new');
   assert.equal(request.params.cwd, r.root);
-  assert.equal(request.params.mcpServers.length, 2);
+  assert.deepEqual(request.params.mcpServers.map(server => server.name),
+    ['mousecrew_browser', 'mousecrew_crew', 'mousecrew_background']);
   assert.ok(request.params.mcpServers[0].headers.some(header => header.value === `Bearer ${TOKEN}`));
   assert.equal(r.signals.some(signal => signal.type === 'ready'), false);
   assert.deepEqual(r.reply('session/new', { sessionId: 'new-id' }), [
@@ -142,7 +143,7 @@ test('门：0600、令牌/MCP/headers不进agent文件；人格只拼一次、AG
   assert.equal(text.includes('mcpServers'), false);
   assert.equal(text.includes('headers'), false);
   assert.deepEqual(Object.keys(agent).sort(), ['allowedTools', 'description', 'name', 'prompt', 'tools']);
-  assert.deepEqual(agent.tools, [...KIRO_BUILTINS, '@mousecrew_browser', '@mousecrew_crew']);
+  assert.deepEqual(agent.tools, [...KIRO_BUILTINS, '@mousecrew_browser', '@mousecrew_crew', '@mousecrew_background']);
   assert.deepEqual(agent.allowedTools, []);
   assert.ok(agent.prompt.includes('SYSTEM-ONLY-7'));
   assert.ok(agent.prompt.includes('USER-7')); assert.equal(agent.prompt.includes('CLAUDE-7'), false);

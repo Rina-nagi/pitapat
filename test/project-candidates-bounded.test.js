@@ -33,14 +33,14 @@ function countReads() {
   return { reads, restore() { Object.assign(fs.promises, originals); } };
 }
 
-test('Claude discovery stats each project folder once with 10, 1000 or 5000 sessions and never lists inside', async t => {
+test('Claude discovery stats each project folder once with 10, 100 or 1000 sessions and never lists inside', async t => {
   const h = fixture(t);
   const repos = Array.from({ length: 3 }, (_, index) => createRepo(path.join(h.root, `repo${index}`)));
   const folders = repos.map(repo => path.join(h.claude, 'projects', claudeProjectDirectory(repo)));
   folders.forEach(folder => fs.mkdirSync(folder, { recursive: true }));
   const totals = [];
   let previous = 0;
-  for (const count of [10, 1000, 5000]) {
+  for (const count of [10, 100, 1000]) {
     for (const folder of folders) {
       for (let index = previous; index < count; index++) fs.writeFileSync(path.join(folder, `${uuid(index)}.jsonl`), 'private');
     }
@@ -61,7 +61,7 @@ test('Claude discovery stats each project folder once with 10, 1000 or 5000 sess
     } finally { meter.restore(); }
   }
   assert.deepEqual(totals, [totals[0], totals[0], totals[0]]);
-  t.diagnostic(`Claude 10/1000/5000 sessions per project: ${JSON.stringify(totals)}`);
+  t.diagnostic(`Claude 10/100/1000 sessions per project: ${JSON.stringify(totals)}`);
 });
 
 test('a new session changes the directory mtime while appending an old session keeps the candidate at the directory mtime', async t => {

@@ -40,10 +40,30 @@ async function regressionDriver({ buildDir, runtime, scene, output }) {
     await js('document.querySelector("[aria-label=选择模型]").click()');
     await wait('!!document.querySelector(".brain-favorites button") && !document.querySelector(".brain-favorites .ui-state-loading")');
     const click = label => js(`[...document.querySelectorAll('.brain-favorites button')].find(node => node.textContent === ${JSON.stringify(label)}).click()`);
-    if (scene === 'pending') {
+    const press = keyCode => { win.webContents.sendInputEvent({ type: 'keyDown', keyCode }); if (keyCode === 'Enter') win.webContents.sendInputEvent({ type: 'char', keyCode: '\r' }); win.webContents.sendInputEvent({ type: 'keyUp', keyCode }); };
+    const enterOn = async (open, target) => {
+      await js(`document.querySelector('[data-choice=${open}]').click()`);
+      await wait(`!!(${target})`);
+      await js(`(${target}).focus()`);
+      press('Enter');
+      await wait(`!document.querySelector('.choice-popover') && document.activeElement !== document.body`);
+      return js('document.activeElement.getAttribute("data-choice")');
+    };
+    if (scene === 'model-focus') {
+      press('Escape');
+      await wait('!document.querySelector(".choice-popover")');
+      report.afterListEnter = await enterOn('model', '[...document.querySelectorAll(".choice-option")].find(node => !node.closest(".brain-favorites") && node.textContent.startsWith("GPT-6 Astra"))');
+      report.afterCustomEnter = await enterOn('model', 'document.querySelector("#composer-model")');
+      assert.deepEqual([report.afterListEnter, report.afterCustomEnter], ['model', 'model']);
+    } else if (scene === 'effort-focus') {
+      press('Escape');
+      await wait('!document.querySelector(".choice-popover")');
+      report.afterEffortEnter = await enterOn('effort', '[...document.querySelectorAll("[aria-label=推理档位列表] .choice-option")].at(-1)');
+      assert.equal(report.afterEffortEnter, 'effort');
+    } else if (scene === 'pending') {
       await click('GPT-6 AstraChatGPT✓');
       await wait('!!favoriteSample.finishSwitch');
-      win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+      press('Escape');
       await wait('!document.querySelector(".choice-popover")');
       await js('document.querySelector("[aria-label=选择模型]").click()');
       await js('new Promise(resolve => requestAnimationFrame(resolve))');
@@ -72,7 +92,7 @@ async function regressionDriver({ buildDir, runtime, scene, output }) {
   finally { fs.writeFileSync(output, JSON.stringify(report)); win?.destroy(); app.exit(report.error ? 1 : 0); }
 }
 
-for (const [scene, title] of [['pending', 'real model controls retain a pending switch lock after Escape and reopening'], ['unconfirmed', 'real model controls preserve a saved favorite when its reread fails before another addition']]) test(title, () => {
+for (const [scene, title] of [['model-focus', 'real model selector returns focus to its trigger after Enter picks a listed model or saves a custom one'], ['effort-focus', 'real effort menu returns focus to its trigger after Enter picks a level'], ['pending', 'real model controls retain a pending switch lock after Escape and reopening'], ['unconfirmed', 'real model controls preserve a saved favorite when its reread fails before another addition']]) test(title, () => {
   const runtime = mkdtempSync(path.join(tmpdir(), 'favorite-regression-')), home = path.join(runtime, 'home'); mkdirSync(home);
   const output = path.join(runtime, 'report.json');
   writeFileSync(path.join(runtime, 'driver.cjs'), `(${regressionDriver.toString()})(${JSON.stringify({ buildDir: bundle, runtime, scene, output })})`);

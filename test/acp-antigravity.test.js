@@ -73,7 +73,7 @@ for (const permissions of ['ask', 'never']) test(`Kiro buildSpawnArgs 和改前�
   const { normalizeAgent } = require('../src/config');
   const cfg = normalizeAgent({ id: 'spawn-contract', runner: 'acp', transport: 'local', workDir: process.env.HOME,
     permissions, acp: { provider: 'kiro', model: 'fixture-model', env: { FIXTURE: 'inside' } } });
-  const runner = new AcpRunner(cfg, { createMcpConfig: () => ({ acp: () => [] }) });
+  const runner = new AcpRunner(cfg, { createMcpConfig: () => ({ acp: () => [] }), childEnvironment: env => ({ ...env }) });
   const launch = runner.buildSpawnArgs(null, false, {}, { RECALL_MARK: 'fixture' });
   t.after(launch.cleanup);
   assert.equal(launch.command, 'kiro-cli');

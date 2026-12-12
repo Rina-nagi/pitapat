@@ -17,21 +17,76 @@ const REASONS = Object.freeze({
   backend_restart: '后台在换窗中途重启',
 });
 
+// once = { key, until }: the same key is delivered only the first time until `until` (ms) has passed.
+function createOnce() {
+  const quietUntil = new Map();
+  return function first(once) {
+    if (!once?.key || !Number.isFinite(once.until)) return true;
+    const now = Date.now();
+    for (const [key, until] of quietUntil) if (until <= now) quietUntil.delete(key);
+    if (quietUntil.has(once.key)) return false;
+    quietUntil.set(once.key, once.until);
+    return true;
+  };
+}
+
 function createHomeFailureReporter({ manager, mainAgent, homeBridge = null, dispatcher = null,
   userReports = null, log = null }) {
   let missingHumanMentionLogged = false;
+  const first = createOnce();
   const writeLog = (agent, message) => {
     if (log) { log(agent, message); return; }
     manager.emit('log', { kind: 'log', agent, message, pairedWithFlow: true });
   };
   const send = async (agent, work, onFailure = null) => {
-    try { await work(); }
+    try { await work(); return true; }
     catch (error) {
       writeLog(agent, `failure report was not delivered: ${error.code || 'unknown'}`);
       if (onFailure) await onFailure(error);
+      return false;
     }
   };
-  return async function report(agent, message, {
+  // The delivery promise settles only when the main agent's whole turn ends; a turn that
+  // started already has the report, even if that turn fails later.
+  function deliverToMain(agent, window, message, caller) {
+    let started = false;
+    const deliver = dispatcher?.deliverDirect || manager.sendBackgroundMessage.bind(manager);
+    const onStart = () => { started = true; };
+    return send(agent, () => deliver(window, message, { showReply: false, caller, onStart }))
+      .then(delivered => delivered || started);
+  }
+  function homeAttempts(agent, cfg, message, { sender, mentionHuman, skipOwn, caller }) {
+    const main = mainAgent.resolve();
+    const skipMain = skipsMainAgent(skipOwn, { windowId: agent, workspace: cfg?.workspace }, main);
+    if (skipMain && skipOwn === 'workspace') return [];
+    const attempts = [];
+    const toHuman = mentionHuman || skipMain;
+    if (main.window && !skipMain) attempts.push(deliverToMain(agent, main.window, message, caller));
+    const mentions = [];
+    if (!main.window && homeBridge?.config.mainAgentMention) {
+      mentions.push(`@${homeBridge.config.mainAgentMention}`);
+    }
+    if (toHuman && homeBridge?.config.humanMention) {
+      mentions.push(`@${homeBridge.config.humanMention}`);
+    } else if (toHuman && !missingHumanMentionLogged) {
+      missingHumanMentionLogged = true;
+      writeLog(agent, 'home bridge humanMention is not configured; delivery failure report cannot mention the human');
+    }
+    const groupSender = sender || cfg.workspaceIdentity?.id;
+    const shouldPost = toHuman || (!main.window && mentions.length > 0);
+    if (!shouldPost || !homeBridge || !groupSender) return attempts;
+    const content = mentions.length ? `${mentions.join(' ')} ${message}` : message;
+    attempts.push(send(agent, () => homeBridge.reportGroup(groupSender, content, true)));
+    return attempts;
+  }
+  // Nobody got it (no main agent or skipped, no group post, or both failed): keep it as this
+  // device's own user report. Only the local notification — never a second main-agent delivery.
+  async function keepLocally(attempts, failure) {
+    if ((await Promise.all(attempts)).includes(true)) return;
+    writeLog(failure.agent, 'failure report reached nobody; kept as a local user report');
+    await userReports.deliveryFailed(userReports.beginFailure(failure));
+  }
+  async function report(agent, message, {
     sender = null, mentionHuman = false, skipOwn = null, caller = 'failure-report',
     eventName = null, userWindowId, userWindowName,
   } = {}) {
@@ -103,30 +158,15 @@ function createHomeFailureReporter({ manager, mainAgent, homeBridge = null, disp
       void userReports.deliveryStarted(prepared);
       return;
     }
-    const main = mainAgent.resolve();
-    const skipMain = skipsMainAgent(skipOwn, { windowId: agent, workspace: cfg?.workspace }, main);
-    if (skipMain && skipOwn === 'workspace') return;
-    const toHuman = mentionHuman || skipMain;
-    if (main.window && !skipMain) {
-      void send(agent, () => (dispatcher?.deliverDirect || manager.sendBackgroundMessage.bind(manager))(
-        main.window, message, { showReply: false, caller },
-      ));
-    }
-    const mentions = [];
-    if (!main.window && homeBridge?.config.mainAgentMention) {
-      mentions.push(`@${homeBridge.config.mainAgentMention}`);
-    }
-    if (toHuman && homeBridge?.config.humanMention) {
-      mentions.push(`@${homeBridge.config.humanMention}`);
-    } else if (toHuman && !missingHumanMentionLogged) {
-      missingHumanMentionLogged = true;
-      writeLog(agent, 'home bridge humanMention is not configured; delivery failure report cannot mention the human');
-    }
-    const groupSender = sender || cfg.workspaceIdentity?.id;
-    const shouldPost = toHuman || (!main.window && mentions.length > 0);
-    if (!shouldPost || !homeBridge || !groupSender) return;
-    const content = mentions.length ? `${mentions.join(' ')} ${message}` : message;
-    void send(agent, () => homeBridge.reportGroup(groupSender, content, true));
+    const attempts = homeAttempts(agent, cfg, message, { sender, mentionHuman, skipOwn, caller });
+    if (!userReports) return;
+    void keepLocally(attempts, {
+      agent, message, caller, eventName, skipOwn, windowId: userWindowId, windowName: userWindowName,
+    });
+  }
+  return async function reportOnce(agent, message, options = {}) {
+    if (first(options.once)) return report(agent, message, options);
+    writeLog(agent, `same report already delivered, not again: ${options.once.key}`);
   };
 }
 

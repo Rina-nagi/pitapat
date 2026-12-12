@@ -12,7 +12,8 @@ const { normalizeAgent, validateAgents } = require('../src/config');
 const { shellQuote } = require('./shell-quote');
 const stopProcessGroup = require('../kit/core/background/process-group');
 const acpHomeEnv = require('./fixtures/acp-home-env.cjs');
-const { createWindowsCommand, createWindowsProcessTracker, normalCommandTimeoutMs } = require('./windows-fake-command');
+const { createWindowsProcessTracker, normalCommandTimeoutMs } = require('./windows-fake-command');
+const createFixtureCommand = require('./fixture-command.cjs');
 const access = { MOUSECREW_CONFIG: 'fixture-config', mousecrew_token: 'fixture-token',
   MOUSECREW_URL: 'fixture-url', PI_MCP_CONFIG_MODE: 'fixture-mode', Mousecrew_Recall_Home: 'fixture-home',
   ELECTRON_RUN_AS_NODE: '1' };
@@ -73,12 +74,7 @@ if(event.hook_event_name==='PreToolUse'){
 if(event.hook_event_name==='PostToolUse')process.stdout.write('ignored-post-context');
 if(event.hook_event_name==='Stop')block('fixture continue');
 `);
-  const command = process.platform === 'win32'
-    ? createWindowsCommand(root, 'kiro-cli', `require(${JSON.stringify(path.join(__dirname, 'fixtures/fake-acp-agent.js'))});`)
-    : path.join(root, 'kiro-cli');
-  if (process.platform !== 'win32') {
-    fs.copyFileSync(path.join(__dirname, 'fixtures/fake-acp-agent.js'), command); fs.chmodSync(command, 0o700);
-  }
+  const command = createFixtureCommand(root, 'kiro-cli', path.join(__dirname, 'fixtures/fake-acp-agent.js'));
   const cleanup = createWindowsProcessTracker(t, command);
   const hookCommand = `${shellQuote(process.execPath.replaceAll('\\', '/'))} ${shellQuote(script.replaceAll('\\', '/'))}`;
   fs.writeFileSync(path.join(work, '.agents', 'hooks.json'), JSON.stringify({ hooks: Object.fromEntries(

@@ -25,7 +25,7 @@ const backendRoutes = t => (routesOnce ??= (async () => {
 
 async function check(t, root, deskFile, deskLabel = deskFile) {
   const scan = await scanMobile(root, await readers());
-  const desk = readDesk(path.join(repoRoot, deskFile), deskLabel);
+  const desk = readDesk(path.resolve(repoRoot, deskFile), deskLabel);
   return { scan, ...checkRoutes(scan, { routes: await backendRoutes(t), rows: readRoutes(), desk, deskLabel, forbidden: phonePathForbidden }) };
 }
 
@@ -110,7 +110,7 @@ test('只桌面表写坏了红在表的那一行，⛔ 当空表放行', async t
   for (const [text, expected] of cases) {
     const file = path.join(dir, 'desk.tsv');
     fs.writeFileSync(file, text);
-    const { errors } = await check(t, path.join(repoRoot, MINI), path.relative(repoRoot, file), '坏表');
+    const { errors } = await check(t, path.join(repoRoot, MINI), file, '坏表');
     assert.deepEqual(errors, expected, text);
   }
 });

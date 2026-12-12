@@ -5,6 +5,7 @@ const { OFFLINE } = require('./home-data');
 const { encodeCursor, decodeCursor } = require('../lib/list-page');
 const { threadActor } = require('../lib/identity');
 const { requestThreadActor, threadAccess } = require('../lib/thread-visibility');
+const { requireReadView } = require('../lib/read-view-guard');
 
 const DONE_THREAD_STATES = new Set(['done', '完成']);
 const WAITING_MAX = 200;
@@ -69,9 +70,9 @@ function createThreadWatchesRouter({
   }
 
   // open=1 answers only the live ones; ended=1 with limit / cursor pages
-  // backwards over the finished ones; neither means the legacy whole list,
-  // row for row. open and ended together is a caller error, not a guess.
-  router.get('/api/thread-watches', (req, res) => {
+  // backwards over the finished ones. open and ended together is a caller
+  // error, not a guess.
+  router.get('/api/thread-watches', requireReadView, (req, res) => {
     const who = req.mousecrewAuth?.kind === 'scoped' ? actor(req) : null;
     if (req.mousecrewAuth?.kind === 'scoped' && !who) return fail(res, 403, 'scoped_only');
     const { open, ended, limit, cursor } = req.query;
@@ -118,10 +119,7 @@ function createThreadWatchesRouter({
           : null,
       });
     }
-    if (limit !== undefined || cursor !== undefined) {
-      return fail(res, 400, 'bad_request', 'limit / cursor 只跟 ended=1 一起带');
-    }
-    return res.json(watches.list(who).map(publicRow));
+
   });
 
   router.post('/api/thread-watches', async (req, res) => {

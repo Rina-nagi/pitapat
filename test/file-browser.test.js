@@ -1915,6 +1915,27 @@ function assertCredentialUnopened(files, args) {
 
 const windowsOnly = { skip: process.platform !== 'win32' && 'native Windows filesystem case' };
 
+function windowsFilesystem(volume) {
+  const name = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `[System.IO.DriveInfo]::new('${volume}').DriveFormat`], { encoding: 'utf8', timeout: 15000 }).trim();
+  assert.ok(name, `${volume} must name its filesystem`);
+  return `File System Name : ${name}`;
+}
+
+function skipWithoutShortNames(t, volume, filesystem) {
+  let query;
+  try {
+    query = execFileSync('fsutil.exe', ['8dot3name', 'query', volume], { encoding: 'utf8', timeout: 5000 });
+  } catch (error) {
+    const said = `${error.stdout || ''}${error.stderr || ''}`.trim();
+    // fsutil 要管理员：普通用户证明不了这块盘真关了 8.3，照实跳过
+    if (!/access is denied|error 5\b|拒绝访问/i.test(said)) throw error;
+    t.skip(`短名跟原名一样，fsutil 被拒、查不了这块盘关没关 8.3\n${filesystem}\n${said}`);
+    return;
+  }
+  assert.match(query, /8dot3 name creation is disabled/i);
+  t.skip(`这块盘 8.3 短名是关的\n${filesystem}\n${query}`);
+}
+
 test('Windows ordinary files keep full file-number precision through every open and numeric JSON sizes', windowsOnly, t => {
   const f = windowsFixture(t), content = '<!doctype html><p>ordinary</p>';
   let target, ino;
@@ -1975,12 +1996,8 @@ test('Windows server token short name stays protected or records the volume disa
   const f = windowsFixture(t), target = f.tokenFile;
   fs.writeFileSync(target, 'fixture server token');
   const volume = path.parse(target).root.slice(0, 2);
-  const info = execFileSync('fsutil.exe', ['fsinfo', 'volumeinfo', volume], { encoding: 'utf8', timeout: 5000 });
-  const filesystem = info.split(/\r?\n/).find(line => /file system name/i.test(line));
-  assert.ok(filesystem, 'volume info must name the filesystem');
+  const filesystem = windowsFilesystem(volume);
   t.diagnostic(filesystem);
-  const query = execFileSync('fsutil.exe', ['8dot3name', 'query', volume], { encoding: 'utf8', timeout: 5000 });
-  t.diagnostic(query);
   const started = Date.now();
   let short;
   try {
@@ -1989,10 +2006,7 @@ test('Windows server token short name stays protected or records the volume disa
     throw new Error(`short-name lookup failed after ${Date.now() - started}ms; stderr=${JSON.stringify(String(error.stderr || ''))}`, { cause: error });
   }
   assert.ok(short);
-  if (path.basename(short).toLowerCase() === path.basename(target).toLowerCase()) {
-    assert.match(query, /8dot3 name creation is disabled/i);
-    t.skip(`这块盘 8.3 短名是关的\n${filesystem}\n${query}`); return;
-  }
+  if (path.basename(short).toLowerCase() === path.basename(target).toLowerCase()) { skipWithoutShortNames(t, volume, filesystem); return; }
   t.diagnostic(JSON.stringify({ short, real: fs.realpathSync.native(short) }));
   for (const args of f.targets(path.basename(short))) {
     await t.test(args[0], () => assertCredentialUnopened(f.files, args));
@@ -2017,12 +2031,8 @@ test('Windows 8.3 credential alias never reveals contents, or records the volume
   const f = windowsFixture(t), target = path.join(f.workspace, '.env');
   fs.writeFileSync(target, 'fixture secret bytes');
   const volume = path.parse(target).root.slice(0, 2);
-  const info = execFileSync('fsutil.exe', ['fsinfo', 'volumeinfo', volume], { encoding: 'utf8', timeout: 5000 });
-  const filesystem = info.split(/\r?\n/).find(line => /file system name/i.test(line));
-  assert.ok(filesystem, 'volume info must name the filesystem');
+  const filesystem = windowsFilesystem(volume);
   t.diagnostic(filesystem);
-  const query = execFileSync('fsutil.exe', ['8dot3name', 'query', volume], { encoding: 'utf8', timeout: 5000 });
-  t.diagnostic(query);
   const started = Date.now();
   let short;
   try {
@@ -2031,10 +2041,7 @@ test('Windows 8.3 credential alias never reveals contents, or records the volume
     throw new Error(`short-name lookup failed after ${Date.now() - started}ms; stderr=${JSON.stringify(String(error.stderr || ''))}`, { cause: error });
   }
   assert.ok(short);
-  if (path.basename(short).toLowerCase() === path.basename(target).toLowerCase()) {
-    assert.match(query, /8dot3 name creation is disabled/i);
-    t.skip(`这块盘 8.3 短名是关的\n${filesystem}\n${query}`); return;
-  }
+  if (path.basename(short).toLowerCase() === path.basename(target).toLowerCase()) { skipWithoutShortNames(t, volume, filesystem); return; }
   t.diagnostic(JSON.stringify({ short, real: fs.realpathSync.native(short) }));
   for (const args of f.targets(path.basename(short))) assertCredentialUnopened(f.files, args);
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { load, mounted, plain, text } from './board-test-harness.mjs';
+import { load as loadLive, mount } from './dom-harness.mjs';
 import { deviceHarness } from './device-harness.mjs';
 import { companionWindowState, nextCompanionRelays, withCompanionRelays } from '../src/companionWindowState.js';
 import { applyAgentEvent } from '../src/messages.js';
@@ -98,34 +99,39 @@ test('saving another section blocks relay and keeps the unsaved name draft indep
   assert.deepEqual(plain(h.writes), [{ conversationRelay: { content: 'messages_and_tools' } }]);
 });
 
-const Row = load('WindowRow.jsx'), Header = load('ConversationHeader.jsx'), Avatar = load('ConversationHeader.jsx', 'AvatarStatus'), Notice = load('CompanionDormantNotice.jsx'), Status = load('Conversation.jsx', 'Status');
+const Row = loadLive('WindowRow.jsx'), Header = load('ConversationHeader.jsx'), Avatar = load('ConversationHeader.jsx', 'AvatarStatus'), Notice = load('CompanionDormantNotice.jsx'), Status = load('Conversation.jsx', 'Status');
 const statusDot = html => { const match = html.match(/<i\b[^>]*class="(status-dot [^"]*)"[^>]*aria-label="([^"]*)"/); assert.ok(match, html); return { className: match[1], label: match[2] }; };
 const companion = id => ({ id, workspace: initial, agents: { a: { displayName: '当前样鼠' }, b: { displayName: '另一样鼠' }, side: { displayName: '副窗', side: { parent: 'a' } } }, sides: [] });
 const markup = (Component, props) => renderToStaticMarkup(React.createElement(Component, props));
-const row = (state, status = 'stopped') => markup(Row, { id: state.id, name: '样鼠', displayName: '样鼠', status, companion: state, onSelect() {} });
+const row = async (state, status = 'stopped') => {
+  const view = await mount(React.createElement(Row, { id: state.id, name: '样鼠', displayName: '样鼠', status, companion: state, onSelect() {} }));
+  const html = view.container.innerHTML;
+  await view.unmount();
+  return html;
+};
 const header = (state, status = 'stopped') => markup(Header, { name: '样鼠', presentation: { name: '样鼠' }, status, companion: state });
 
-test('two mains use activeMain for current and dormant independently of the relay switch', () => {
+test('two mains use activeMain for current and dormant independently of the relay switch', async () => {
   for (const enabled of [true, false]) {
     const current = companion('a'), dormant = companion('b');
     current.workspace = dormant.workspace = { ...initial, conversationRelay: { enabled, content: 'messages' } };
-    assert.match(row(current), /class="companion-window-label">当前</);
-    assert.match(row(dormant), /class="companion-window-label">休眠</);
-    assert.match(row(dormant), /class="window-status" aria-description="休眠"/);
+    assert.match(await row(current), /class="companion-window-label">当前</);
+    assert.match(await row(dormant), /class="companion-window-label">休眠</);
+    assert.match(await row(dormant), /class="window-status" aria-description="休眠"/);
     assert.match(header(dormant), /class="companion-header-status">休眠</);
     assert.match(markup(Notice, { companion: dormant }), /此窗口已休眠。发送消息后将在此继续对话，「当前样鼠」随之转为休眠。/);
     assert.equal(markup(Notice, { companion: current }), '');
   }
 });
 
-for (const status of ['stopped', 'unspawned', 'busy', 'starting', 'idle', 'login-required', 'model-error', 'offline']) test(`dormant ${status} only replaces stopped and unspawned status text`, () => {
+for (const status of ['stopped', 'unspawned', 'busy', 'starting', 'idle', 'login-required', 'model-error', 'offline']) test(`dormant ${status} only replaces stopped and unspawned status text`, async () => {
   const state = companion('b'), replaces = ['stopped', 'unspawned'].includes(status);
-  assert.equal(/class="window-status" aria-description="休眠"/.test(row(state, status)), replaces);
+  assert.equal(/class="window-status" aria-description="休眠"/.test(await row(state, status)), replaces);
   assert.equal(/companion-header-status/.test(header(state, status)), replaces);
   const original = Status({ status }).props, expected = { className: original.className, label: replaces ? '休眠' : original['aria-label'] };
-  assert.deepEqual([row(state, status), header(state, status)].map(statusDot), [expected, expected]);
+  assert.deepEqual([await row(state, status), header(state, status)].map(statusDot), [expected, expected]);
   const current = companion('a'), unchanged = { className: original.className, label: original['aria-label'] };
-  assert.deepEqual([row(current, status), header(current, status), markup(Avatar, { name: '样鼠', status })].map(statusDot), [unchanged, unchanged, unchanged]);
+  assert.deepEqual([await row(current, status), header(current, status), markup(Avatar, { name: '样鼠', status })].map(statusDot), [unchanged, unchanged, unchanged]);
 });
 
 for (const [label, change] of [
@@ -133,30 +139,30 @@ for (const [label, change] of [
   ['missing activeMain', value => { value.workspace = { ...initial, activeMain: undefined }; }],
   ['no active main', value => { value.workspace = { ...initial, activeMain: null }; }],
   ['side window', value => { value.workspace = { ...initial, windows: ['a', 'b', 'side'] }; value.id = 'side'; }],
-]) test(`${label} has no companion label or notice and retains original offline header`, () => {
+]) test(`${label} has no companion label or notice and retains original offline header`, async () => {
   const state = companion('b'); change(state);
-  assert.doesNotMatch(row(state), /companion-window-label/);
-  assert.match(row(state), /class="window-status" aria-description="Ready to start"/);
+  assert.doesNotMatch(await row(state), /companion-window-label/);
+  assert.match(await row(state), /class="window-status" aria-description="Ready to start"/);
   assert.doesNotMatch(header(state), /companion-header-status/);
-  assert.deepEqual([row(state), header(state)].map(statusDot), [1, 2].map(() => ({ className: 'status-dot stopped', label: 'Ready to start' })));
+  assert.deepEqual([await row(state), header(state)].map(statusDot), [1, 2].map(() => ({ className: 'status-dot stopped', label: 'Ready to start' })));
   assert.equal(markup(Notice, { companion: state }), '');
 });
 
-test('the next workspace snapshot swaps labels and notice names without adding a frontend active window state', () => {
+test('the next workspace snapshot swaps labels and notice names without adding a frontend active window state', async () => {
   const before = companion('b'), after = { ...before, workspace: { ...initial, activeMain: 'b' } };
-  assert.match(row(before), /companion-window-label">休眠</);
-  assert.match(row(after), /companion-window-label">当前</);
+  assert.match(await row(before), /companion-window-label">休眠</);
+  assert.match(await row(after), /companion-window-label">当前</);
   assert.equal(markup(Notice, { companion: after }), '');
   assert.match(markup(Notice, { companion: { ...after, id: 'a' } }), /「另一样鼠」随之转为休眠/);
 });
 
-test('a relay event marks both mains in progress until its end restores the authoritative snapshot', () => {
+test('a relay event marks both mains in progress until its end restores the authoritative snapshot', async () => {
   const relays = nextCompanionRelays({}, { workspace: 'companion', phase: 'start', from: 'a', to: 'b' });
   const shown = withCompanionRelays([initial, { id: 'desk', windows: [] }], relays);
   const from = { ...companion('a'), workspace: shown[0] }, to = { ...companion('b'), workspace: shown[0] };
   assert.equal(shown[1].relaying, undefined);
-  assert.match(row(from), /companion-window-label">正在接力</);
-  assert.match(row(to), /companion-window-label">正在唤醒</);
+  assert.match(await row(from), /companion-window-label">正在接力</);
+  assert.match(await row(to), /companion-window-label">正在唤醒</);
   for (const state of [from, to]) assert.match(markup(Notice, { companion: state }), /role="status">正在将对话从「当前样鼠」接力到「另一样鼠」…</);
   assert.equal(companionWindowState(to).relay.waking, true);
   assert.equal(companionWindowState(from).relay.waking, false);

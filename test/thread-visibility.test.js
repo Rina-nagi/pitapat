@@ -185,13 +185,14 @@ test('generic thread routes enforce private visibility through real scoped, serv
   }
 
   for (const auth of [mainA, sideA]) {
-    assert.deepEqual((await call('GET', '/api/threads', auth)).body.map(row => row.name), ['public-a']);
-    assert.deepEqual((await call('GET', '/api/threads?space=private', auth)).body.map(row => row.name), ['private-a']);
+    assert.equal((await call('GET', '/api/threads', auth)).status, 400);
+    assert.deepEqual((await call('GET', '/api/threads?limit=50', auth)).body.threads.map(row => row.name), ['public-a']);
+    assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', auth)).body.threads.map(row => row.name), ['private-a']);
     assert.equal((await call('GET', '/api/threads/private-a?discussion=1', auth)).status, 200);
     assert.equal((await call('PATCH', '/api/threads/private-a', auth, { field: 'next', value: 'n2' })).status, 200);
   }
-  assert.deepEqual((await call('GET', '/api/threads', mainB)).body.map(row => row.name), ['public-a']);
-  assert.deepEqual((await call('GET', '/api/threads?space=private', mainB)).body.map(row => row.name), ['private-b']);
+  assert.deepEqual((await call('GET', '/api/threads?limit=50', mainB)).body.threads.map(row => row.name), ['public-a']);
+  assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', mainB)).body.threads.map(row => row.name), ['private-b']);
   const hiddenRead = await call('GET', '/api/threads/private-a', mainB);
   assert.deepEqual(hiddenRead, { status: 404, body: { error: 'thread_not_found' } });
   assert.deepEqual(hiddenRead, await call('GET', '/api/threads/missing', mainB));
@@ -215,14 +216,14 @@ test('generic thread routes enforce private visibility through real scoped, serv
   assert.deepEqual((await call('GET', '/api/threads/private-a', mainA)).body,
     privateBeforeRejectedWrites, 'rejected writes leave the private thread byte-for-byte unchanged');
   for (const auth of [mainA, sideA, mainB]) {
-    assert.deepEqual(await call('GET', '/api/threads?space=all', auth),
+    assert.deepEqual(await call('GET', '/api/threads?space=all&limit=50', auth),
       { status: 403, body: { error: 'forbidden' } });
   }
   for (const auth of [token, phone]) {
-    assert.deepEqual((await call('GET', '/api/threads', auth)).body.map(row => row.name), ['public-a']);
-    assert.deepEqual((await call('GET', '/api/threads?space=private', auth)).body.map(row => row.name).sort(),
+    assert.deepEqual((await call('GET', '/api/threads?limit=50', auth)).body.threads.map(row => row.name), ['public-a']);
+    assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', auth)).body.threads.map(row => row.name).sort(),
       ['private-a', 'private-b']);
-    assert.equal((await call('GET', '/api/threads?space=all', auth)).body.length, 3);
+    assert.equal((await call('GET', '/api/threads?space=all&limit=50', auth)).body.threads.length, 3);
     assert.equal((await call('GET', '/api/threads/private-a?discussion=1', auth)).status, 200);
   }
   assert.equal((await call('GET', '/api/threads/private-a', token)).status, 200);
@@ -253,7 +254,8 @@ test('generic thread routes enforce private visibility through real scoped, serv
     assert.equal((await call('GET', '/api/asks?space=public', auth)).status, 200);
   }
   for (const auth of [token, phone]) {
-    const allAsks = await call('GET', '/api/asks?state=closed&space=all', auth);
+    assert.equal((await call('GET', '/api/asks?state=closed&space=all', auth)).status, 400);
+    const allAsks = await call('GET', '/api/asks?state=closed&space=all&limit=50', auth);
     assert.equal(allAsks.status, 200);
     assert.equal(allAsks.body.asks.some(ask => ask.thread === 'ask-line' && ask.text === 'private decision'), true);
   }
@@ -444,21 +446,22 @@ test('home thread routes filter private rows and read before every write through
     call, upstream, localToken, mainA, sideA, mainB, mainC, idMouseB, phone,
   } = await bootHome(t);
   for (const auth of [mainA, sideA]) {
-    assert.deepEqual((await call('GET', '/api/threads', auth)).body.map(row => row.name), ['public-a']);
-    assert.deepEqual((await call('GET', '/api/threads?space=private', auth)).body.map(row => row.name), ['private-a']);
+    assert.equal((await call('GET', '/api/threads', auth)).status, 400);
+    assert.deepEqual((await call('GET', '/api/threads?limit=50', auth)).body.threads.map(row => row.name), ['public-a']);
+    assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', auth)).body.threads.map(row => row.name), ['private-a']);
     assert.equal((await call('GET', '/api/threads/private-a?discussion=1', auth)).status, 200);
     const before = upstream.requests.length;
     assert.equal((await call('PATCH', '/api/threads/private-a', auth, { field: 'next', value: 'next' })).status, 200);
     assert.deepEqual(upstream.requests.slice(before).map(request => request.method), ['GET', 'PATCH']);
   }
-  assert.deepEqual((await call('GET', '/api/threads', mainB)).body.map(row => row.name), ['public-a']);
-  assert.deepEqual((await call('GET', '/api/threads?space=private', mainB)).body.map(row => row.name), ['private-b']);
+  assert.deepEqual((await call('GET', '/api/threads?limit=50', mainB)).body.threads.map(row => row.name), ['public-a']);
+  assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', mainB)).body.threads.map(row => row.name), ['private-b']);
   assert.deepEqual(await call('GET', '/api/threads/private-a', mainB),
     await call('GET', '/api/threads/missing', mainB));
   assert.deepEqual(await call('GET', '/api/threads/private-a?discussion=1', mainB),
     await call('GET', '/api/threads/missing?discussion=1', mainB));
-  assert.deepEqual((await call('GET', '/api/threads?space=private', mainC)).body, []);
-  assert.deepEqual((await call('GET', '/api/threads?space=private', idMouseB)).body, []);
+  assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', mainC)).body, { threads: [], nextCursor: null });
+  assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', idMouseB)).body, { threads: [], nextCursor: null });
   assert.equal((await call('GET', '/api/threads/private-a', mainC)).status, 404);
   assert.equal((await call('GET', '/api/threads/private-b', idMouseB)).status, 404);
   assert.equal((await call('GET', '/api/threads/public-a', mainC)).status, 200);
@@ -494,8 +497,8 @@ test('home thread routes filter private rows and read before every write through
   assert.equal((await call('POST', '/api/threads/private-a/asks', mainA, { text: 'choose' })).status, 201);
   assert.equal(upstream.requests.at(-1).body.who, 'mouse-a');
   for (const [kind, auth] of [['server', localToken], ['phone', phone]]) {
-    assert.deepEqual((await call('GET', '/api/threads', auth)).body.map(row => row.name), ['public-a']);
-    assert.deepEqual((await call('GET', '/api/threads?space=private', auth)).body.map(row => row.name).sort(),
+    assert.deepEqual((await call('GET', '/api/threads?limit=50', auth)).body.threads.map(row => row.name), ['public-a']);
+    assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50', auth)).body.threads.map(row => row.name).sort(),
       ['private-a', 'private-b']);
     assert.equal((await call('GET', '/api/threads/private-a', auth)).status, 200);
     assert.equal((await call('GET', '/api/threads/private-a?discussion=1', auth)).status, 200);
@@ -511,19 +514,19 @@ test('home thread routes filter private rows and read before every write through
   for (const auth of [mainA, sideA, mainB]) {
     for (const query of ['space=all', 'space%5B%5D=all', 'space%5B0%5D=all', 'space%5B%5D=special']) {
       const before = upstream.requests.length;
-      assert.deepEqual(await call('GET', `/api/threads?${query}`, auth),
+      assert.deepEqual(await call('GET', `/api/threads?${query}&limit=50`, auth),
         { status: 403, body: { error: 'forbidden' } });
       assert.equal(upstream.requests.length, before, `thread list ${query} never reaches upstream`);
     }
     const beforeSpecial = upstream.requests.length;
-    assert.deepEqual(await call('GET', '/api/threads?space=special', auth),
+    assert.deepEqual(await call('GET', '/api/threads?space=special&limit=50', auth),
       { status: 403, body: { error: 'forbidden' } });
     assert.equal(upstream.requests.length, beforeSpecial);
     assert.deepEqual((await call('GET', '/api/threads/special-own', auth)).body.name, 'special-own');
   }
   for (const auth of [localToken, phone]) {
-    assert.equal((await call('GET', '/api/threads?space=all', auth)).body.length, 4);
-    assert.deepEqual((await call('GET', '/api/threads?space=special', auth)).body.map(row => row.name),
+    assert.equal((await call('GET', '/api/threads?space=all&limit=50', auth)).body.threads.length, 4);
+    assert.deepEqual((await call('GET', '/api/threads?space=special&limit=50', auth)).body.threads.map(row => row.name),
       ['special-own']);
   }
   for (const auth of [mainA, sideA, mainB]) {
@@ -612,7 +615,7 @@ test('home thread routes filter private rows and read before every write through
       assert.deepEqual(upstream.requests.slice(beforeWrite).map(request => request.method),
         kind === 'server' || kind === 'phone' ? [] : ['GET']);
     }
-    assert.equal((await call('GET', '/api/threads', auth)).status, 200, `${kind} malformed detail leaves process alive`);
+    assert.equal((await call('GET', '/api/threads?limit=50', auth)).status, 200, `${kind} malformed detail leaves process alive`);
   }
   upstream.failDetail.add('public-a');
   for (const [kind, auth] of [
@@ -633,7 +636,7 @@ test('home thread routes filter private rows and read before every write through
       assert.deepEqual(upstream.requests.slice(beforeWrite).map(request => request.method),
         kind === 'server' || kind === 'phone' ? [] : ['GET']);
     }
-    assert.equal((await call('GET', '/api/threads', auth)).status, 200, `${kind} failed detail leaves process alive`);
+    assert.equal((await call('GET', '/api/threads?limit=50', auth)).status, 200, `${kind} failed detail leaves process alive`);
   }
 });
 
@@ -858,11 +861,11 @@ test('home asks list for a mouse forwards the default and public scopes untouche
 // The retired scope word is refused as a bad value (400), not as a permission problem (403).
 test('a mouse token listing the retired scope word gets 400 on both versions', async t => {
   const generic = await bootGeneric(t);
-  assert.deepEqual(await generic.call('GET', `/api/threads?space=${encodeURIComponent('工作')}`, generic.mainA), {
+  assert.deepEqual(await generic.call('GET', `/api/threads?space=${encodeURIComponent('工作')}&limit=50`, generic.mainA), {
     status: 400, body: { error: 'bad_space', detail: 'space is one of: public, private, all' },
   });
   const home = await bootHome(t);
-  assert.deepEqual(await home.call('GET', `/api/threads?space=${encodeURIComponent('工作')}`, home.mainA), {
+  assert.deepEqual(await home.call('GET', `/api/threads?space=${encodeURIComponent('工作')}&limit=50`, home.mainA), {
     status: 400, body: { error: 'bad_space', detail: 'space is one of: 公共, 私有, all' },
   });
   assert.ok(home.upstream.requests.some(request => new URL(request.path, 'http://fixture').searchParams.get('space') === '工作'));
@@ -909,7 +912,8 @@ test('a closed ask on a thread flipped private stays out of another mouse list b
     field: 'space', value: 'private',
   })).status, 200);
   for (const query of ['state=closed', 'state=closed&space=public']) {
-    const listed = await call('GET', `/api/asks?${query}`, mainB);
+    assert.equal((await call('GET', `/api/asks?${query}`, mainB)).status, 400);
+    const listed = await call('GET', `/api/asks?${query}&limit=50`, mainB);
     assert.equal(listed.status, 200, query);
     assert.deepEqual(listed.body.asks.map(ask => ask.thread), ['open-line'], query);
     const text = JSON.stringify(listed.body);
@@ -917,7 +921,7 @@ test('a closed ask on a thread flipped private stays out of another mouse list b
     assert.equal(text.includes('question on flipped-line'), false, `${query} question`);
     assert.equal(text.includes('decision on flipped-line'), false, `${query} decision`);
   }
-  const all = await call('GET', '/api/asks?state=closed&space=all', token);
+  const all = await call('GET', '/api/asks?state=closed&space=all&limit=50', token);
   assert.deepEqual(all.body.asks.map(ask => ask.thread).sort(), ['flipped-line', 'open-line']);
 });
 

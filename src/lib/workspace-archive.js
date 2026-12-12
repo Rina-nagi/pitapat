@@ -5,9 +5,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { atomicWrite } = require('./atomic-file');
 const avatarPngError = require('../../kit/avatarPng');
+const callBackgroundPngError = require('./call-background-png');
+const workspaceAvatarPath = require('./workspace-avatar-path');
+const workspaceCallBackgroundPath = require('./workspace-call-background-path');
+const judgeMousecrewWritePath = require('../../kit/core/mousecrew-write/judgeMousecrewWritePath');
+const describeMousecrewWriteRefusal = require('../../kit/core/mousecrew-write/describeMousecrewWriteRefusal');
 
 const VERSION = 1;
 const DIRECTORY = 'workspace-archives';
+const IMAGE_MODE = 0o644;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function createWorkspaceArchive({ dataDir, fileSystem = fs, now = () => new Date(), randomUUID = crypto.randomUUID } = {}) {
@@ -35,8 +41,20 @@ function createWorkspaceArchive({ dataDir, fileSystem = fs, now = () => new Date
         && typeof window.id === 'string' && window.workspace === record.workspace.id)
       && (record.avatarSkipped === undefined || typeof record.avatarSkipped === 'boolean')
       && !(record.avatarSkipped === true && record.avatarPngBase64 !== null)
-      && (record.avatarPngBase64 === null || (typeof record.avatarPngBase64 === 'string'
-        && !avatarPngError(Buffer.from(record.avatarPngBase64, 'base64'))));
+      && validImage(record.avatarPngBase64, avatarPngError)
+      && (record.callBackgroundPngBase64 === undefined
+        || validImage(record.callBackgroundPngBase64, callBackgroundPngError));
+  }
+
+  function validImage(base64, imageError) {
+    return base64 === null || (typeof base64 === 'string' && !imageError(Buffer.from(base64, 'base64')));
+  }
+
+  function readImage(file, imageError) {
+    if (!fileSystem.existsSync(file)) return { base64: null, skipped: false };
+    const bytes = fileSystem.readFileSync(file);
+    if (imageError(bytes)) return { base64: null, skipped: true };
+    return { base64: bytes.toString('base64'), skipped: false };
   }
 
   function writeRecord(target, record) {
@@ -59,15 +77,9 @@ function createWorkspaceArchive({ dataDir, fileSystem = fs, now = () => new Date
     return record;
   }
 
-  function create({ workspace, workspaceIndex, windows, windowIndexes, avatarPath }) {
+  function create({ workspace, workspaceIndex, windows, windowIndexes, avatarPath, callBackgroundPath }) {
     const id = randomUUID();
-    let avatarPngBase64 = null;
-    let avatarSkipped = false;
-    if (fileSystem.existsSync(avatarPath)) {
-      const avatar = fileSystem.readFileSync(avatarPath);
-      if (avatarPngError(avatar)) avatarSkipped = true;
-      else avatarPngBase64 = avatar.toString('base64');
-    }
+    const avatar = readImage(avatarPath, avatarPngError);
     const record = {
       version: VERSION,
       id,
@@ -77,31 +89,45 @@ function createWorkspaceArchive({ dataDir, fileSystem = fs, now = () => new Date
       workspaceIndex,
       windows,
       windowIndexes,
-      avatarPngBase64,
-      avatarSkipped,
+      avatarPngBase64: avatar.base64,
+      avatarSkipped: avatar.skipped,
+      callBackgroundPngBase64: readImage(callBackgroundPath, callBackgroundPngError).base64,
     };
     writeRecord(fileFor(id), record);
     return record;
   }
 
-  function restoreAvatar(record, avatarPath) {
-    if (record.avatarSkipped === true || record.avatarPngBase64 === null) return () => {};
-    const previous = fileSystem.existsSync(avatarPath) ? fileSystem.readFileSync(avatarPath) : null;
-    const next = Buffer.from(record.avatarPngBase64, 'base64');
-    const write = (bytes) => {
-      if (bytes === null) return fileSystem.rmSync(avatarPath, { force: true });
-      fileSystem.mkdirSync(path.dirname(avatarPath), { recursive: true });
-      const temp = `${avatarPath}.${process.pid}.${crypto.randomUUID()}.tmp`;
-      try {
-        fileSystem.writeFileSync(temp, bytes);
-        fileSystem.renameSync(temp, avatarPath);
-      } catch (error) {
-        try { fileSystem.unlinkSync(temp); } catch { /* absent */ }
-        throw error;
-      }
+  function writeImage(workDir, file, bytes) {
+    const verdict = judgeMousecrewWritePath(workDir, { levels: [], fs: fileSystem });
+    if (!verdict.ok) {
+      const refusal = new Error(`the workspace's ${verdict.at} ${describeMousecrewWriteRefusal(verdict)}`);
+      throw verdict.why === 'unreadable' ? refusal : Object.assign(refusal, { code: 'mousecrew_not_plain_directory' });
+    }
+    if (bytes === null) return fileSystem.rmSync(file, { force: true });
+    fileSystem.mkdirSync(path.dirname(file), { recursive: true });
+    return atomicWrite(fileSystem, file, bytes, IMAGE_MODE);
+  }
+
+  function restoreImages(record, workDir) {
+    const archived = [
+      [workspaceAvatarPath(workDir), record.avatarSkipped === true ? null : record.avatarPngBase64],
+      [workspaceCallBackgroundPath(workDir), record.callBackgroundPngBase64 ?? null],
+    ].filter(([, base64]) => base64 !== null);
+    const written = [];
+    const rollback = () => {
+      for (const [file, previous] of written.reverse()) writeImage(workDir, file, previous);
     };
-    write(next);
-    return () => write(previous);
+    try {
+      for (const [file, base64] of archived) {
+        const previous = fileSystem.existsSync(file) ? fileSystem.readFileSync(file) : null;
+        writeImage(workDir, file, Buffer.from(base64, 'base64'));
+        written.push([file, previous]);
+      }
+    } catch (error) {
+      rollback();
+      throw error;
+    }
+    return rollback;
   }
 
   function position(value) {
@@ -177,7 +203,7 @@ function createWorkspaceArchive({ dataDir, fileSystem = fs, now = () => new Date
     fileSystem.rmSync(fileFor(id), { force: true });
   }
 
-  return { create, list, page, read, restoreAvatar, markRestored, remove, directory };
+  return { create, list, page, read, restoreImages, markRestored, remove, directory };
 }
 
 module.exports = { createWorkspaceArchive, DIRECTORY, VERSION };

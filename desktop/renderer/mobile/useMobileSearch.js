@@ -26,7 +26,7 @@ export default function useMobileSearch(source, network) {
   useEffect(() => search.dispose, [search]);
   const state = useSyncExternalStore(search.subscribe, search.snapshot);
   const [open, setOpen] = useState(false);
-  const memory = useRef({ scope: '', top: 0, expanded: false });
+  const memory = useRef({ scope: '', expanded: false, tops: new Map() });
   const ids = network.devices.map(device => device.id).join('\n');
   useEffect(() => { search.devicesChanged(); }, [ids]);
   useLaneRecovery(search, state, network);
@@ -34,6 +34,6 @@ export default function useMobileSearch(source, network) {
     if (network.devices.find(device => device.id === id)?.state === 'ready') search.retry(id);
     else source.retry(id);
   };
-  const close = () => { setOpen(false); search.search(''); memory.current = { scope: '', top: 0, expanded: false }; };
+  const close = () => { setOpen(false); search.search(''); memory.current = { scope: '', expanded: false, tops: new Map() }; };
   return { search, state, memory, open, show: () => setOpen(true), close, retry };
 }

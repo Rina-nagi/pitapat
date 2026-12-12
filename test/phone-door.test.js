@@ -504,7 +504,7 @@ test('an expired card is no longer handed to the phone', async t => {
   const after = await (await h.request('GET', '/api/v1/phone/offers', { token: target.token })).json();
   assert.deepEqual(after.offers, []);
 });
-test('the phone page only adds tailnet https addresses, any port, to connect-src and frame-src', async t => {
+test('the phone page only adds tailnet https addresses, any port, to connect-src and frame-src, plus tailnet wss to connect-src for calls', async t => {
   const { createMobileRouter } = require('../src/routes/mobile');
   const dir = tempDir('phone-door-csp-');
   fs.writeFileSync(path.join(dir, 'index.html'), 'mobile-marker');
@@ -516,8 +516,9 @@ test('the phone page only adds tailnet https addresses, any port, to connect-src
   t.after(() => new Promise(resolve => server.close(resolve)));
   const response = await fetch(`http://127.0.0.1:${server.address().port}/m/`);
   const csp = response.headers.get('content-security-policy');
-  assert.match(csp, /connect-src 'self' https:\/\/\*\.ts\.net:\*;/);
+  assert.match(csp, /connect-src 'self' https:\/\/\*\.ts\.net:\* wss:\/\/\*\.ts\.net:\*;/);
   assert.doesNotMatch(csp, /connect-src[^;]*https:(?!\/\/\*\.ts\.net:\*)/);
+  assert.doesNotMatch(csp, /connect-src[^;]*wss:(?!\/\/\*\.ts\.net:\*)/);
   assert.match(csp, /frame-src 'self' https:\/\/\*\.ts\.net:\*;/);
   assert.doesNotMatch(csp, /frame-src[^;]*https:(?!\/\/\*\.ts\.net:\*)/);
 });

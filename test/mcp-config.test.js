@@ -43,8 +43,7 @@ function fixture(t) {
   });
   return {
     cfg: {
-      id: 'window-a', workDir, claudeHome, claudeHomeExplicit: true,
-      localMcp: true, kimiCu: true,
+      id: 'window-a', workDir, claudeHome, claudeHomeExplicit: true, kimiCu: true,
     },
     userConfig,
     kimiCu: new KimiCu(kimiExecutable, { env: {} }),
@@ -52,16 +51,15 @@ function fixture(t) {
   };
 }
 
-test('local MCP off denies every Claude source and gives Pi an exclusive empty config', (t) => {
+function claudeServers(args) {
+  const index = args.indexOf('--mcp-config');
+  return index < 0 ? null : JSON.parse(fs.readFileSync(args[index + 1], 'utf8')).mcpServers;
+}
+
+test('Claude Code MCP sources never reach a window: Claude is strict with no deny lists, Pi gets an exclusive empty config', (t) => {
   const { cfg, kimiCu } = fixture(t);
-  const materializer = new McpConfig({ ...cfg, localMcp: false, kimiCu: false }, { kimiCu });
-  const claude = materializer.claude().args;
-  assert.equal(claude.includes('--mcp-config'), false);
-  const settings = JSON.parse(claude[claude.indexOf('--settings') + 1]);
-  assert.deepEqual(settings.deniedMcpServers.map(({ serverName }) => serverName).sort(), [
-    'local', 'project', 'user',
-  ]);
-  assert.deepEqual([...settings.disabledMcpjsonServers].sort(), ['local', 'project', 'user']);
+  const materializer = new McpConfig({ ...cfg, kimiCu: false }, { kimiCu });
+  assert.deepEqual(materializer.claude().args, ['--strict-mcp-config']);
 
   const pi = materializer.pi();
   assert.deepEqual(JSON.parse(fs.readFileSync(pi.path, 'utf8')), {
@@ -71,44 +69,35 @@ test('local MCP off denies every Claude source and gives Pi an exclusive empty c
   assertPrivateFile(pi.path, () => assert.equal(fs.statSync(pi.path).mode & 0o777, 0o600));
 });
 
-test('installed KimiCU is injected once while Pi receives all three Claude MCP scopes', (t) => {
+test('installed KimiCU is the App definition in both runners, and the Claude Code scopes stay out', (t) => {
   const { cfg, kimiCu, kimiExecutable } = fixture(t);
   const materializer = new McpConfig(cfg, { kimiCu });
   const claude = materializer.claude().args;
-  const claudeConfig = JSON.parse(fs.readFileSync(claude[claude.indexOf('--mcp-config') + 1], 'utf8'));
-  assert.deepEqual(claudeConfig, {
-    mcpServers: { 'kimi-cu': { command: kimiExecutable, args: ['mcp'] } },
-  });
+  assert.equal(claude[0], '--strict-mcp-config');
+  assert.deepEqual(claudeServers(claude), { 'kimi-cu': { command: kimiExecutable, args: ['mcp'] } });
   assert.equal(claude.includes('--settings'), false);
 
   const pi = materializer.pi();
   const piConfig = JSON.parse(fs.readFileSync(pi.path, 'utf8'));
-  assert.deepEqual(piConfig.settings, {
-    approveTools: false, toolPrefix: 'server', scriptMode: false,
+  assert.deepEqual(piConfig.mcpServers, {
+    'kimi-cu': { command: kimiExecutable, args: ['mcp'], directTools: true, approveTools: false },
   });
-  assert.deepEqual(Object.keys(piConfig.mcpServers).sort(), ['kimi-cu', 'local', 'project', 'user']);
-  assert.deepEqual(piConfig.mcpServers['kimi-cu'], {
-    command: kimiExecutable, args: ['mcp'], directTools: true, approveTools: false,
-  });
-  assert.deepEqual(pi.serverNames.sort(), ['kimi-cu', 'local', 'project', 'user']);
+  assert.deepEqual(pi.serverNames, ['kimi-cu']);
 });
 
-test('an existing KimiCU definition wins without duplicate injection', (t) => {
+test('a kimi-cu defined in Claude Code config is never used: on gives the App definition, off gives nothing', (t) => {
   const { cfg, kimiCu, kimiExecutable, userConfig } = fixture(t);
-  userConfig.mcpServers.desktop = { command: kimiExecutable, args: ['mcp'] };
+  userConfig.mcpServers.desktop = { command: kimiExecutable, args: ['mcp', '-s', 'user'] };
+  userConfig.mcpServers['kimi-cu'] = { command: kimiExecutable, args: ['mcp', '-s', 'user'] };
   writeJson(path.join(cfg.claudeHome, '.claude.json'), userConfig);
-  const materializer = new McpConfig({ ...cfg, localMcp: false }, { kimiCu });
 
-  const claude = materializer.claude().args;
-  assert.equal(claude.includes('--mcp-config'), false);
-  const settings = JSON.parse(claude[claude.indexOf('--settings') + 1]);
-  assert.equal(settings.disabledMcpjsonServers.includes('desktop'), false);
+  const on = new McpConfig(cfg, { kimiCu });
+  assert.deepEqual(claudeServers(on.claude().args), { 'kimi-cu': { command: kimiExecutable, args: ['mcp'] } });
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(on.pi().path, 'utf8')).mcpServers), ['kimi-cu']);
 
-  const piConfig = JSON.parse(fs.readFileSync(materializer.pi().path, 'utf8'));
-  assert.deepEqual(Object.keys(piConfig.mcpServers), ['desktop']);
-  assert.deepEqual(piConfig.mcpServers.desktop, {
-    command: kimiExecutable, args: ['mcp'], directTools: true, approveTools: false,
-  });
+  const off = new McpConfig({ ...cfg, kimiCu: false }, { kimiCu });
+  assert.deepEqual(off.claude().args, ['--strict-mcp-config']);
+  assert.deepEqual(off.pi().serverNames, []);
 });
 
 test('a backend outside the account home leaves KimiCU off exactly like a window with kimiCu false', (t) => {
@@ -121,14 +110,11 @@ test('a backend outside the account home leaves KimiCU off exactly like a window
 
   const claude = isolated.claude().args;
   assert.deepEqual(claude, windowOff.claude().args);
-  assert.equal(claude.includes('--mcp-config'), false);
-  const settings = JSON.parse(claude[claude.indexOf('--settings') + 1]);
-  assert.deepEqual(settings.deniedMcpServers, [{ serverName: 'desktop' }]);
-  assert.deepEqual(settings.disabledMcpjsonServers, ['desktop']);
+  assert.deepEqual(claude, ['--strict-mcp-config']);
 
   const pi = JSON.parse(fs.readFileSync(isolated.pi().path, 'utf8'));
   assert.deepEqual(pi, JSON.parse(fs.readFileSync(windowOff.pi().path, 'utf8')));
-  assert.deepEqual(Object.keys(pi.mcpServers).sort(), ['local', 'project', 'user']);
+  assert.deepEqual(pi.mcpServers, {});
 });
 
 test('a Windows backend with a temporary home and LOCALAPPDATA still keeps a copied kimi-cu off exactly like a window with kimiCu false', (t) => {
@@ -146,13 +132,11 @@ test('a Windows backend with a temporary home and LOCALAPPDATA still keeps a cop
 
   const claude = isolated.claude().args;
   assert.deepEqual(claude, windowOff.claude().args);
-  const settings = JSON.parse(claude[claude.indexOf('--settings') + 1]);
-  assert.deepEqual(settings.deniedMcpServers, [{ serverName: 'kimi-cu' }]);
-  assert.deepEqual(settings.disabledMcpjsonServers, ['kimi-cu']);
+  assert.deepEqual(claude, ['--strict-mcp-config']);
 
   const pi = JSON.parse(fs.readFileSync(isolated.pi().path, 'utf8'));
   assert.deepEqual(pi, JSON.parse(fs.readFileSync(windowOff.pi().path, 'utf8')));
-  assert.deepEqual(Object.keys(pi.mcpServers).sort(), ['local', 'project', 'user']);
+  assert.deepEqual(pi.mcpServers, {});
 });
 
 test('a backend in the account home, also through a link to it, still gets KimiCU', (t) => {
@@ -233,7 +217,7 @@ test('KimiCU on Linux is never installed and never injected', (t) => {
   const kimiCu = new KimiCu(null, { platform: 'linux', env: {} });
   assert.deepEqual(kimiCu.candidates(), []);
   assert.deepEqual(kimiCu.status(), { installed: false });
-  const materializer = new McpConfig({ ...cfg, localMcp: false }, { kimiCu });
+  const materializer = new McpConfig(cfg, { kimiCu });
   assert.equal(materializer.claude().args.includes('--mcp-config'), false);
   assert.deepEqual(materializer.pi().serverNames, []);
 });
@@ -261,7 +245,7 @@ test('Windows KimiCU detection follows the installed directory and the path vari
   assert.equal(viaHome.executable, path.join(homeDir, 'kimi-cu.exe'));
 });
 
-test('Windows injection reuses the user definition from either install directory', { skip: skipUnlessWindows('要比的是 Windows 上两个真目录和大小写') }, (t) => {
+test('Windows injection ignores a kimi-cu from either install directory in Claude Code config and injects the App one', { skip: skipUnlessWindows('要比的是 Windows 上两个真目录和大小写') }, (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mousecrew-kimi-win-dup-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const oldDir = path.join(root, 'KimiCU'), newDir = path.join(root, 'Kimi Computer Use');
@@ -275,14 +259,12 @@ test('Windows injection reuses the user definition from either install directory
   const { cfg, userConfig } = fixture(t);
   userConfig.mcpServers.desktop = { command: path.join(oldDir, 'KIMI-CU.EXE'), args: ['mcp'] };
   writeJson(path.join(cfg.claudeHome, '.claude.json'), userConfig);
-  const materializer = new McpConfig({ ...cfg, localMcp: false }, { kimiCu });
+  const materializer = new McpConfig(cfg, { kimiCu });
 
-  assert.equal(materializer.claude().args.includes('--mcp-config'), false);
+  const injected = { command: path.join(newDir, 'kimi-cu.exe'), args: ['mcp'] };
+  assert.deepEqual(claudeServers(materializer.claude().args), { 'kimi-cu': injected });
   const piConfig = JSON.parse(fs.readFileSync(materializer.pi().path, 'utf8'));
-  assert.deepEqual(Object.keys(piConfig.mcpServers), ['desktop']);
-  assert.deepEqual(piConfig.mcpServers.desktop, {
-    command: path.join(oldDir, 'KIMI-CU.EXE'), args: ['mcp'], directTools: true, approveTools: false,
-  });
+  assert.deepEqual(piConfig.mcpServers, { 'kimi-cu': { ...injected, directTools: true, approveTools: false } });
 });
 
 test('App context injects authenticated browser, image, reply-attachment, crew, and todo MCPs without secret argv', (t) => {
@@ -483,7 +465,7 @@ test('a process-scoped token replaces the server token and writes outside the wo
   const configDirectory = path.join(path.dirname(cfg.workDir), 'data', 'mcp', 'one-process');
   fs.writeFileSync(tokenFile, JSON.stringify({ token: serverToken }), { mode: 0o600 });
   const materializer = new McpConfig({
-    ...cfg, localMcp: false, kimiCu: false,
+    ...cfg, kimiCu: false,
     crewMcp: { url: 'http://127.0.0.1:4567/mcp/crew', tokenFile },
   }, { kimiCu, processAccess: { token: scopedToken, configDirectory } });
 
@@ -503,7 +485,7 @@ test('App MCP config refuses to fall back to the full server token', (t) => {
   const tokenFile = path.join(path.dirname(cfg.workDir), 'auth.json');
   fs.writeFileSync(tokenFile, JSON.stringify({ token: 'full-server-token' }), { mode: 0o600 });
   const materializer = new McpConfig({
-    ...cfg, localMcp: false, kimiCu: false,
+    ...cfg, kimiCu: false,
     crewMcp: { url: 'http://127.0.0.1:4567/mcp/crew', tokenFile },
   }, { kimiCu });
   assert.throws(() => materializer.claude(), /process-scoped MCP token is required/);
@@ -523,30 +505,19 @@ test('without App context the App MCPs are absent from both runner configs', (t)
   assert.equal(Object.hasOwn(piConfig.mcpServers, 'mousecrew_todo'), false);
 });
 
-test('a standalone same-name local browser server still obeys the local MCP switch', (t) => {
+test('a .mcp.json server named like an App server never reaches the window; the App one is the only one', (t) => {
   const { cfg, kimiCu } = fixture(t);
   writeJson(path.join(cfg.workDir, '.mcp.json'), {
     mcpServers: { mousecrew_browser: { command: '/usr/bin/true' } },
   });
-  const standalone = new McpConfig({
-    ...cfg, localMcp: false, kimiCu: false, browserMcp: null,
-  }, { kimiCu });
-  const claude = standalone.claude().args;
-  const settings = JSON.parse(claude[claude.indexOf('--settings') + 1]);
-  assert.deepEqual(settings.deniedMcpServers.map(({ serverName }) => serverName).sort(), [
-    'local', 'mousecrew_browser', 'user',
-  ]);
-  assert.deepEqual([...settings.disabledMcpjsonServers].sort(), [
-    'local', 'mousecrew_browser', 'user',
-  ]);
-  const piConfig = JSON.parse(fs.readFileSync(standalone.pi().path, 'utf8'));
-  assert.deepEqual(piConfig.mcpServers, {});
+  const standalone = new McpConfig({ ...cfg, kimiCu: false, browserMcp: null }, { kimiCu });
+  assert.deepEqual(standalone.claude().args, ['--strict-mcp-config']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(standalone.pi().path, 'utf8')).mcpServers, {});
 
   const tokenFile = path.join(path.dirname(cfg.workDir), 'browser-auth.json');
   fs.writeFileSync(tokenFile, JSON.stringify({ token: 'app-browser-token' }), { mode: 0o600 });
   const app = new McpConfig({
     ...cfg,
-    localMcp: false,
     kimiCu: false,
     browserMcp: { url: 'http://127.0.0.1:4567/mcp/browser', tokenFile },
   }, {
@@ -557,14 +528,12 @@ test('a standalone same-name local browser server still obeys the local MCP swit
     },
   });
   const appClaude = app.claude().args;
+  assert.equal(appClaude[0], '--strict-mcp-config');
   const appSettings = JSON.parse(appClaude[appClaude.indexOf('--settings') + 1]);
-  assert.equal(appSettings.deniedMcpServers.some(({ serverName }) => (
-    serverName === 'mousecrew_browser'
-  )), false);
-  const appConfig = JSON.parse(fs.readFileSync(
-    appClaude[appClaude.indexOf('--mcp-config') + 1], 'utf8',
-  ));
-  assert.equal(appConfig.mcpServers.mousecrew_browser.type, 'http');
+  assert.deepEqual(Object.keys(appSettings), ['permissions']);
+  const appServers = claudeServers(appClaude);
+  assert.deepEqual(Object.keys(appServers), ['mousecrew_browser']);
+  assert.equal(appServers.mousecrew_browser.type, 'http');
 });
 
 test('Claude settings keep the caller permissions while adding the tool allow list', (t) => {
@@ -587,7 +556,7 @@ test('Claude settings keep the caller permissions while adding the tool allow li
   assert.deepEqual(settings.permissions.additionalDirectories, additionalDirectories);
   assert.equal(settings.permissions.allow.includes('mcp__mousecrew_browser__snapshot'), true);
 
-  const withoutTools = new McpConfig({ ...cfg, kimiCu: false, localMcp: false, browserMcp: null }, { kimiCu })
+  const withoutTools = new McpConfig({ ...cfg, kimiCu: false, browserMcp: null }, { kimiCu })
     .claude({ permissions: { additionalDirectories } }).args;
   const plain = JSON.parse(withoutTools[withoutTools.indexOf('--settings') + 1]);
   assert.deepEqual(plain.permissions, { additionalDirectories });

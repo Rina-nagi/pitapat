@@ -4,6 +4,7 @@ const { execFile, execFileSync } = require('node:child_process');
 
 const PUBLIC_REPOSITORY = 'Rina-nagi/pitapat';
 const OUR_TITLES = version => [`Pitapat ${version}（没传完，别点发布）`, `Pitapat ${version}`];
+const TRANSFER_MS = 60 * 60 * 1000;
 
 class ReleaseStop extends Error {}
 
@@ -18,21 +19,27 @@ function childEnv() {
   return env;
 }
 
+function failed({ error, stdout, stderr, timeout, status }) {
+  const timedOut = error.code === 'ETIMEDOUT' || (error.killed === true && error.code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER');
+  const said = String(stderr || '').trim();
+  return { ok: false, stdout: String(stdout || '').trim(), status, timedOut,
+    stderr: timedOut ? [said, `超过 ${timeout / 1000} 秒没跑完，被掐掉了`].filter(Boolean).join('\n') : said };
+}
+
 function command(name, args, { cwd, timeout = 120_000 } = {}) {
   try {
     const stdout = execFileSync(name, args, { cwd, env: childEnv(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout });
     return { ok: true, stdout: stdout.trim() };
   } catch (error) {
-    return { ok: false, stdout: String(error.stdout || '').trim(), stderr: String(error.stderr || '').trim(), status: error.status };
+    return failed({ error, stdout: error.stdout, stderr: error.stderr, timeout, status: error.status });
   }
 }
 
 function commandAsync(name, args, { cwd, timeout = 120_000 } = {}) {
   return new Promise(resolve => {
     execFile(name, args, { cwd, env: childEnv(), encoding: 'utf8', timeout, maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
-      const clean = value => String(value || '').trim();
-      if (error) resolve({ ok: false, stdout: clean(stdout), stderr: clean(stderr), status: error.code });
-      else resolve({ ok: true, stdout: clean(stdout) });
+      if (error) resolve(failed({ error, stdout, stderr, timeout, status: error.code }));
+      else resolve({ ok: true, stdout: String(stdout || '').trim() });
     });
   });
 }
@@ -123,4 +130,4 @@ function checkRelease({ root, version, directory }) {
   return { head, changelog, draft, tags, directory };
 }
 
-module.exports = { ReleaseStop, checkRelease, command, commandAsync, PUBLIC_REPOSITORY, readChangelog, OUR_TITLES };
+module.exports = { ReleaseStop, checkRelease, command, commandAsync, PUBLIC_REPOSITORY, readChangelog, OUR_TITLES, TRANSFER_MS };

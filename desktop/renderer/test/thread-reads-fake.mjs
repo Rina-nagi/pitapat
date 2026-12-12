@@ -32,6 +32,7 @@ function filtered(threads, query) {
   const mapped = query.get('mapped');
   return publicRows(threads, query.get('space') || 'public').filter(thread =>
     (!query.get('project') || (thread.project || '') === query.get('project'))
+    && (!query.has('unassigned') || (thread.project || '') === '')
     && (!query.get('kind') || thread.kind === query.get('kind'))
     && (!query.get('parent') || thread.parent === query.get('parent'))
     && (!statuses || statuses.includes(statusKey(thread.status)))
@@ -97,17 +98,20 @@ function mapRead(project, tree = { progress: { done: 0, total: 0 }, items: [] },
 
 function watchRead(watches, query, size) {
   if (query.has('open')) return watches.filter(watch => watch.state === 'active' || watch.state === 'firing');
+  if (!query.has('ended')) throw Object.assign(new Error('watches_needs_view'), { status: 400 });
   const ended = watches.filter(watch => !(watch.state === 'active' || watch.state === 'firing'));
   const page = pageOf(ended, query, size);
   return { watches: page.rows, nextCursor: page.nextCursor };
 }
 
-// 界面记下的路径里整份读的那几条：不带参数的线列表、不带 root / parent / item 的地图、不带 open / ended 的盯梢。
+// 界面记下的路径中，缺少分页、按名或视图参数的读法。
 export function wholeReads(paths) {
   return paths.filter(path => {
     const [route, search = ''] = path.split('?');
     const query = new URLSearchParams(search);
-    if (route === '/api/threads') return search === '';
+    if (route === '/api/threads') return !['limit', 'cursor', 'thread', 'counts'].some(key => query.has(key));
+    if (route === '/api/asks') return query.getAll('state').flatMap(value => value.split(',')).some(value => value.trim() === 'closed')
+      && !['id', 'limit', 'cursor'].some(key => query.has(key));
     if (/^\/api\/maps\/[^/]+$/.test(route)) return !['root', 'parent', 'item'].some(key => query.has(key));
     if (route === '/api/thread-watches') return !query.has('open') && !query.has('ended');
     return false;
@@ -129,7 +133,7 @@ export function threadReads(data, path) {
       const page = pageOf(filtered(threads, query).sort(newestFirst), query, data.pageSize || 50);
       return { threads: page.rows, nextCursor: page.nextCursor };
     }
-    return filtered(threads, query);
+    throw Object.assign(new Error('list_needs_page'), { status: 400 });
   }
   const plan = route.match(/^\/api\/threads\/([^/]+)$/);
   if (plan && query.get('part') === 'plan') {

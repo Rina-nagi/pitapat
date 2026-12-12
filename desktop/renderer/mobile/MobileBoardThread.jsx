@@ -13,6 +13,7 @@ import MobilePendingCard from './MobilePendingCard.jsx';
 import { askWindowIds } from '../src/board/ask-names.js';
 import { useKnownSides } from '../src/sideDirectory.js';
 import useMobileBoardRead from './useMobileBoardRead.js';
+import useKeptScroll from './useKeptScroll.js';
 
 function MapLink({ api, detail, projects, onOpenMap }) {
   const { project, map_item: mapItem } = detail;
@@ -23,7 +24,7 @@ function MapLink({ api, detail, projects, onOpenMap }) {
   return <Button variant="link" size="compact" className="mobile-thread-map-link" onClick={() => onOpenMap(project, projectName, mapItem)}>功能地图：{projectName} › {label || `第 ${mapItem} 项`}</Button>;
 }
 
-export default function MobileBoardThread({ api, name, active, revision, projects, recipients, undelivered, onReply, submit, onSent, onConflict, crew, onOpenMap, onOpenWindow, onShowWorkspace }) {
+export default function MobileBoardThread({ api, name, active, tops, entry, revision, projects, recipients, undelivered, onReply, submit, onSent, onConflict, crew, onOpenMap, onOpenWindow, onShowWorkspace }) {
   const read = useMobileBoardRead({ api, path: `/api/threads/${encodeURIComponent(name)}`, kind: 'thread', active, revision, poll: true });
   const detail = read.data?.name === name ? read.data : null;
   const plan = planView(detail), pct = percent(detail?.progress), discussing = threadDiscussing(detail);
@@ -31,7 +32,8 @@ export default function MobileBoardThread({ api, name, active, revision, project
   useKnownSides(crew.sideDirectory, askWindowIds(asks || [], undelivered), []);
   const log = Array.isArray(detail?.log) ? detail.log : [];
   const readLog = useMemo(() => threadLogReader(api, name), [api, name]);
-  return <section className="mobile-board mobile-board-thread mobile-page" aria-label="线详情">
+  const { scroller, onScroll } = useKeptScroll(tops, entry, !active);
+  return <section ref={scroller} className="mobile-board mobile-board-thread mobile-page" aria-label="线详情" onScroll={onScroll}>
     {read.state === 'loading' && <div className="mobile-board-state"><LoadingState as="div">正在读取这条线…</LoadingState></div>}
     {read.state === 'error' && <div className="mobile-board-state"><ErrorState as="div"><h2>这条线读不到</h2><p>可能已经归档或不在了，可以返回看其他线。</p></ErrorState><Button onClick={read.reload}>再试一次</Button></div>}
     {read.state === 'offline' && <div className="mobile-board-state"><ErrorState as="div"><h2>家里连不上</h2><p>已有内容先留着，连上后会补读。</p></ErrorState><Button onClick={read.reload}>再试一次</Button></div>}

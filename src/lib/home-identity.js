@@ -6,20 +6,30 @@
 // roster write) lives here once; every caller goes through it.
 
 const { validateAgents } = require('../config');
-const { mouseNameOf, isCompanionWorkspace } = require('./identity');
-const { mainHomeIdentityFor } = require('./side-window');
+const { homeIdentityValid, mouseNameOf, isCompanionWorkspace } = require('./identity');
+const { mainHomeIdentityFor, rederivedHomeIdentity } = require('./side-window');
 const { withWorkspaceMouseName } = require('./mouse-name');
 
 const HOME_ID = /^[a-z][a-z0-9_-]{0,63}$/;
 
-/** The roster/workspaces pair with one workspace's home-identity claim applied. */
-function applyHomeIdentityClaim({ roster, workspaces, workspaceId, homeIdentity, mouseName }) {
+/**
+ * The roster/workspaces pair with one workspace's home-identity claim applied.
+ * Window addresses derived from the identity being replaced are re-derived from
+ * the new one (`renamed` lists them); any other address is left as it is.
+ * `errors` is non-empty when the claim would hand one window's address to another.
+ */
+function applyHomeIdentityClaim({ roster: current, workspaces, workspaceId, homeIdentity, mouseName }) {
+  const previous = workspaces.find(item => item.id === workspaceId)?.homeIdentity;
   const named = homeIdentity && !homeIdentity.name
-    ? {
-      ...homeIdentity,
-      name: workspaces.find(item => item.id === workspaceId)?.homeIdentity?.name || mouseName,
-    }
+    ? { ...homeIdentity, name: previous?.name || mouseName }
     : homeIdentity;
+  const renamed = [];
+  const roster = current.map(agent => {
+    const next = agent.workspace === workspaceId && rederivedHomeIdentity(agent, previous, named);
+    if (!next) return agent;
+    if (next.id !== agent.homeIdentity.id) renamed.push({ windowId: agent.id, from: agent.homeIdentity.id, to: next.id });
+    return { ...agent, homeIdentity: next };
+  });
   const mains = roster.filter(agent => agent.workspace === workspaceId && !agent.side);
   const addressless = named && mains.length === 1 && !mains[0].homeIdentity ? mains[0].id : null;
   const nextWorkspaces = workspaces.map(item => (item.id !== workspaceId ? item
@@ -34,7 +44,30 @@ function applyHomeIdentityClaim({ roster, workspaces, workspaceId, homeIdentity,
     assigned.push(next);
     return next;
   });
-  return { named, addressless, nextRoster, nextWorkspaces };
+  // A window may not take an address another window held before this claim, even
+  // one that window gives up in the same claim: what the home still holds for that
+  // address would be handed to the new holder.
+  const held = new Map(current.filter(agent => agent.homeIdentity).map(agent => [agent.homeIdentity.id, agent.id]));
+  const errors = nextRoster
+    .filter(agent => agent.homeIdentity && (held.get(agent.homeIdentity.id) ?? agent.id) !== agent.id)
+    .map(({ id, homeIdentity: { id: address } }) =>
+      `window "${id}": homeIdentity "${address}" is the address window "${held.get(address)}" held before this claim`);
+  return { named, addressless, nextRoster, nextWorkspaces, renamed, errors };
+}
+
+/**
+ * Once a claim is on disk: home messages still queued for a renamed window's
+ * old address follow it, every rename of the claim at once. A queue that will
+ * not write keeps them held (one log line); the claim itself already stands.
+ * Returns the claimed identity.
+ */
+function settleHomeIdentityClaim(claim, queue, say = () => {}) {
+  try {
+    queue?.follow(claim.renamed);
+  } catch {
+    say('warn', '身份认领了，但排着的话没改投成：发给旧地址的那几条照旧留着');
+  }
+  return claim.named;
 }
 
 // Derivation: lowercase the display name, keep [a-z0-9], fold every other run
@@ -109,5 +142,6 @@ function deriveMissingHomeIdentities({ rosterStore, manager, say = () => {} }) {
 }
 
 module.exports = {
-  applyHomeIdentityClaim, deriveMissingHomeIdentities, deriveWorkspaceIdentity, takenHomeIdentityNames,
+  applyHomeIdentityClaim, settleHomeIdentityClaim, deriveMissingHomeIdentities, deriveWorkspaceIdentity,
+  takenHomeIdentityNames, homeIdentityValid,
 };

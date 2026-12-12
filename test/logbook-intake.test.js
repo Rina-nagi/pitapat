@@ -544,10 +544,60 @@ test('agent-runtime: each of the eleven utterances lands once, tagged and levele
       // no 148 event twin leaked back in for these utterances
       for (const twin of ['process error · spawn died',
         'process crashed repeatedly · session discarded and restarted',
-        'no output for 1min · process killed and restarted']) {
+        'no output for 1min，窗口已停掉重起']) {
         assert.equal(lines.filter((line) => line.text === twin).length, 0, `twin "${twin}" stays out`);
       }
       assert.equal(lines.filter((line) => ['process-start', 'restart-scheduled', 'idle-shutdown'].includes(line.kind)).length, 0);
+    });
+  }
+});
+
+test('agent-runtime: a whole-window kill says why in Chinese in the chat; the book keeps the say line only', async (t) => {
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const toolUse = { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'tool-1', name: 'Bash', input: {} }] } };
+  const cases = [
+    ['a running command went quiet and the interrupt was not answered', {}, async (rt, procs, timers) => {
+      procs[0].say(toolUse);
+      await settle();
+      timers.tick(60_000);
+      await settle();
+      timers.tick(30_000);
+    }, '最后那条命令 1 分钟没输出', 'no output for 1min — killing process'],
+    ['the model never answered', {}, (rt, procs, timers) => timers.tick(60_000),
+      '1 分钟没等到模型回话', 'no output for 1min — killing process'],
+    ['no step finished', { turnIdleMs: 600_000, turnHardMs: 60_000 }, (rt, procs, timers) => timers.tick(60_000),
+      '1 分钟没走完一步', 'no step finished for 1min — killing process'],
+    ['the ready handshake never came back', {}, (rt) => rt._killAndRestart('起不来：握手没回', { readyHandshake: true }),
+      '起不来：握手没回', '起不来：握手没回 — killing process'],
+    ['the App cancels a session change turn of a per-turn brain', { runner: 'exec', exec: { command: 'fake-cli', args: [] } },
+      (rt, procs, timers, token) => assert.equal(rt.cancelSessionChangeWork(token, 'session change ended'), 1),
+      '换会话', 'session change ended — killing process'],
+  ];
+  for (const [name, over, act, said, sayLine] of cases) {
+    await t.test(name, async (t2) => {
+      t2.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+      const dir = makeDir();
+      const { book } = makeBook(t2, dir, { close: false });
+      const { rt, procs } = makeRuntime(t2, book, over);
+      const flows = [];
+      rt.on('flow', (event) => flows.push(event));
+      if (rt.runner.persistent) rt.start();
+      const token = rt.runner.persistent ? null : rt.beginSessionChange();
+      const job = token ? rt.send('write the handoff', { source: 'wash', sessionChangeToken: token })
+        : rt.send('hang', { source: 'dm' });
+      job.catch(() => {});
+      await settle();
+      await act(rt, procs, t2.mock.timers, token);
+      await settle();
+      await assert.rejects(job);
+
+      const chat = flows.filter((event) => event.kind === 'process-error' && event.text.endsWith('，窗口已停掉重起'));
+      assert.deepEqual(chat.map((event) => event.text), [`${said}，窗口已停掉重起`]);
+      assert.equal(flows.some((event) => /process killed/.test(event.text)), false);
+      const lines = readLines(dir);
+      assert.equal(lines.filter((line) => line.text.includes(sayLine)).length, 1, 'the say side lands once');
+      assert.equal(lines.filter((line) => line.text.includes('窗口已停掉重起')).length, 0, 'the chat twin stays out');
+      t2.mock.timers.reset();
     });
   }
 });

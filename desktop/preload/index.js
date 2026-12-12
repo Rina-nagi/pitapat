@@ -51,9 +51,9 @@ contextBridge.exposeInMainWorld('mousecrew', {
     return () => ipcRenderer.removeListener('devices:event', listener);
   },
   exportConversation: (input) => ipcRenderer.invoke('conversation:export', input),
-  pickImportFile: () => ipcRenderer.invoke('import:pick-file'),
-  listWebConversations: (filePath, cursor = null) => (
-    ipcRenderer.invoke('import:list-web', filePath, cursor)
+  pickImportFiles: () => ipcRenderer.invoke('import:pick-files'),
+  listWebConversations: (filePaths, cursor = null) => (
+    ipcRenderer.invoke('import:list-web', filePaths, cursor)
   ),
   listCliSessions: (source, windowId, cursor = null) => (
     ipcRenderer.invoke('import:list-cli', source, windowId, cursor)
@@ -70,7 +70,23 @@ contextBridge.exposeInMainWorld('mousecrew', {
   openDeviceLoginLink: (deviceId, url) => (
     ipcRenderer.invoke('login:open-device-link', deviceId, url)
   ),
+  openMcpAuthorization: (mcpId, url) => ipcRenderer.invoke('mcp:open-authorization', mcpId, url),
   focusMainWindow: () => ipcRenderer.invoke('app:focus-main-window'),
+  startCall: (input) => deviceLinkCall('call:start', input),
+  getCall: () => deviceLinkCall('call:get'),
+  showCall: () => deviceLinkCall('call:show'),
+  onCallState: (callback) => {
+    if (typeof callback !== 'function') throw new TypeError('callback must be a function');
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on('call:state', listener);
+    return () => ipcRenderer.removeListener('call:state', listener);
+  },
+  onOpenVoiceSettings: (callback) => {
+    if (typeof callback !== 'function') throw new TypeError('callback must be a function');
+    const listener = (_event, target) => callback(target);
+    ipcRenderer.on('voice-settings:open', listener);
+    return () => ipcRenderer.removeListener('voice-settings:open', listener);
+  },
   pickLoginDirectory: (defaultPath) => ipcRenderer.invoke('login:pick-directory', defaultPath),
   pickProjectDirectory: () => ipcRenderer.invoke('project:pick-directory'),
   getProjectDropPath: async (file) => {

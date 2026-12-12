@@ -107,7 +107,12 @@ async function fakeHome(t) {
       }
       let payload;
       if (req.method === 'GET' && url.pathname === '/api/threads') {
-        payload = { threads: [threadRow(), { ...threadRow('字面 owner'), owner: 'fixture-literal' }], generated_at: 'now' };
+        let rows = [threadRow(), { ...threadRow('字面 owner'), owner: 'fixture-literal' }];
+        const owners = url.searchParams.getAll('owner'), names = url.searchParams.getAll('thread');
+        if (owners.length) rows = rows.filter(row => owners.includes(row.owner));
+        if (names.length) rows = rows.filter(row => names.includes(row.thread));
+        payload = url.searchParams.has('counts') ? { counts: [{ project: 'app', lines: rows.length }] }
+          : { threads: rows, ...(url.searchParams.has('limit') ? { nextCursor: null } : {}), generated_at: 'now' };
       } else if (req.method === 'GET' && url.pathname.startsWith('/api/threads/')) {
         payload = threadRow(decodeURIComponent(url.pathname.slice('/api/threads/'.length)));
       } else if (req.method === 'POST' && /^\/api\/threads\/[^/]+\/asks$/.test(url.pathname)) {
@@ -138,7 +143,12 @@ async function fakeHome(t) {
       } else if (['PATCH', 'PUT', 'POST'].includes(req.method) && url.pathname.startsWith('/api/threads/')) {
         payload = { ok: true, data: threadRow() };
       } else if (req.method === 'GET' && url.pathname === '/api/map-items') {
-        payload = mapTree();
+        const item = { id: 7, parent_id: null, text: 'root', done: false };
+        if (url.searchParams.has('root')) payload = { project: 'app', progress: { done: 0, total: 1 }, has_items: true };
+        else if (url.searchParams.has('item')) payload = { project: 'app', item };
+        else payload = { project: 'app', item: url.searchParams.get('parent') ? item : null,
+          items: url.searchParams.get('parent') ? [] : [{ ...item, children_count: 0, children_done: 0, thread_count: 1, leaf_progress: { done: 0, total: 1 } }],
+          threads: url.searchParams.get('parent') ? [{ thread: '主线 · 一', status: '进行中', holder: 'fixture-holder', kind: '主线', progress: { done: 0, total: 1 } }] : [] };
       } else if (url.pathname === '/api/map-items' || url.pathname.startsWith('/api/map-items/')) {
         payload = { ok: true, data: mapTree().items[0] };
       } else if (req.method === 'GET' && url.pathname === '/api/projects') {

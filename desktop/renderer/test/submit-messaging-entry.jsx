@@ -21,7 +21,7 @@ const offerAction = action => new Promise((resolve, reject) => {
 window.fixtureSource = {
   devices: () => devices, session: () => session, offers: () => offers,
   subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-  connection: async () => ({ baseUrl: 'http://127.0.0.1:1', token: 'fixture' }), localBridge: () => undefined,
+  connection: async () => ({ baseUrl: 'http://127.0.0.1:1', token: 'fixture' }), localBridge: () => ({ onOpenVoiceSettings: () => () => {} }),
   connectOffer: () => offerAction('connect'), dismissOffer: () => offerAction('dismiss'),
 };
 window.fixture = { requests, errors, respond: ok => responses.shift()(ok),

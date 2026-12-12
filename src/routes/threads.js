@@ -24,20 +24,21 @@ const { createMigrationGate } = require('../lib/thread-migration-gate');
 const { requestThreadActor, threadAccess, threadCreateAccess, threadListAccess, visibilityScope } = require('../lib/thread-visibility');
 const { createThreadReads } = require('../lib/thread-reads');
 const { authenticatedAgent } = require('../lib/require-token');
+const { requireReadView } = require('../lib/read-view-guard');
 function createThreadsRouter({ store, requireToken, projects, askFlow, planDone, manager }) {
   const asks = askFlow;
   ensureMetadataSchema(store.db);
   const actions = createThreadActions({ store, isCancelClose, projects, askFlow });
   const reads = createThreadReads({ store, isCancelClose, askFlow });
   const router = express.Router();
-  router.use(requireToken);
+  router.use(requireToken, requireReadView);
   // After auth, the refused-rebuild write door: one answer for every thread
   // write while the old table is serving reads. Mounted under /api/threads —
   // routers are chained, an unscoped gate would swallow routers behind this one.
   router.use('/api/threads', createMigrationGate(store));
 
   const {
-    detail, readPagingCursor, listRow, phaseOf,
+    detail, readPagingCursor, phaseOf,
   } = require('../lib/thread-detail-view').createThreadDetailView({ store, askFlow, isCancelClose });
 
   // One shape for the two caller errors the new reads raise: parameter words
@@ -93,9 +94,8 @@ function createThreadsRouter({ store, requireToken, projects, askFlow, planDone,
   const refusePrivate = (res, code) => refuse(res, { error: code });
   // ---------- read ----------
 
-  // The list answers one of four reads —
-  //   whole table (the old one, byte for byte), one page (limit / cursor),
-  //   by name (thread=, repeatable), per-project counts (counts=project).
+  // The list answers one page (limit / cursor), by name (thread=, repeatable),
+  // or per-project counts (counts=project).
   //   Visibility is judged once here and handed down as a value; the reads
   //   below the door never see the request.
   const COUNTS_ONLY = new Set(['counts', 'space', 'archived']);
@@ -108,8 +108,8 @@ function createThreadsRouter({ store, requireToken, projects, askFlow, planDone,
       return res.status(403).json({ error: 'forbidden' });
     }
     const visibility = visibilityScope(req, manager);
-    const { owner, project, kind, parent, status, mapped, limit, cursor, counts, thread } = req.query;
-    const filters = { owner, project, kind, parent, status, mapped };
+    const { owner, project, unassigned, kind, parent, status, mapped, limit, cursor, counts, thread } = req.query;
+    const filters = { owner, project, unassigned, kind, parent, status, mapped };
     const base = { space, archived: req.query.archived, visibility };
     const paged = limit !== undefined || cursor !== undefined;
     try {
@@ -127,17 +127,7 @@ function createThreadsRouter({ store, requireToken, projects, askFlow, planDone,
         if (paged) return res.status(400).json({ error: 'bad_request', detail: 'thread=（按名字读）不跟 limit / cursor 一起带' });
         return res.json(reads.threadsByName({ names: thread, ...base, ...filters }));
       }
-      if (paged) {
-        return res.json(reads.listThreadsPage({ ...base, ...filters, limit, cursor }));
-      }
-      const rows = req.query.archived === 'all'
-        ? store.thread.allWithArchived.all()
-        : store.thread.all.all();
-      const filtered = reads.filterRows(rows, { ...base, ...filters });
-      return res.json(filtered.map((row) => ({
-        ...listRow(row),
-        goal_head: String(row.goal || '').slice(0, 60),
-      })));
+      return res.json(reads.listThreadsPage({ ...base, ...filters, limit, cursor }));
     } catch (e) {
       if (readError(res, e)) return undefined;
       throw e;

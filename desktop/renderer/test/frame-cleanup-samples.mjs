@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -18,7 +19,7 @@ export async function renderFrameCleanup(repo, output, label, screenshots = true
     const css = [...readFileSync(main, 'utf8').matchAll(/import ['"]([^'"]+\.css)['"]/g)].map(match => `import ${JSON.stringify(path.resolve(path.dirname(main), match[1]))};`).join('\n');
     const gallery = path.join(dir, 'gallery.jsx');
     writeFileSync(gallery, `import{mountFrameGallery}from ${JSON.stringify(path.join(here, 'frame-cleanup-gallery.jsx'))};\n${css}\nmountFrameGallery();`);
-    await build({ entryPoints: { app: main, gallery }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', define: { SAMPLE_IMAGE: JSON.stringify(readFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png')).toString('base64')) }, loader: { '.md': 'text' }, plugins: [{ name: 'frame-cleanup-boundaries', setup(builder) {
+    await build({ entryPoints: { app: main, gallery }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', define: { SAMPLE_IMAGE: JSON.stringify(readFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png')).toString('base64')) }, loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'frame-cleanup-boundaries', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /^white-surfaces-fixture$/ }, () => ({ path: path.join(here, 'white-surfaces-fixture.mjs') }));
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));

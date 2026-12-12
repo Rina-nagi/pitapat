@@ -1,11 +1,11 @@
 # 界面分块（desktop/renderer/）
 
-> 这份是界面 `desktop/renderer/src/`、`desktop/renderer/mobile/` 的分块规矩：二十块、四层、块间的方向、每份 `.js` / `.jsx` / `.mjs` / `.css` 归哪块。路径都相对 `desktop/renderer/`。
+> 这份是界面 `desktop/renderer/src/`、`desktop/renderer/mobile/` 的分块规矩：二十一块、四层、块间的方向、每份 `.js` / `.jsx` / `.mjs` / `.css` 归哪块。路径都相对 `desktop/renderer/`。
 > `test/renderer-architecture.test.js` 读的就是这份文件——表改了测试跟着变，⛔ 测试里另写一份块表或方向。
 > 写界面代码先读项目文档「前端配方」：共用件（状态文字、按钮、弹窗、复制、浮层、滚动跟随、提交防重入…）怎么用、哪些门在扫，都在那边，这里不抄。
 > 块名对得上她认界面用的「界面地图」。这份只立规矩、照现在的样子写，不搬代码：挪文件归属、拆大文件是后面按块开的单。
 
-## 二十块
+## 二十一块
 
 每块一句「管什么、不管什么」。按块开单、按块审都照这里认块。
 
@@ -22,6 +22,7 @@
 - **终端**（区）：管终端工作区（设备页里的真终端）：终端会话的状态、画面（含 WebGL）、主题、复制粘贴键、点路径打开文件。不管认一行字里的路径（对话件）、设备页本身（设备）。
 - **设置**（区）：管窗口设置、工作区设置、交付流程设置、会话历史、导入、Telegram 配对、归档的工作区。不管设置页整页的排版（中栏各页）。
 - **群聊和会议**（区）：管家里的群、会议室列表和房间、会议申请审批卡、群名、窗口间转述。不管一条消息怎么画（对话件）、滚动（底座）。
+- **通话**（区）：管通话弹窗（`call.html` 那扇手机大小的第二扇窗）：一通电话的状态怎么从一个口喂进来、按钮怎么发出去，几幕的画法（接通、说话、问题卡片、重连），撤回、背景、液态玻璃。不管主窗口里的电话按钮和通话中卡片（私聊）、通话状态的字（对话件）、读一通电话在不在（窗口数据）。
 - **用量**（件）：管设备用量页（花费、明细、余额）和私聊底栏的额度、上下文。不管额度数据从哪来（窗口数据）。
 - **对话件**（件）：管把整理好的消息画出来（正文、过程组、附件、通知行、选区复制）和发消息的输入框（@ 选择、斜杠命令）。不管消息怎么从后台变成消息对象（窗口数据）、滚动、发送本身。
 - **登录和模型**（件）：管登录向导、重新登录、API 服务商、开窗选项、登录过期条、换模型控件和常用模型、一扇窗口的操作按钮和操作确认框（会话记录、新建、停下、重启、唤醒）。不管登录接口和事件流（连接）、设备页的账号和钥匙（设备）。
@@ -35,7 +36,7 @@
 四层从上到下：入口 > 区 > 件 > 底
 
 - 入口：外壳 > 手机 > 引导
-- 区（互相不引）：私聊、浏览区、中栏各页、右栏和看板、左栏、设备、终端看板、终端、设置、群聊和会议
+- 区（互相不引）：私聊、浏览区、中栏各页、右栏和看板、左栏、设备、终端看板、终端、设置、群聊和会议、通话
 - 件：用量 > 对话件 > 登录和模型 > 文件
 - 底：窗口数据 > 连接 > 底座
 
@@ -44,6 +45,10 @@
 边认这几种：静态 `import`、`import()`、`export … from`、`import '….css'`、css 里的 `@import`。注释、字符串里的路径不算；引到界面外的（`kit/` 这类）和 `.md`、图片这类不归这份管。
 
 现在已经有的往上引、区间横向，收在最后两张表里——它们是欠账不是许可，还了就从表上划掉，两张表只会变短：测试拿这份和 origin/main 分叉点上那份比，多出来的一条就红。
+
+## 手机页会出现的控件的焦点样式
+
+手机上开弹层自动聚焦、关弹层还焦点都是脚本挪的焦点，Safari 会把它当键盘焦点画框。手机页会出现的控件，焦点框那条规则带同一个前缀 `:focus-visible:not(:where(:root[data-mobile-input=pointer] *))`（`data-mobile-input` 只有手机页设）：手指模式不画，键盘模式照画；键盘选中（`[data-keyboard-selected]`）不带。手机外壳另把 `--focus-inset` 在手指模式里置空。
 
 ## 文件归属表
 
@@ -72,6 +77,7 @@
 - src/useNewSessionConfirm.jsx
 - src/threePaneLayout.js
 - src/useConversationJump.js
+- src/useDeviceSwitchFocus.js
 - src/useWindowBoard.js
 - src/useOrderNotifications.js
 - src/useThreePane.js
@@ -84,6 +90,9 @@
 - mobile/MobileBoard.jsx
 - mobile/MobileBoardProjects.jsx
 - mobile/MobileBoardThread.jsx
+- mobile/MobileCall.jsx
+- mobile/MobileCallLayer.jsx
+- mobile/MobileCallPill.jsx
 - mobile/MobileComposer.jsx
 - mobile/MobileConversation.jsx
 - mobile/MobileCrewHeader.jsx
@@ -95,6 +104,7 @@
 - mobile/MobileGuides.jsx
 - mobile/MobileHistory.jsx
 - mobile/MobileHomeHeader.jsx
+- mobile/MobileKeptPage.jsx
 - mobile/MobileOrderDetail.jsx
 - mobile/MobilePendingCard.jsx
 - mobile/MobilePhoneOffer.jsx
@@ -116,6 +126,7 @@
 - mobile/loadApp.js
 - mobile/main.jsx
 - mobile/mobile-board.css
+- mobile/mobile-call.css
 - mobile/mobile-conversation.css
 - mobile/mobile-files.css
 - mobile/mobile-groups.css
@@ -124,6 +135,7 @@
 - mobile/mobile-workspace-settings.css
 - mobile/mobile.css
 - mobile/mobileBoardReads.js
+- mobile/mobileCallHost.js
 - mobile/mobileHistory.js
 - mobile/mobileIdentity.js
 - mobile/mobileInputLayout.js
@@ -146,6 +158,7 @@
 - mobile/splash.js
 - mobile/useDeviceUnreachable.js
 - mobile/useGroupDraft.js
+- mobile/useKeptScroll.js
 - mobile/useMobileBoardLayer.js
 - mobile/useMobileBoardRead.js
 - mobile/useMobileDevices.js
@@ -185,6 +198,9 @@
 - src/userGuides.js
 
 ### 私聊
+- src/CallButton.jsx
+- src/CallLiveCard.jsx
+- src/call-live-card.css
 - src/ApprovalCard.jsx
 - src/ApprovalCards.jsx
 - src/CompanionDormantNotice.jsx
@@ -235,6 +251,11 @@
 - src/MemoryRecallRound.jsx
 - src/MemoryVectorSettings.jsx
 - src/MemoryWorkspaceSwitches.jsx
+- src/VoiceCatalogPick.jsx
+- src/VoiceKeyBlock.jsx
+- src/VoiceModelBlock.jsx
+- src/VoiceSection.jsx
+- src/VoiceSettings.jsx
 - src/WorkspaceDocEditor.jsx
 - src/WorkspaceDocPicker.jsx
 - src/WorkspaceDocs.jsx
@@ -252,6 +273,8 @@
 - src/memoryWorkspaceSwitchReader.js
 - src/useMemoryEntries.js
 - src/useMemoryWorkspaceSwitches.js
+- src/voice-settings.css
+- src/voiceSettingsReader.js
 - src/workspace-docs.css
 - src/workspaceDocPickerReader.js
 - src/workspaceDocTemplates.js
@@ -343,6 +366,7 @@
 - src/SidebarSearch.jsx
 - src/SidebarSearchResults.jsx
 - src/WindowRow.jsx
+- src/window-call-mark.css
 - src/connection-menu.css
 - src/device-link.css
 - src/deviceLinkRead.js
@@ -426,9 +450,13 @@
 - src/DeliveryFlowLine.jsx
 - src/DeliveryFlowProjectDialog.jsx
 - src/DeliveryFlowSettings.jsx
+- src/ExternalMcpDialog.jsx
+- src/ExternalMcpItem.jsx
+- src/ExternalMcpSettings.jsx
 - src/ImportDialog.jsx
 - src/ImportFlow.js
 - src/MouseCopyDialog.jsx
+- src/NameValueRow.jsx
 - src/SessionHandoffDialog.jsx
 - src/SessionHistoryDialog.jsx
 - src/SettingsTabs.jsx
@@ -439,12 +467,17 @@
 - src/WorkspaceDocsConflict.jsx
 - src/WorkspaceFallback.jsx
 - src/WorkspaceHooks.jsx
+- src/WorkspaceMcpTab.jsx
 - src/WorkspaceOtherDevices.jsx
 - src/WorkspaceSettingsDialog.jsx
 - src/WorkspaceSideLimit.jsx
 - src/delivery-flow.css
 - src/deliveryFlow.js
 - src/deliveryFlowReads.js
+- src/externalMcpForm.js
+- src/externalMcpReads.js
+- src/externalMcpStatus.js
+- src/mcp-settings.css
 - src/mouse-copy.css
 - src/mouseCopyJobs.js
 - src/mouseCopyStore.js
@@ -453,6 +486,7 @@
 - src/settings-page.css
 - src/settings-tabs.css
 - src/useDocsSyncConflict.js
+- src/useExternalMcpList.js
 - src/useMouseCopyHost.jsx
 - src/window-settings.css
 - src/workspace-cross-device-relay.css
@@ -491,6 +525,41 @@
 - src/useGroupNames.js
 - src/useHomeGroup.js
 - src/useMeetingRooms.js
+
+### 通话
+- src/call/CallApp.jsx
+- src/call/CallBackgroundMenu.jsx
+- src/call/CallBanner.jsx
+- src/call/CallCapsule.jsx
+- src/call/CallControls.jsx
+- src/call/CallLens.jsx
+- src/call/CallProblem.jsx
+- src/call/CallReply.jsx
+- src/call/CallScreen.jsx
+- src/call/CallSession.jsx
+- src/call/CallTurn.jsx
+- src/call/CallTurns.jsx
+- src/call/CallWho.jsx
+- src/call/call-window.css
+- src/call/call.css
+- src/call/callCapture.js
+- src/call/callCaptureWorklet.js
+- src/call/callDownsample.js
+- src/call/callHost.js
+- src/call/callMain.jsx
+- src/call/callPlayback.js
+- src/call/callReplyParts.js
+- src/call/callSource.js
+- src/call/callStore.js
+- src/call/callSummary.js
+- src/call/capsule.css
+- src/call/useBlobUrl.js
+- src/call/useCallAvatar.js
+- src/call/useCallBackground.js
+- src/call/useCallMini.js
+- src/call/useCallRead.js
+- src/call/useCallRetract.js
+- src/call/useTailFit.js
 
 ### 用量
 - src/ContextUsage.jsx
@@ -536,6 +605,7 @@
 - src/ProcessGroup.jsx
 - src/ProcessSummary.jsx
 - src/RoundActions.jsx
+- src/RoundConfirmDialog.jsx
 - src/search-hit.css
 - src/SearchHitText.jsx
 - src/SearchJumpNotices.jsx
@@ -545,6 +615,7 @@
 - src/avatarImage.js
 - src/background-tasks.css
 - src/backgroundTaskOutcome.js
+- src/callStatus.js
 - src/composerFiles.js
 - src/conversation.css
 - src/conversationSelectionReader.js
@@ -558,6 +629,7 @@
 - src/ordinary-conversation.css
 - src/ordinaryConversation.js
 - src/round-actions.css
+- src/round-confirm.css
 - src/search-jump.css
 - src/terminalPathLinks.js
 - src/toolTitle.js
@@ -579,6 +651,7 @@
 - src/LoginDialog.jsx
 - src/LoginExpiryBanner.jsx
 - src/LoginFlow.js
+- src/loginDefaultModel.js
 - src/LoginHookMoveDialog.jsx
 - src/LoginHookNotice.jsx
 - src/LoginHookPaths.jsx
@@ -651,6 +724,7 @@
 - src/commands.js
 - src/companionWindowState.js
 - src/crewErrors.js
+- src/crewHistoryRefresh.js
 - src/crewLive.js
 - src/crewProfile.js
 - src/crewRoundActions.js
@@ -683,6 +757,7 @@
 - src/sideWindowPresentation.js
 - src/sideWindows.js
 - src/storedMessage.js
+- src/useCallSummary.js
 - src/useCrew.js
 - src/useCrewWorkspaces.js
 - src/useJumpMode.js
@@ -748,6 +823,7 @@
 - src/imageViewerGeometry.js
 - src/imeComposition.js
 - src/jump-to-latest.css
+- src/landingFollow.js
 - src/layout.css
 - src/liveDuration.js
 - src/localResetTime.js

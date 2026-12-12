@@ -239,7 +239,7 @@ test('a split conversation turn draws one total and one incomplete footer on its
   const html = renderToStaticMarkup(React.createElement(OrdinaryConversation.Provider, { value: true },
     blocks.map(block => React.createElement(ChatMessage, { key: block.id, message: block }))));
   assert.equal((html.match(/class="turn-total is-incomplete"/g) || []).length, 1);
-  assert.equal((html.match(/Turn incomplete · output above is kept/g) || []).length, 1);
+  assert.equal((html.match(/这一轮没做完，上面的都留着/g) || []).length, 1);
   const { document } = parseHTML(html);
   assert.equal(document.querySelectorAll('.timeline-continuation').length, 1);
   assert.equal(document.querySelector('.timeline-continuation > .message-identity'), null);

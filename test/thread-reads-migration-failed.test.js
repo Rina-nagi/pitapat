@@ -102,6 +102,20 @@ test('the failed-migration database opens and every new read answers correct row
   assert.deepEqual(new Set([...first.threads, ...rest].map((r) => r.name)).size, 5, 'no repeats, nothing lost');
 });
 
+test('unassigned filters pages and names on a failed-migration database', t => {
+  const store = failedStore(t);
+  store.db.prepare("UPDATE threads SET project = '' WHERE name IN ('old-doing', 'old-idea')").run();
+  const reads = createThreadReads({ store, isCancelClose, askFlow: null });
+  const first = reads.listThreadsPage({ unassigned: '1', limit: '1' });
+  assert.equal(first.threads.length, 1);
+  assert.ok(first.nextCursor);
+  const last = reads.listThreadsPage({ unassigned: '1', cursor: first.nextCursor });
+  assert.equal(last.nextCursor, null);
+  assert.deepEqual(new Set([...first.threads, ...last.threads].map(row => row.name)), new Set(['old-doing', 'old-idea']));
+  const named = reads.threadsByName({ unassigned: '1', names: ['old-doing', 'old-done'] });
+  assert.deepEqual(named.threads.map(row => row.name), ['old-doing']);
+});
+
 test('the failed-migration database answers the discussion reads as empty, never a throw', (t) => {
   const store = failedStore(t);
   // thread_log has no phase: discussion reads are empty (an old line is "not

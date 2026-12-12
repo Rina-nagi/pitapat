@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const WindowsTerminalEnvironment = require('./WindowsTerminalEnvironment');
 const WindowsTerminalShell = require('./WindowsTerminalShell');
+const unpackedPath = require('./unpackedPath');
 
 const MAX_TERMINALS = 8;
 const OUTPUT_HIGH_WATER = 64 * 1024;
@@ -64,21 +65,11 @@ function terminalProcessQuery(rootPid) {
   };
 }
 
-// 打进 asar 时 require.resolve 给的是包里那条路：Electron 的 fs 把这个条目报成打包时那份的权限
-// （0644），而 forkpty 执行的是 app.asar.unpacked 里那个真文件。判「执行位够不够」要对着真文件，
-// 照包里的路去 chmod 只会 ENOTDIR。
-function unpackedModuleDirectory(directory) {
-  const parts = directory.split(path.sep);
-  const packed = parts.indexOf('app.asar');
-  if (packed < 0) return directory;
-  return [...parts.slice(0, packed), 'app.asar.unpacked', ...parts.slice(packed + 1)].join(path.sep);
-}
-
 function spawnNodePty(...args) {
   if (process.platform === 'darwin') {
     const packageFile = require.resolve('node-pty/package.json');
     const helper = path.join(
-      unpackedModuleDirectory(path.dirname(packageFile)), 'prebuilds', `darwin-${process.arch}`, 'spawn-helper',
+      unpackedPath(path.dirname(packageFile)), 'prebuilds', `darwin-${process.arch}`, 'spawn-helper',
     );
     const mode = fs.statSync(helper).mode;
     // node-pty 1.1.0 ships this helper without execute bits, but forkpty needs to run it.

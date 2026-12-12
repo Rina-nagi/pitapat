@@ -26,7 +26,10 @@ class TurnWatchdogs {
     clock.timer = setTimeout(() => {
       if (this.turn !== turn || this.runtime._activeTurn() !== turn) return;
       if (kind === 'idle') this.runtime._watchdog(turn);
-      else this.runtime._killAndRestart(`no step finished for ${Math.round(this.runtime.cfg.turnHardMs / 60000)}min`);
+      else {
+        const minutes = Math.round(this.runtime.cfg.turnHardMs / 60000);
+        this.runtime._killAndRestart(`no step finished for ${minutes}min`, { said: `${minutes} 分钟没走完一步` });
+      }
     }, delay);
     clock.timer.unref?.();
   }

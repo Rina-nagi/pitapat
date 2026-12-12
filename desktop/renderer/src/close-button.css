@@ -37,7 +37,7 @@ button.close-button.close-button:hover:not(:disabled)::before,
 button.close-button.close-button:where([inert][data-button-preview=hover]):not(:disabled)::before { background: var(--surface-selected); }
 button.close-button.close-button:focus-visible,
 button.close-button.close-button:where([inert][data-button-preview=focus]) { outline: none; }
-button.close-button.close-button:focus-visible::before,
+button.close-button.close-button:focus-visible:not(:where(:root[data-mobile-input=pointer] *))::before,
 button.close-button.close-button:where([inert][data-button-preview=focus])::before { border-color: var(--ink-accent); }
 button.close-button.terminal-close { --close-hit-size: 26px; }
 .image-viewer-dialog button.close-button { --close-hit-size: 32px; }

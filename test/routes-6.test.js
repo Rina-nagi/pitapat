@@ -538,7 +538,8 @@ test('workspace restore distinguishes active, missing, occupied, unreadable, and
   fs.writeFileSync(avatarPath, changedAvatar);
   const originalWrite = fs.writeFileSync;
   const failure = t.mock.method(fs, 'writeFileSync', (file, ...args) => {
-    if (String(file).startsWith(`${avatarPath}.`)) throw new Error('avatar disk full');
+    const avatarTemp = path.join(path.dirname(avatarPath), `.${path.basename(avatarPath)}.`);
+    if (String(file).startsWith(avatarTemp)) throw new Error('avatar disk full');
     return originalWrite(file, ...args);
   });
   const failed = await avatarFailure.call('POST', `/api/workspace-archives/${avatarFailure.archiveId}/restore`);

@@ -355,9 +355,9 @@ test('contract death table A + actions + plan-done wake, cell by cell', { timeou
     const privName = await mk.pi();
     const readOther = await call('GET', `/api/threads/${privName}`, undefined, { token: other });
     note('别的鼠按名读私有线（合同：门第 6 单）', readOther.status, err(readOther));
-    const allOther = await call('GET', '/api/threads?space=all', undefined, { token: other });
+    const allOther = await call('GET', '/api/threads?space=all&limit=200', undefined, { token: other });
     note('鼠令牌 ?space=all（合同 10：这张不分调用方）', allOther.status, err(allOther));
-    const privOther = await call('GET', '/api/threads?space=private', undefined, { token: other });
+    const privOther = await call('GET', '/api/threads?space=private&limit=200', undefined, { token: other });
     note('别的鼠 ?space=private 条数（合同 10：这张不分调用方）', privOther.status, Array.isArray(privOther.body) ? privOther.body.length : privOther.body);
     // PATCH needs_human 在私有线上
     const pn = await mk.pi();
@@ -370,13 +370,14 @@ test('contract death table A + actions + plan-done wake, cell by cell', { timeou
   // ---------- 范围 ----------
   {
     for (const [q, want] of [['', 200], ['?space=public', 200], ['?space=private', 200], ['?space=all', 200], ['?space=%E5%B7%A5%E4%BD%9C', 400], ['?space=xyz', 400], ['?space=', 400]]) {
-      eq(`GET /api/threads${q}`, (await call('GET', `/api/threads${q}`)).status, want);
+      eq(`GET /api/threads${q}`, (await call('GET', `/api/threads${q}${q ? '&' : '?'}limit=200`)).status, want);
     }
-    const pub = (await call('GET', '/api/threads')).body;
+    eq('裸读已收口', (await call('GET', '/api/threads')).status, 400);
+    const pub = (await call('GET', '/api/threads?limit=200')).body.threads;
     eq('默认只公共', pub.every((x) => x.space === 'public'), true);
-    const prv = (await call('GET', '/api/threads?space=private')).body;
+    const prv = (await call('GET', '/api/threads?space=private&limit=200')).body.threads;
     eq('private 只私有', prv.every((x) => x.space === 'private') && prv.length > 0, true);
-    const all = (await call('GET', '/api/threads?space=all')).body;
+    const all = (await call('GET', '/api/threads?space=all&limit=200')).body.threads;
     eq('all 两边都有', new Set(all.map((x) => x.space)).size, 2);
     note('private_no_asks 走 /api/asks?space=...');
     const asks = async (q) => { const r = await call('GET', `/api/asks${q}`, undefined, { token: scoped }); return [r.status, Array.isArray(r.body?.asks) ? r.body.asks.length : r.body]; };
@@ -409,7 +410,7 @@ test('contract death table A + actions + plan-done wake, cell by cell', { timeou
     eq('不带 discussion 没有 discussion_log', 'discussion_log' in t, false);
     const td = await get(n, '?discussion=1');
     eq('?discussion=1', td.discussion_log.map((l) => l.what), ['d1', 'd2']);
-    const list = (await call('GET', '/api/threads')).body.find((x) => x.name === n);
+    const list = (await call('GET', `/api/threads?thread=${encodeURIComponent(n)}`)).body.threads[0];
     eq('列表不带日志和折叠数', [Object.hasOwn(list, 'log'), Object.hasOwn(list, 'discussion_log_count')], [false, false]);
     await call('POST', `/api/threads/${n}/demote`, { who: 'x', why: 'w' });
     t = await get(n);
@@ -450,7 +451,7 @@ test('contract death table A + actions + plan-done wake, cell by cell', { timeou
       eq(`${label} 单不存在算没挂（看手勾）`, [ghostT.done, ghostT.order], [false, 'GHOST-1']);
       const ghostTick = await call('POST', `/api/threads/${n}/log`, { who: 'x', what: 'w', check: 2, evidence: 'e' });
       eq(`${label} 单不存在手勾算做完`, [ghostTick.status, (await get(n)).plan[1].done], [200, true]);
-      const fromList = (await call('GET', '/api/threads')).body.find((x) => x.name === n).progress;
+      const fromList = (await call('GET', `/api/threads?thread=${encodeURIComponent(n)}`)).body.threads[0].progress;
       eq(`${label} 列表和详情 progress 同一个数`, fromList, (await get(n)).progress);
     }
     // 地图树
@@ -467,7 +468,7 @@ test('contract death table A + actions + plan-done wake, cell by cell', { timeou
       eq('promote project+map_item', [pr.status, pr.body?.data?.project, pr.body?.data?.map_item], [200, pid, itemId]);
       const o1 = await call('POST', '/api/orders', { title: 't', assignee: 'backend', repo: 'server', actor: 'human', project_id: pid, thread: m, step: 1 });
       db.prepare('UPDATE work_orders SET status=? WHERE id=?').run('pending_restart', o1.body.id);
-      const tree = await call('GET', `/api/maps/${pid}`);
+      const tree = await call('GET', `/api/maps/${pid}?parent=${itemId}`);
       const flat = JSON.stringify(tree.body);
       const prog = (await get(m)).progress;
       eq('地图树 progress 和详情一个数', flat.includes(JSON.stringify(prog).slice(1, -1)) || flat.includes(`"done":${prog.done}`), true);

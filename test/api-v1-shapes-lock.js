@@ -1,6 +1,6 @@
 // npm run api-v1-lock：跑全部根测试，带录样子工具（package.json 的 test 脚本里已挂 --require）重写锁和请求样子，
 // 再照新的重新生成接口文档。
-// 默认只往锁里加（保留锁里已有的字段/口子）；要删字段、删口子得带 --allow-remove，会打出删了哪几条。
+// 默认只加；--allow-remove 后带完整口子名只替换点名的口子，不带名字仍整份替换，并打出删了哪几条。
 // 走 npm test 的同一条命令，避免和 test 脚本漂开。
 'use strict';
 
@@ -13,13 +13,17 @@ const lockFile = path.join(root, 'test', 'fixtures', 'api-v1-shapes.lock.json');
 
 // 只认本次显式 --allow-remove；父环境带来的旧许可一律清掉，避免「没传参也能删」。
 function buildEnv(argv, baseEnv) {
-  const allowRemove = argv.includes('--allow-remove');
+  const index = argv.indexOf('--allow-remove');
+  const routes = index < 0 ? [] : argv.slice(index + 1);
+  if (routes.some(route => !/^[A-Z]+ \/[^\s?]*$/.test(route))) {
+    throw new Error('api-v1-lock：--allow-remove 后要带完整口子名，例如 "GET /api/threads"');
+  }
   const env = {
     ...baseEnv,
     API_V1_SHAPES_WRITE: lockFile,
     API_V1_SHAPES_LOCK: lockFile,
   };
-  if (allowRemove) env.API_V1_SHAPES_ALLOW_REMOVE = '1';
+  if (index >= 0) env.API_V1_SHAPES_ALLOW_REMOVE = routes.length ? JSON.stringify(routes) : '1';
   else delete env.API_V1_SHAPES_ALLOW_REMOVE;
   return env;
 }

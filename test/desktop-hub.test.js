@@ -1223,6 +1223,11 @@ function mainFixture() {
       if (name === './RemotePhoneDoor') return class { changed() {} };
       if (name === './DeviceService') return Devices;
       if (name === './registerDeviceHandlers') return require('../desktop/main/registerDeviceHandlers');
+      if (name === './registerProfileHandlers') return require('../desktop/main/registerProfileHandlers');
+      if (name === './registerCallHandlers') return require('../desktop/main/registerCallHandlers');
+      if (name === './openMicrophoneSettings') return require('../desktop/main/openMicrophoneSettings');
+      if (name === './registerLoginLinkHandlers') return require('../desktop/main/registerLoginLinkHandlers');
+      if (name === './CallWindow') return class { devicesChanged() {} hangUp() {} };
       if (name === './ServerProcess') return Server;
       if (name === './buildMenu' || name === '../../kit/import/buildCompressPrompt') return () => null;
       if (name === './prepareUserDataDirectory') return () => {};

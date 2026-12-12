@@ -23,8 +23,8 @@ function layerBody(layer) {
   return layer;
 }
 
-export default function BoardMap({ project, api, onOpenThread, focus }) {
-  const map = useMapLayers(api, project.id, focus);
+export default function BoardMap({ project, api, onOpenThread, focus, kept }) {
+  const map = useMapLayers(api, project.id, focus, kept);
   const { root, view, located } = map;
 
   if (root.state === 'offline') {

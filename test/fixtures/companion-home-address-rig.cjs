@@ -8,6 +8,7 @@ const { temporaryRoot } = require('../server-cli-fixture.cjs');
 const { createFakeProcess, piRpc } = require('./pi-fixture');
 const homeRoster = require('../../src/lib/homeRoster');
 const { AgentManager } = require('../../src/lib/agent-manager');
+const PiLogin = require('../../src/lib/PiLogin');
 const toPiSession = require('../../kit/import/toPiSession');
 const findPiSessionFile = require('../../src/lib/pi-session-file');
 
@@ -66,6 +67,8 @@ async function rig(t, { roster, active, brokenActive = false, pending = [] } = {
     this.deps.spawn = spawn;
     return originalRuntime.call(this, id);
   });
+  // pi's catalog has no 'fixture' model, so the real lookup answers null only after cold-loading the bundled pi package.
+  t.mock.method(PiLogin.prototype, 'modelContextWindow', async () => null);
   const member = await bootMember(t, { homeUrl: home.base, homeKey: issued.body.key, windows, workspaces });
   manager = member.ctx.manager;
   const bridge = member.ctx.homeBridge;

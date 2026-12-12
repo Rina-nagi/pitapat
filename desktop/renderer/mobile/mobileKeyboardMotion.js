@@ -329,7 +329,11 @@ export function createMobileKeyboardMotion({ getElements, isFollowing, stickIfFo
     const vp = readMobileViewport();
     if (!vp.canAnimate || state.awaitingClose) return;
     if (!state.openedByTap || vp.top > 0) {
-      if (state.whole || state.awaitingOpen || vp.keyboardOpen || vp.top > 0) atomicReset(vp);
+      if (!state.whole && !state.awaitingOpen && !vp.keyboardOpen && vp.top === 0) return;
+      clearTimer();
+      state.awaitingOpen = false;
+      // iOS 点按钮时先失焦、同一拍里再按当时的排版判这一下点到了谁：这一拍里排版不动，点击才落在手指下面那颗键上。
+      state.fallbackTimer = setTimeout(() => { state.fallbackTimer = null; atomicReset(readMobileViewport()); }, 0);
       return;
     }
     Object.assign(state, { awaitingOpen: false, awaitingClose: true });

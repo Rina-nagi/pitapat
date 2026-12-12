@@ -51,6 +51,90 @@ test('retarget changes only the window address while a new DM receipt keeps the 
   }]);
 });
 
+test('follow moves the window rows still on its old address, and every receipt naming that address', t => {
+  const queue = new HomeQueue(directory(t));
+  queue.enqueue([
+    dm({ id: 'own', windowId: 'main', target: 'mouse-a' }),
+    dm({ id: 'own-receipt', dmId: 'dm-2', windowId: 'main', target: 'mouse-a', receiptTarget: 'mouse-home' }),
+    { id: 'own-group', kind: 'group', content: 'g', windowId: 'main', target: 'mouse-a',
+      queuedAt: '2026-10-27T00:00:00.000Z' },
+    dm({ id: 'stale', dmId: 'dm-3', windowId: 'main', target: 'mouse-older' }),
+    dm({ id: 'parked', dmId: 'dm-4', windowId: 'main', target: 'mouse-a', diverting: true }),
+    dm({ id: 'other', dmId: 'dm-5', windowId: 'other', target: 'mouse-a' }),
+    dm({ id: 'diverted', dmId: 'dm-6', windowId: 'side', target: 'mouse-a-s1', receiptTarget: 'mouse-a' }),
+    dm({ id: 'sent', dmId: 'dm-7', windowId: 'main', target: 'mouse-a' }),
+    dm({ id: 'sent-acked', dmId: 'dm-8', windowId: 'main', target: 'mouse-a' }),
+    dm({ id: 'sent-elsewhere', dmId: 'dm-9', windowId: 'side', target: 'mouse-c' }),
+  ]);
+  queue.started(['sent', 'sent-acked', 'sent-elsewhere']);
+  queue.acknowledged({ target: 'mouse-a', dmId: 'dm-8' });
+  const before = Object.fromEntries(structuredClone(queue.state.pending).map(row => [row.id, row]));
+  const receiptsBefore = structuredClone(queue.state.receipts);
+  const untouched = fs.readFileSync(queue.file, 'utf8');
+  queue.follow([{ windowId: 'main', from: 'mouse-nowhere', to: 'mouse-b' }]);
+  queue.follow([]);
+  assert.equal(fs.readFileSync(queue.file, 'utf8'), untouched, 'nothing to move writes nothing');
+
+  queue.follow([{ windowId: 'main', from: 'mouse-a', to: 'mouse-b' }]);
+  const saved = JSON.parse(fs.readFileSync(queue.file, 'utf8'));
+  const onDisk = Object.fromEntries(saved.pending.map(row => [row.id, row]));
+  assert.deepEqual(onDisk.own, { ...before.own, target: 'mouse-b' });
+  assert.deepEqual(onDisk['own-receipt'], { ...before['own-receipt'], target: 'mouse-b' });
+  assert.deepEqual(onDisk['own-group'], { ...before['own-group'], target: 'mouse-b' });
+  assert.deepEqual([onDisk.stale, onDisk.parked, onDisk.other], [before.stale, before.parked, before.other]);
+  assert.deepEqual(onDisk.diverted, { ...before.diverted, receiptTarget: 'mouse-b' });
+  assert.deepEqual(saved.receipts, [
+    { ...receiptsBefore[0], target: 'mouse-b' },
+    { ...receiptsBefore[1], target: 'mouse-b' },
+    receiptsBefore[2],
+  ]);
+  assert.deepEqual(receiptsBefore.map(row => [row.dmId, row.target, row.acked]),
+    [['dm-7', 'mouse-a', false], ['dm-8', 'mouse-a', true], ['dm-9', 'mouse-c', false]]);
+  queue.started(['own', 'own-receipt']);
+  assert.deepEqual(queue.receipts().map(row => [row.dmId, row.target]),
+    [['dm-7', 'mouse-b'], ['dm-9', 'mouse-c'], ['dm-1', 'mouse-b'], ['dm-2', 'mouse-home']]);
+});
+
+test('follow takes one claim at once: a new address that was another window old address is not moved again', t => {
+  const renames = [{ windowId: 'main', from: 'mouse-a', to: 'mouse-b' }, { windowId: 'side', from: 'mouse-b', to: 'mouse-c' }];
+  const rows = [
+    dm({ id: 'main-row', dmId: 'dm-1', windowId: 'main', target: 'mouse-a', receiptTarget: 'mouse-a' }),
+    dm({ id: 'side-row', dmId: 'dm-2', windowId: 'side', target: 'mouse-b', receiptTarget: 'mouse-b' }),
+    dm({ id: 'diverted', dmId: 'dm-3', windowId: 'side', target: 'mouse-b', receiptTarget: 'mouse-a' }),
+    dm({ id: 'main-sent', dmId: 'dm-4', windowId: 'main', target: 'mouse-a' }),
+    dm({ id: 'side-sent', dmId: 'dm-5', windowId: 'side', target: 'mouse-b' }),
+  ];
+  const results = [renames, renames.slice().reverse()].map(order => {
+    const queue = new HomeQueue(directory(t));
+    queue.enqueue(rows);
+    queue.started(['main-sent', 'side-sent']);
+    queue.follow(order);
+    const saved = JSON.parse(fs.readFileSync(queue.file, 'utf8'));
+    return {
+      pending: saved.pending.map(row => [row.id, row.target, row.receiptTarget]),
+      receipts: saved.receipts.map(row => [row.dmId, row.target]),
+    };
+  });
+  assert.deepEqual(results[0], {
+    pending: [['main-row', 'mouse-b', 'mouse-b'], ['side-row', 'mouse-c', 'mouse-c'], ['diverted', 'mouse-c', 'mouse-b']],
+    receipts: [['dm-4', 'mouse-b'], ['dm-5', 'mouse-c']],
+  });
+  assert.deepEqual(results[1], results[0], 'the order the renames come in does not matter');
+});
+
+test('a delivery accepted after its address was renamed still counts toward handoff coverage', t => {
+  const queue = new HomeQueue(directory(t));
+  const scope = '1'.repeat(32);
+  queue.enqueue([dm({ id: 'in-flight', windowId: 'main', target: 'mouse-a', receiptTarget: 'mouse-a',
+    homeMessageId: 7, homeScope: scope })]);
+  const batch = queue.pending('main');
+  queue.started(['in-flight']);
+  queue.follow([{ windowId: 'main', from: 'mouse-a', to: 'mouse-b' }]);
+  queue.accepted(batch);
+  assert.deepEqual(queue.coverage('main', 'mouse-b', scope), { sinceId: 7 });
+  assert.deepEqual(queue.receipts(), [{ target: 'mouse-b', dmId: 'dm-1', status: 'delivered', acked: false }]);
+});
+
 
 // ── 坏掉的 home-pending.json：改名留档、照起、日志一行 ──────────────
 function sha256(file) {

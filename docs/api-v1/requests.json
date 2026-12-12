@@ -123,6 +123,14 @@
    409
   ]
  },
+ "GET /api/agents/:id/call-background": {
+  "query": [],
+  "body": null,
+  "errors": [
+   401,
+   404
+  ]
+ },
  "GET /api/agents/:id/seat": {
   "query": [],
   "body": null,
@@ -658,7 +666,8 @@
    "space[]",
    "status",
    "thread",
-   "ui"
+   "ui",
+   "unassigned"
   ],
   "body": null,
   "errors": [
@@ -864,11 +873,6 @@
      ]
     },
     "lifetick": {
-     "t": [
-      "boolean"
-     ]
-    },
-    "localMcp": {
      "t": [
       "boolean"
      ]
@@ -1173,6 +1177,28 @@
    401,
    404,
    409
+  ]
+ },
+ "POST /api/agents/:id/call-ticket": {
+  "query": [],
+  "body": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "resume": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  },
+  "errors": [
+   401,
+   403,
+   404,
+   409,
+   410
   ]
  },
  "POST /api/agents/:id/session/new": {
@@ -1729,6 +1755,11 @@
       "object"
      ],
      "f": {
+      "effort": {
+       "t": [
+        "string"
+       ]
+      },
       "model": {
        "t": [
         "string"

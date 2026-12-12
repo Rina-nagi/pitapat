@@ -63,7 +63,7 @@ function createWorkspaceBrain({ rosterStore, validateConfig, claudeAccountsDir, 
       [key, typeof value === 'string' ? value.trim() : value]
     )));
     const configError = validateConfig(brain.runner === 'acp'
-      ? { runner: brain.runner, acp: { provider: normalized.provider, ...(normalized.model ? { model: normalized.model } : {}) }, ...(normalized.permissions ? { permissions: normalized.permissions } : {}), ...(normalized.effort !== undefined ? { effort: normalized.effort } : {}) }
+      ? { runner: brain.runner, acp: { provider: normalized.provider, ...(normalized.model ? { model: normalized.model } : {}) }, ...(normalized.permissions ? { permissions: normalized.permissions } : {}), ...(brain.effort !== undefined ? { effort: brain.effort } : {}) }
       : toWindowConfig(normalized));
     if (configError) return { ok: false, status: 400, error: configError };
     return { ok: true, brain: normalized };

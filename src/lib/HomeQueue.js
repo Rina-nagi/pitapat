@@ -103,6 +103,23 @@ class HomeQueue {
     this._save({ pending, receipts: this.state.receipts });
     return true;
   }
+  // The windows one claim renamed, read against the queue as it stood before the
+  // claim: one window's new address can be another's old one. Rows still
+  // addressed to a window's old address follow it (rows parked mid-divert are
+  // settled by their divert). Every receipt naming an old address names the new
+  // one: a home takes receipts only for addresses this device holds now, and one
+  // refused receipt holds up the rest.
+  follow(renames) {
+    const moved = new Map(renames.map(({ from, to }) => [from, to]));
+    const pending = this.state.pending.map(row => {
+      const own = !row.diverting && renames.find(({ windowId, from }) => windowId === row.windowId && from === row.target);
+      const next = own ? { ...row, target: own.to } : row;
+      return moved.has(row.receiptTarget) ? { ...next, receiptTarget: moved.get(row.receiptTarget) } : next;
+    });
+    const receipts = this.state.receipts.map(item => (moved.has(item.target) ? { ...item, target: moved.get(item.target) } : item));
+    if (pending.some((row, at) => row !== this.state.pending[at])
+      || receipts.some((item, at) => item !== this.state.receipts[at])) this._save({ pending, receipts });
+  }
   receipts() {
     return this.state.receipts.filter(item => !item.acked)
       .map(({ windowId, homeMessageId, homeScope, inputAccepted, ...receipt }) => receipt);
@@ -155,12 +172,13 @@ class HomeQueue {
     this._save({ pending: this.state.pending.filter(item => !selected.has(item.id)), receipts });
   }
 
+  // Matched by window, not address: `follow` may rename a receipt between `started` and here.
   accepted(batch) {
     const selected = new Set(batch.filter(item => item.kind === 'dm')
-      .map(item => JSON.stringify([item.receiptTarget || item.target, item.dmId])));
+      .map(item => JSON.stringify([item.windowId, item.dmId])));
     if (!selected.size) return;
     const receipts = this.state.receipts.map(item => item.inputAccepted === true
-      || !selected.has(JSON.stringify([item.target, item.dmId])) ? item : { ...item, inputAccepted: true });
+      || !selected.has(JSON.stringify([item.windowId, item.dmId])) ? item : { ...item, inputAccepted: true });
     if (receipts.some((item, index) => item !== this.state.receipts[index])) {
       this._save({ pending: this.state.pending, receipts });
     }

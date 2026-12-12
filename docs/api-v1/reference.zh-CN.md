@@ -7,7 +7,7 @@
 
 怎么拿钥匙、怎么连、出错怎么回、哪些字段要当不透明值，看 [怎么接](connect.zh-CN.md)。
 
-口子 111 个。按读法分开算，回包样子还没录到的 5 个、测试里没发过请求的 1 个，列在最后。
+口子 113 个。按读法分开算，回包样子还没录到的 5 个、测试里没发过请求的 1 个，列在最后。
 
 「测试里没带过」「没见过」只说明根测试里没出现过，不等于这个口子不收、不会出错。
 
@@ -425,6 +425,38 @@ object
   ok: boolean
 ```
 
+### `GET /api/v1/agents/:id/call-background`
+
+手机通话页沿用电脑上给这个工作区设的通话背景（没设过回 404，页面用默认背景）
+
+- 路径参数：`id`
+- 查询参数：测试里没带过
+- JSON 正文：测试里没带过
+- 测试里见过的出错状态码：401、404
+- 成功回：文件内容，状态码 200，内容类型 image/png
+
+### `POST /api/v1/agents/:id/call-ticket`
+
+通话弹窗打电话前换一张一次性电话票（30 秒、只能用一次、绑这扇窗口；只有本机窗口能换，同一扇窗口同时只一通）
+
+- 路径参数：`id`
+- 查询参数：测试里没带过
+- JSON 正文：
+
+```text
+object
+  resume: string
+```
+
+- 测试里见过的出错状态码：401、403、404、409、410
+- 成功回（JSON）：
+
+```text
+object
+  expiresAt: string
+  ticket: string
+```
+
 ### `GET /api/v1/agents/:id/seat`
 
 读一扇窗口的设置和当前型号（model、effort、modelProvider、capabilities 等）
@@ -449,8 +481,11 @@ object
   autoWashActive: boolean
   capabilities: object
     accountSelection: boolean
+    appBackgroundTasks: boolean
     approvalCards: boolean
     autoCompact: boolean
+    backgroundRunTool: string
+    backgroundStopTool: string
     backgroundTasks: boolean
     backgroundWake: string
     canImport: boolean
@@ -493,7 +528,6 @@ object
   idleShutdown: boolean
   kimiCu: boolean
   lifetick: boolean
-  localMcp: boolean
   model: null | string
   modelProvider: null | string
   permissions: string
@@ -637,7 +671,6 @@ object
   idleShutdown: boolean
   kimiCu: boolean
   lifetick: boolean
-  localMcp: boolean
   model: string
   permissions: string
   wakeItems: array
@@ -673,7 +706,6 @@ object
   idleShutdown: boolean
   kimiCu: boolean
   lifetick: boolean
-  localMcp: boolean
   model: string
   permissions: string
   restart: object
@@ -726,6 +758,8 @@ object
   autoWashActive: boolean
   avatarRevision: null | string
   backgroundTasksActive: number
+  callUnavailable: string
+  canCall: boolean
   compactions: number
   context: object
     limit: number
@@ -856,8 +890,11 @@ object
     autoWashActive: boolean
     capabilities: object
       accountSelection: boolean
+      appBackgroundTasks: boolean
       approvalCards: boolean
       autoCompact: boolean
+      backgroundRunTool: string
+      backgroundStopTool: string
       backgroundTasks: boolean
       backgroundWake: string
       canImport: boolean
@@ -897,7 +934,6 @@ object
     idleShutdown: boolean
     kimiCu: boolean
     lifetick: boolean
-    localMcp: boolean
     model: null
     modelProvider: null | string
     permissions: string
@@ -943,8 +979,11 @@ object
       autoWashActive: boolean
       capabilities: object
         accountSelection: boolean
+        appBackgroundTasks: boolean
         approvalCards: boolean
         autoCompact: boolean
+        backgroundRunTool: string
+        backgroundStopTool: string
         backgroundTasks: boolean
         backgroundWake: string
         canImport: boolean
@@ -984,7 +1023,6 @@ object
       idleShutdown: boolean
       kimiCu: boolean
       lifetick: boolean
-      localMcp: boolean
       model: null
       modelProvider: null | string
       permissions: string
@@ -1031,6 +1069,8 @@ object
     autoWashActive: boolean
     avatarRevision: null | string
     backgroundTasksActive: number
+    callUnavailable: string
+    canCall: boolean
     claudeAccount: string
     compactions: number
     context: object
@@ -1154,6 +1194,7 @@ object
       state: string
       text: string
       thread: string
+  items: array
   nextCursor: null | string
 ```
 
@@ -1683,11 +1724,13 @@ object
 object
   models: array
     []: object
-      contextWindow: number
+      contextWindow: null | number
       id: string
       name: string
       provider: string
       reasoning: boolean
+      thinkingLevels: array
+        []: string
 ```
 
 ## logs
@@ -1842,6 +1885,7 @@ object
   fallback: null | object
     at: number
     brain: object
+      effort: string
       model: string
       provider: string
       runner: string
@@ -1883,6 +1927,7 @@ object
   allow_metered: boolean
   at: number
   brain: object
+    effort: string
     model: string
     provider: string
     runner: string
@@ -1897,6 +1942,7 @@ object
   fallback: null | object
     at: number
     brain: object
+      effort: string
       model: string
       provider: string
       runner: string
@@ -1919,7 +1965,7 @@ object
 
 ```text
 object
-  generated_at: string
+  asks: array
   has_items: boolean
   item: null | object
     children_count: number
@@ -1930,48 +1976,11 @@ object
     leaf_progress: object
       done: number
       total: number
-    parent_id: number | string
+    parent_id: null | number | string
     text: string
     thread_count: number
   items: array
     []: object
-      children: array
-        []: object
-          children: array
-            []: object
-              children: array
-              done: boolean
-              id: number
-              idx: number
-              legacy_done: boolean
-              parent_id: number
-              project: string
-              text: string
-              threads: array
-                []: object
-                  holder: string
-                  name: string
-                  progress: object
-                    current_idx: null
-                    done: number
-                    total: number
-                  status: string
-          done: boolean
-          id: number
-          idx: number
-          legacy_done: boolean
-          parent_id: number
-          project: string
-          text: string
-          threads: array
-            []: object
-              holder: string
-              name: string
-              progress: object
-                current_idx: null | number
-                done: number
-                total: number
-              status: string
       children_count: number
       children_done: number
       done: boolean
@@ -1980,20 +1989,9 @@ object
       leaf_progress: object
         done: number
         total: number
-      legacy_done: boolean
       parent_id: number | string
-      project: string
       text: string
       thread_count: number
-      threads: array
-        []: object
-          holder: string
-          name: string
-          progress: object
-            current_idx: null | number
-            done: number
-            total: number
-          status: string
   progress: object
     done: number
     total: number
@@ -2006,7 +2004,7 @@ object
       name: string
       next: string
       progress: object
-        current_idx: null
+        current_idx: null | number
         done: number
         total: number
       status: string
@@ -3110,13 +3108,13 @@ object
 
 - 路径参数：无
 - `map_item` 可能是数字也可能是字符串，当不透明值、比较时转成字符串。
-- 查询参数：`archived`、`counts`、`cursor`、`kind`、`limit`、`mapped`、`owner`、`parent`、`project`、`space`、`space[0]`、`space[]`、`status`、`thread`、`ui`
+- 查询参数：`archived`、`counts`、`cursor`、`kind`、`limit`、`mapped`、`owner`、`parent`、`project`、`space`、`space[0]`、`space[]`、`status`、`thread`、`ui`、`unassigned`
 - JSON 正文：测试里没带过
 - 测试里见过的出错状态码：400、401、403、502
 - 成功回（JSON）：
 
 ```text
-array | object
+object
   counts: array
     []: object
       building: number
@@ -3129,19 +3127,44 @@ array | object
       archived: boolean
       archived_at: null | string
       blocked_by: string
+      branches: array
+        []: object
+          holder: string
+          name: string
+          progress: object
+            done: number
+            total: number
+          status: string
       created_at: null | string
       design_doc: string
+      discussion_log: array
+        []: object
+          date: string
+          phase: string
+          what: string
+          who: string
+      extra: object
+        preserved: boolean
       goal: string
       goal_head: string
       holder: string
       kind: string
+      log: array
       map_item: number | string
       name: string
       needs_human: string
       next: string
       owner: string
       parent: string
-      prev: null
+      pending_owner: string
+      plan: array
+        []: object
+          done: boolean
+          idx: number
+          order: string
+          order_id: string
+          text: string
+      prev: null | string
       progress: object
         current_idx: null | number
         done: number
@@ -3149,62 +3172,10 @@ array | object
       project: string
       settled: string
       snapshot: string
+      source: string
       space: string
       status: string
       updated_at: null | string
-  []: object
-    archived: boolean
-    archived_at: null | string
-    blocked_by: string
-    branches: array
-      []: object
-        holder: string
-        name: string
-        progress: object
-          done: number
-          total: number
-        status: string
-    created_at: null | string
-    design_doc: string
-    discussion_log: array
-      []: object
-        date: string
-        phase: string
-        what: string
-        who: string
-    extra: object
-      preserved: boolean
-    goal: string
-    goal_head: string
-    holder: string
-    kind: string
-    log: array
-    map_item: number | string
-    name: string
-    needs_human: string
-    next: string
-    owner: string
-    parent: string
-    pending_owner: string
-    plan: array
-      []: object
-        done: boolean
-        idx: number
-        order: string
-        order_id: string
-        text: string
-    prev: null | string
-    progress: object
-      current_idx: null | number
-      done: number
-      total: number
-    project: string
-    settled: string
-    snapshot: string
-    source: string
-    space: string
-    status: string
-    updated_at: null | string
 ```
 
 ### `GET /api/v1/threads/:name`
@@ -3305,6 +3276,7 @@ object
   source: string
   space: string
   status: string
+  thread: string
   updated_at: null | string
 ```
 
@@ -3443,6 +3415,11 @@ object
   workspaces: array
     []: object
       activeMain: null | string
+      brain: object
+        effort: string
+        model: string
+        provider: string
+        runner: string
       companion: boolean
       conversationRelay: object
         content: string

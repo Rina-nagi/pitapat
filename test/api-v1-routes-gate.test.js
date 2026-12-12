@@ -29,7 +29,7 @@ for (const [mode, config] of MODES) {
 
 test('v1 名单逐行查手机黑名单；工作区七条例外仍放，混入 env 报那一行', () => {
   const rows = readRoutes();
-  assert.equal(rows.length, 111);
+  assert.equal(rows.length, 113);
   assert.deepEqual(phoneErrors(rows), []);
   for (const path of ['/api/agents/:id/env', '/API/agents/:id/env/']) {
     const forbidden = { method: 'GET', path, line: rows.length + 2 };

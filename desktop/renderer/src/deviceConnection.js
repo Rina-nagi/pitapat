@@ -21,7 +21,7 @@ export function deviceConnection(device) {
     } else {
       text = '连着';
     }
-  } else if (state === 'connecting') text = '正在连…';
+  } else if (state === 'connecting') text = kind === 'local' ? '正在启动…' : '正在连…';
   else if (state === 'disabled' || reason === 'user') text = '断开了';
   else if (kind === 'local' && state === 'backend_down') text = '后台没在跑';
   else if (kind === 'link') text = `${device.name}暂时连不上`;
@@ -38,6 +38,10 @@ export function retrySeconds(device, now = Date.now()) {
   if (!deviceConnection(device).retry || device.retryAt == null) return null;
   const at = typeof device.retryAt === 'number' ? device.retryAt : Date.parse(device.retryAt);
   return Number.isFinite(at) ? Math.max(0, Math.ceil((at - now) / 1000)) : null;
+}
+export function startingSeconds(device, now = Date.now()) {
+  if (device?.kind !== 'local' || device.state !== 'connecting' || !Number.isFinite(device.startingSince)) return null;
+  return Math.max(0, Math.floor((now - device.startingSince) / 1000));
 }
 export function connectionSummary(devices) {
   return devices.length === 1 && devices[0].kind === 'local' ? '这台电脑' : `${devices.length} 台设备`;

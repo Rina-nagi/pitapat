@@ -53,17 +53,21 @@ export function usePageTail(api, paths, heads, { pageOf, keyOf }) {
     moreLoading: tail.loading,
     moreError: tail.error,
     more,
+    cancelPending: () => reader.current.read(({ patch }) => patch({ loading: false }), { replace: true }),
   };
 }
 
 export function usePolledPages(api, paths, { pageOf = threadPage, keyOf = threadKey, enabled = true } = {}) {
   const keys = [api, paths.join('\u0000')];
   const [head, reader] = useBoardReader({ heads: null, error: null }, keys);
+  const pages = usePageTail(api, paths, head.heads || [], { pageOf, keyOf });
   useBoardPoll(reader, keys, store => store.read(async ({ signal, readStep, patch }) => {
     try {
       const heads = await Promise.all(paths.map(async path => ({ path, ...pageOf(await readStep(() => api(path, { signal }))) })));
+      if (signal.aborted) return;
+      pages.cancelPending();
       patch({ heads, error: null });
     } catch (error) { patch({ error }); }
   }, { replace: true }), 10000, enabled);
-  return { ...usePageTail(api, paths, head.heads || [], { pageOf, keyOf }), loaded: !!head.heads, error: head.error };
+  return { ...pages, loaded: !!head.heads, error: head.error };
 }

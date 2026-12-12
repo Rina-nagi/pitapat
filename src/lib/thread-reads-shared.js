@@ -17,7 +17,7 @@ const andOf = (conds) => (conds.length ? conds.join(' AND ') : '1');
 /** The filter words as SQL pieces, minus the keys already written into the chosen index branch. */
 function filterConds(f, skip = []) {
   const c = [], p = [];
-  for (const k of ['project', 'kind', 'parent']) if (f[k] && !skip.includes(k)) { c.push(`+${k} = ?`); p.push(f[k]); }
+  for (const k of ['project', 'kind', 'parent']) if ((f[k] || (k === 'project' && f.unassigned)) && !skip.includes(k)) { c.push(`+${k} = ?`); p.push(f[k]); }
   if (f.owners.length) { c.push(`+owner IN (${marks(f.owners)})`); p.push(...f.owners); }
   if (f.statuses.length && !skip.includes('status')) { c.push(`+status IN (${marks(f.statuses)})`); p.push(...f.statuses); }
   if (f.mapped !== null && !skip.includes('mapped')) c.push(`+map_item IS ${f.mapped ? 'NOT ' : ''}NULL`);

@@ -19,32 +19,66 @@ async function readRoundPages(client, id, rows, readStep, signal) {
   return { rounds };
 }
 
+function createRoundsReader(client, available, store, id) {
+  let pending = null, history = null;
+  const run = () => {
+    if (history || !pending) return;
+    return store.run('rounds', async ({ readStep, commit, signal }) => {
+      const rows = pending; pending = null;
+      const data = await readRoundPages(client, id, rows, readStep, signal);
+      if (!pending && available()) commit(data, { result: { data } });
+    }, {
+      onError: (_, { publish }) => { if (!pending && available()) publish({ result: { failed: true } }); },
+      onSettled: run,
+    });
+  };
+  return {
+    read(rows) {
+      pending = rows;
+      if (!store.snapshot().selection) store.select({ id });
+      if (store.snapshot().readingSelection === null) return run();
+    },
+    waitForHistory(settled) {
+      history = settled;
+      settled.then(() => {
+        if (history !== settled) return;
+        history = null;
+        if (store.snapshot().readingSelection === null) run();
+      });
+    },
+    invalidate(selection) { pending = null; history = null; store.select(selection); },
+  };
+}
+
 export function createCrewRoomReaders(client, available, receive, fail) {
   const readers = new Map();
   const key = (kind, id) => client.key(kind, id);
   function reader(kind, id) {
     const name = key(kind, id);
     if (readers.has(name)) return readers.get(name);
-    const store = createRetainedSelection({ revision: () => client.revision(), cacheLimit: 0,
-      initial: { result: null }, project: ({ selection, result }) => ({ selection, result }) });
+    const store = createRetainedSelection({ revision: () => client.revision(), cacheLimit: 0, serial: kind === 'rounds',
+      initial: { result: null }, project: ({ selection, readingSelection, result }) => ({ selection, readingSelection, result }) });
     let delivered = null;
     store.subscribe(({ result }) => {
       if (!result || delivered === result) return;
       delivered = result;
       if (result.failed) fail(kind, id); else receive(kind, id, result.data);
     });
-    readers.set(name, store);
-    return store;
+    const entry = { store, rounds: kind === 'rounds' ? createRoundsReader(client, available, store, id) : null };
+    readers.set(name, entry);
+    return entry;
   }
   function invalidate(kind, id) {
-    const store = reader(kind, id);
-    store.select({ id });
+    const { store, rounds } = reader(kind, id);
+    if (rounds) rounds.invalidate({ id }); else store.select({ id });
     return store;
   }
+  function invalidateRounds(id) { invalidate('rounds', id); invalidate('round-check', id); }
   return {
-    invalidate,
-    invalidateRounds(id) { invalidate('rounds', id); invalidate('round-check', id); },
-    revision: (kind, id) => readers.get(key(kind, id))?.snapshot().selection,
+    invalidate, invalidateRounds,
+    waitForHistory(id, settled) { reader('rounds', id).rounds.waitForHistory(settled); },
+    resetRounds(id) { invalidateRounds(id); receive('rounds', id, { rounds: [] }); },
+    revision: (kind, id) => readers.get(key(kind, id))?.store.snapshot().selection,
     async checkRound(id, messageId) {
       const store = invalidate('round-check', id), selection = store.snapshot().selection;
       let round = null;
@@ -55,18 +89,18 @@ export function createCrewRoomReaders(client, available, receive, fail) {
       return store.snapshot().selection === selection ? round : null;
     },
     read(kind, id, rows) {
+      if (kind === 'rounds') return reader(kind, id).rounds.read(rows);
       const store = invalidate(kind, id);
       const route = `/api/agent/${encodeURIComponent(id)}/${kind}`;
-      return store.run(kind, async ({ readStep, commit, signal }) => {
-        const data = kind === 'rounds' ? await readRoundPages(client, id, rows, readStep, signal)
-          : await readStep(() => client.api(route));
+      return store.run(kind, async ({ readStep, commit }) => {
+        const data = await readStep(() => client.api(route));
         if (!Array.isArray(data[fields[kind]])) throw Error(`Invalid ${kind} response`);
         if (kind === 'todo' || available()) commit(data, { result: { data } });
       }, { onError: (_, { publish }) => { if (kind !== 'background-tasks' || available()) publish({ result: { failed: true } }); } });
     },
-    reset() { readers.forEach(store => store.select(null)); },
-    remove(id) { for (const kind of [...Object.keys(fields), 'round-check']) { const name = key(kind, id); readers.get(name)?.dispose(); readers.delete(name); } },
-    dispose() { readers.forEach(store => store.dispose()); readers.clear(); },
+    reset() { readers.forEach(({ store, rounds }) => rounds ? rounds.invalidate(null) : store.select(null)); },
+    remove(id) { for (const kind of [...Object.keys(fields), 'round-check']) { const name = key(kind, id); readers.get(name)?.store.dispose(); readers.delete(name); } },
+    dispose() { readers.forEach(({ store }) => store.dispose()); readers.clear(); },
   };
 }
 

@@ -37,11 +37,11 @@ async function ancestorsOf(api, project, id, signal) {
   }
 }
 
-// 只定位一次：之后十秒一轮的刷新、她自己收起展开都不再被拉回去。
-function useLocatedItem(api, project, focus, reveal) {
+// 只定位一次：之后十秒一轮的刷新、她自己收起展开都不再被拉回去；带着 kept 退回来重挂的，也不再展开、不再滚。
+function useLocatedItem(api, project, focus, kept, reveal) {
   const want = focus == null || focus === '' ? null : `${project}\u0000${focus}`;
-  const [located, setLocated] = useState(null);
-  const target = useRef(null), scrolled = useRef(null);
+  const [located, setLocated] = useState(kept?.located ?? null);
+  const target = useRef(null), scrolled = useRef(kept?.located ?? null);
   useEffect(() => {
     if (!want || located === want) return undefined;
     const abort = new AbortController();
@@ -55,20 +55,21 @@ function useLocatedItem(api, project, focus, reveal) {
   useEffect(() => {
     if (!located || scrolled.current === located || !target.current) return;
     scrolled.current = located;
+    if (kept) kept.located = located;
     target.current.scrollIntoView({ block: 'center' });
   });
   return { id: want && located === want ? String(focus) : null, target };
 }
 
 // 地图一层一层读：根和展开着、看得见的那几层随十秒刷新重读，展开项下的线再各读一次计划。
-export default function useMapLayers(api, project, focus) {
+export default function useMapLayers(api, project, focus, kept) {
   const keys = [api, project];
   const [layers, readLayer] = useKeyedReads(keys);
   const [plans, readPlan] = useKeyedReads(keys);
   const [root, rootReader] = useBoardReader({ state: 'loading', message: '', items: null }, keys);
-  const [view, setView] = useState('map'), [open, setOpenState] = useState({});
-  const openRef = useRef({}), viewRef = useRef('map'), rootItems = useRef(null), parents = useRef(new Map());
-  const setOpen = next => { openRef.current = next; setOpenState(next); };
+  const [view, setView] = useState('map'), [open, setOpenState] = useState(() => kept?.open || {});
+  const openRef = useRef(kept?.open || {}), viewRef = useRef('map'), rootItems = useRef(null), parents = useRef(new Map());
+  const setOpen = next => { openRef.current = next; if (kept) kept.open = next; setOpenState(next); };
   const shown = id => {
     if (viewRef.current !== 'map' || !rootItems.current) return false;
     for (let at = id; at != null; at = parents.current.get(at)) if (!openRef.current[at]) return false;
@@ -113,10 +114,10 @@ export default function useMapLayers(api, project, focus) {
     rootItems.current = null;
     parents.current = new Map();
     setView('map');
-    setOpen({});
+    setOpen(kept?.open || {});
   }, [project]);
 
-  const located = useLocatedItem(api, project, focus, chain => {
+  const located = useLocatedItem(api, project, focus, kept, chain => {
     setOpen({ ...openRef.current, ...Object.fromEntries(chain.map(id => [id, true])) });
     refreshOpen(rootItems.current);
   });

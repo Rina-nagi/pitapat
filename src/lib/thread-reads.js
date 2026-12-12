@@ -1,7 +1,6 @@
 // thread-reads.js — the thread list's on-demand reads: filters in SQL, one
-// page at a time, by name, per-project counts. The old whole-table list read
-// and its row shape live in routes/threads.js and are NOT re-implemented here;
-// what this file owns is everything the paged / by-name / counts reads share:
+// page at a time, by name, per-project counts. The paged / by-name / counts
+// reads share:
 //
 //   - scope and visibility as SQL conditions. Visibility (which private
 //     threads this caller may see) is judged upstairs in thread-visibility.js
@@ -46,7 +45,7 @@ function badCursor(message) {
 }
 
 /** The request's words, validated. Empty/absent = not asked. owner is repeatable (any match). */
-function filtersOf({ project, kind, parent, owner, status, mapped } = {}) {
+function filtersOf({ project, unassigned, kind, parent, owner, status, mapped } = {}) {
   const one = (v, k) => {
     if (v === undefined || v === null || v === '') return '';
     if (typeof v !== 'string') throw bad(`${k} 只能给一个值`, [k]);
@@ -61,8 +60,10 @@ function filtersOf({ project, kind, parent, owner, status, mapped } = {}) {
   if (mapped !== undefined && mapped !== '1' && mapped !== '0') {
     throw bad(`mapped 只认 1（挂了地图项）/ 0（没挂），收到 ${JSON.stringify(mapped)}`, ['mapped']);
   }
+  if (unassigned !== undefined && unassigned !== '1') throw bad('unassigned 只认 1', ['unassigned']);
+  if (unassigned !== undefined && project !== undefined) throw bad('unassigned 不跟 project 一起带', ['unassigned', 'project']);
   return {
-    project: one(project, 'project'), kind: one(kind, 'kind'), parent: one(parent, 'parent'),
+    project: one(project, 'project'), unassigned: unassigned === '1', kind: one(kind, 'kind'), parent: one(parent, 'parent'),
     owners, statuses, mapped: mapped === '1' ? true : mapped === '0' ? false : null,
   };
 }
@@ -104,7 +105,7 @@ function scanKeep(row, scope, f, visibility) {
     if (!visibility || visibility.privateMode === 'none') return false;
     if (visibility.privateMode === 'owner' && row.owner !== visibility.owner) return false;
   }
-  if (f.project && (row.project || '') !== f.project) return false;
+  if ((f.project || f.unassigned) && (row.project || '') !== f.project) return false;
   if (f.kind && (row.kind || '') !== f.kind) return false;
   if (f.parent && (row.parent || '') !== f.parent) return false;
   if (f.owners.length && !f.owners.includes(row.owner)) return false;
@@ -204,13 +205,14 @@ function createThreadReads({ store, isCancelClose, askFlow }) {
    * The cursor is bound to this exact filter set: replaying it under other
    * words is a caller error, not a silent continuation.
    */
-  function listThreadsPage({ space, archived, owner, project, kind, parent, status, mapped, limit, cursor, visibility } = {}) {
+  function listThreadsPage({ space, archived, owner, project, unassigned, kind, parent, status, mapped, limit, cursor, visibility } = {}) {
     const scope = scopeOf({ space, archived });
-    const f = filtersOf({ project, kind, parent, owner, status, mapped });
+    const f = filtersOf({ project, unassigned, kind, parent, owner, status, mapped });
     const size = sizeOf(limit);
     const key = JSON.stringify([scope.space, scope.includeArchived, f.project, f.kind, f.parent,
       [...f.owners].sort(), [...f.statuses].sort(), f.mapped,
-      visibility?.privateMode || 'none', visibility?.privateMode === 'owner' ? visibility.owner || '' : '']);
+      visibility?.privateMode || 'none', visibility?.privateMode === 'owner' ? visibility.owner || '' : '',
+      ...(f.unassigned ? ['unassigned'] : [])]);
     let after = null;
     if (cursor !== undefined) {
       const c = decodeCursor(cursor);
@@ -244,14 +246,14 @@ function createThreadReads({ store, isCancelClose, askFlow }) {
    * By-name read ⇒ { threads }: of the given names, the ones that exist and
    * pass scope/filters/visibility, in the order given. Primary-key lookup.
    */
-  function threadsByName({ names, space, archived, owner, project, kind, parent, status, mapped, visibility } = {}) {
+  function threadsByName({ names, space, archived, owner, project, unassigned, kind, parent, status, mapped, visibility } = {}) {
     const list = [].concat(names).map((x) => String(x ?? ''));
     if (list.some((x) => !x.trim())) throw bad('thread 不能是空的', ['thread']);
     const uniq = [...new Set(list)];
     if (uniq.length > NAMES_MAX) throw bad(`thread 去重后 ${uniq.length} 个，一次最多 ${NAMES_MAX} 个 —— 分批取`, ['thread']);
     const scope = scopeOf({ space, archived });
     const s = scopeConds(scope, { plus: true });
-    const f = filtersOf({ project, kind, parent, owner, status, mapped });
+    const f = filtersOf({ project, unassigned, kind, parent, owner, status, mapped });
     const w = filterConds(f);
     const v = visibilityConds(visibility, { plus: true });
     if (!uniq.length) return { threads: [] };

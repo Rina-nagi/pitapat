@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { controlBridgeModule } from './control-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const composerScenes = [
@@ -33,7 +34,7 @@ export async function composerFileSamples(repo, output, screenshots = false) {
   try {
     for (const mobile of [false, true]) {
       const dir = path.join(scene, mobile ? 'mobile' : 'desktop'); mkdirSync(dir);
-      await build({ entryPoints: [path.join(renderer, mobile ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, format: 'esm', outfile: path.join(dir, 'app.js'), logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'composer-files-fixture', setup(builder) {
+      await build({ entryPoints: [path.join(renderer, mobile ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, format: 'esm', outfile: path.join(dir, 'app.js'), logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'composer-files-fixture', setup(builder) {
         builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
         builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

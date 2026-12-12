@@ -17,6 +17,8 @@ POST	/api/agent/:id/wake	设备页小机卡「唤醒」
 PATCH	/api/agents/:id	私聊页点名字改小机名（仅 local 窗口）	
 GET	/api/agents/:id/avatar	各处显示小机头像	binary
 PUT	/api/agents/:id/avatar	私聊页点头像换小机头像（仅 local 窗口）	
+GET	/api/agents/:id/call-background	手机通话页沿用电脑上给这个工作区设的通话背景（没设过回 404，页面用默认背景）	binary
+POST	/api/agents/:id/call-ticket	通话弹窗打电话前换一张一次性电话票（30 秒、只能用一次、绑这扇窗口；只有本机窗口能换，同一扇窗口同时只一通）	
 GET	/api/agents/:id/seat	读一扇窗口的设置和当前型号（model、effort、modelProvider、capabilities 等）	strip=claudeHome,claudeHomeExplicit,pi.sessionDir
 POST	/api/agents/:id/session/new	设备页/记录页「新建会话（洗脸）」	
 POST	/api/agents/:id/session/switch	记录页点某条历史会话切过去	

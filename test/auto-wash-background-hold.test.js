@@ -18,10 +18,10 @@ const task = (taskId, extra = {}) => ({
   taskId, kind: 'bash', description: `run ${taskId}`, startedAt: '2026-11-23T13:05:00.000Z', ...extra,
 });
 
-function harness({ tokens = 310000, tasks = [task('a1')] } = {}) {
+function harness({ tokens = 310000, tasks = [task('a1')], runner = 'claude' } = {}) {
   const sent = [];
   const runtime = {
-    cfg: { runner: 'claude', transport: 'local', autoWash: { enabled: true, by: 'tokens', limit: 300000 } },
+    cfg: { runner, transport: 'local', acp: { provider: 'kiro' }, autoWash: { enabled: true, by: 'tokens', limit: 300000 } },
     state: 'idle', sessionId: 'session-a', localSessionId: 'local-a',
     sessions: [{ localSessionId: 'local-a', autoWashAttempted: false }],
     tasks,
@@ -61,6 +61,28 @@ function harness({ tokens = 310000, tasks = [task('a1')] } = {}) {
   return { runtime, manager, sent, run };
 }
 
+for (const [runner, stopTool, queuesWake] of [
+  ['pi', 'background_stop', true], ['acp', 'background_stop', true],
+  ['claude', 'TaskStop', false], ['exec', '', false],
+]) {
+  test(`后台提示：${runner}换窗被挡和完成叫醒只点手上真有的工具`, async () => {
+    const w = harness({ runner, tasks: stopTool ? [task('a1')] : [] });
+    await w.run();
+    assert.equal(w.sent.length, stopTool ? 1 : 0);
+    if (stopTool) {
+      assert.equal(w.sent[0].message.includes(`用 ${stopTool} 停掉`), true);
+      assert.equal(w.sent[0].message.includes(stopTool === 'TaskStop' ? 'background_stop' : 'TaskStop'), false);
+    }
+    const sent = [];
+    const wake = new PiBackgroundWake({ cfg: { runner }, queue: [], send: text => {
+      sent.push(text); return Promise.resolve();
+    } });
+    wake.finished({ taskId: '12345678-1234-1234-1234-123456789abc', status: 'completed' });
+    assert.equal(sent.length, queuesWake ? 1 : 0);
+    if (queuesWake) assert.match(sent[0], /Read their final output with background_output/);
+  });
+}
+
 test('a window over its switch line that is held only by background tasks is told once, with the tasks listed', async () => {
   const w = harness({ tasks: [task('a1', { description: 'npm test   --all' }), task('b2', { kind: 'agent', description: '' })] });
   await w.run();
@@ -74,7 +96,7 @@ test('a window over its switch line that is held only by background tasks is tol
   assert.match(message, /还有 2 个后台任务在跑/);
   assert.match(message, /- npm test --all（bash，任务号 a1，\d\d:\d\d 起）/);
   assert.match(message, /- 没写说明（agent，任务号 b2，\d\d:\d\d 起）/);
-  assert.match(message, /不要的现在停掉/);
+  assert.match(message, /不要的现在用 TaskStop 停掉/);
 
   w.runtime.state = 'busy';
   await w.run();
@@ -710,5 +732,5 @@ test('a finished background task logs which task, its status and whether the wak
 
   runtime._stopping = false;
   wake.finished({ taskId: 'c3', description: 'run c3', status: 'failed', processGone: true });
-  assert.match(said.at(-1)[1], /background task c3 finished: failed; wake not queued because the pi process was already gone$/);
+  assert.match(said.at(-1)[1], /background task c3 finished: failed; wake not queued because the brain process was already gone$/);
 });

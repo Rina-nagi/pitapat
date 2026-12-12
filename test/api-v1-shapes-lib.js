@@ -276,19 +276,30 @@ function guardReport(expected, runMap) {
   return { zero, one };
 }
 
-// ---- 写锁：默认只往裡加（保留锁里已有的字段/口子）；--allow-remove 才删，并报删了哪几条 ----
+// ---- 写锁：默认只加，获准替换的口子照新记录，并报删了哪几条 ----
+
+function removalAllowed(key, allowRemove) {
+  return allowRemove === true || (Array.isArray(allowRemove) && allowRemove.includes(key.split('?')[0]));
+}
 
 function generateLock(records, rows, existing, allowRemove) {
   const fresh = {};
   for (const [key, entry] of mergeRecords(filterRecords(records, rows))) fresh[key] = entryToLock(entry);
-  if (allowRemove) return allowRemoveLock(fresh, existing || {});
   const merged = JSON.parse(JSON.stringify(existing || {}));
-  const addedKeys = [];
-  for (const key of Object.keys(fresh)) {
-    if (!(key in merged)) { merged[key] = fresh[key]; addedKeys.push(key); continue; }
-    merged[key] = unionEntry(merged[key], fresh[key]);
+  const keys = new Set([...Object.keys(merged), ...Object.keys(fresh)]);
+  if (Array.isArray(allowRemove)) {
+    const known = new Set([...keys].map(key => key.split('?')[0]));
+    for (const route of allowRemove) {
+      if (!known.has(route)) throw new Error(`${route}：锁里和这一轮都没有，不写锁`);
+    }
   }
-  return { lock: merged, addedKeys, removedFields: [], removedKeys: [] };
+  for (const key of keys) {
+    if (removalAllowed(key, allowRemove)) {
+      if (key in fresh) merged[key] = fresh[key];
+      else delete merged[key];
+    } else if (key in fresh) merged[key] = key in merged ? unionEntry(merged[key], fresh[key]) : fresh[key];
+  }
+  return allowRemoveLock(merged, existing || {});
 }
 
 function unionEntry(old, next) {
@@ -317,7 +328,7 @@ function allowRemoveLock(fresh, existing) {
       removedFields.push(`${key} ${item.path}`);
     }
   }
-  return { lock: fresh, addedKeys: [], removedFields, removedKeys };
+  return { lock: fresh, addedKeys: Object.keys(fresh).filter(key => !(key in existing)), removedFields, removedKeys };
 }
 
 // 锁文本 -> { value } 或 { error }。读不出、格式坏（不是以口子为键的对象）都算坏。
@@ -389,5 +400,5 @@ function formatReport(report) {
 module.exports = {
   ID_ANY_TYPES, rawShape, mergeShape, splitPath, removePath, forceTypes, applyFlags,
   foldKeyed, formatTypes, compareShape, recordKey, expectedKeys, filterRecords, isFakePassThrough, mergeRecords, entryToLock,
-  describeRed, compareEntry, buildReport, guardReport, generateLock, loadLockText, formatReport,
+  describeRed, compareEntry, buildReport, guardReport, removalAllowed, generateLock, loadLockText, formatReport,
 };

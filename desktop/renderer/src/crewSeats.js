@@ -6,7 +6,7 @@ export function seatAgent(agent, seat) {
     extraArgs: seat.extraArgs || [], effort: seat.effort || '', runner: seat.runner, provider: seat.modelProvider ?? '', capabilities: seat.capabilities,
     compactKind: seat.compactKind || 'work', lifetick: seat.lifetick === true, wakeMessage: seat.wakeMessage ?? null, quotaSwap: seat.quotaSwap || null,
     ...Object.fromEntries(['autoWash', 'autoWashActive', 'autoCompact', 'washRule', 'autoCompactAvailable', 'idleShutdown'].filter(key => seat[key] !== undefined).map(key => [key, seat[key]])),
-    permissions: seat.permissions || 'ask', localMcp: seat.localMcp !== false, kimiCu: seat.kimiCu !== false, model: seat.pi?.model || seat.acp?.model || seat.model || null };
+    permissions: seat.permissions || 'ask', kimiCu: seat.kimiCu !== false, model: seat.pi?.model || seat.acp?.model || seat.model || null };
 }
 
 // Re-reading every seat on each poll stalls typing once collected side windows pile up:

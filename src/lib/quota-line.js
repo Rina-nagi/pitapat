@@ -13,7 +13,10 @@ function overLine(quota, at, quotaWindow, now) {
     && row.usedPercent >= at && Date.parse(row.resetsAt) > now);
 }
 
+const spentWindows = (quota, now) => (quota?.billing === 'subscription' ? quota.windows || [] : [])
+  .filter(row => !row.model && row.usedPercent === 100 && Date.parse(row.resetsAt) > now);
+
 const lastReset = rows => rows.reduce((last, row) => (Date.parse(row.resetsAt) > Date.parse(last) ? row.resetsAt : last),
   rows[0].resetsAt);
 
-module.exports = { overLine, lastReset };
+module.exports = { overLine, spentWindows, lastReset };

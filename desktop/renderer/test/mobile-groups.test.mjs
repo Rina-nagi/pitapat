@@ -10,12 +10,13 @@ import vm from 'node:vm';
 import { emptyOrders, applyOrderRead, applyOrderList } from '../src/orders.js';
 import { orderStates } from '../src/orderStatus.js';
 import { themeEnvironment } from './theme-environment.mjs';
+import { viteFileUrlExternal, requireViteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { buildSync } = require('esbuild');
 const text = node => ['string', 'number'].includes(typeof node) ? String(node) : React.Children.toArray(node?.props?.children).map(text).join('');
 const flush = async () => { for (let i = 0; i < 50; i++) await Promise.resolve(); };
 const codes = new Map();
 function mounted(file, environment = {}) {
-  if (!codes.has(file)) codes.set(file, buildSync({ entryPoints: [fileURLToPath(new URL(file, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom', './useCrew.js', '../src/useCrew.js', '../src/deviceClient.js', './sse.js'], loader: { '.md': 'text', '.css': 'empty' } }).outputFiles[0].text);
+  if (!codes.has(file)) codes.set(file, buildSync({ entryPoints: [fileURLToPath(new URL(file, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: [viteFileUrlExternal, 'react', 'react-dom', './useCrew.js', '../src/useCrew.js', '../src/deviceClient.js', './sse.js'], loader: { '.md': 'text', '.css': 'empty' } }).outputFiles[0].text);
   const frames = new Map(); let slots, cursor = 0, effects = [];
   const hooks = { ...React, useSyncExternalStore: (_subscribe, read) => read(), useImperativeHandle() {}, useId: () => 'test-id',
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], update => { slots[i] = typeof update === 'function' ? update(slots[i]) : update; }]; },
@@ -25,7 +26,7 @@ function mounted(file, environment = {}) {
   }; hooks.useLayoutEffect = hooks.useEffect;
   const module = { exports: {} };
   vm.runInNewContext(codes.get(file), { ...themeEnvironment, module, exports: module.exports, AbortController, document: { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, addEventListener() {}, removeEventListener() {} }, window: { innerHeight: 844, location: { hash: '', pathname: '/m/', search: '', origin: 'https://fixture.invalid' }, requestAnimationFrame: fn => fn(), cancelAnimationFrame() {}, addEventListener() {}, removeEventListener() {} }, URL, URLSearchParams, Blob, crypto: { randomUUID: () => 'unique-test-id' }, setTimeout, clearTimeout, requestAnimationFrame: fn => fn(), cancelAnimationFrame() {},
-    require: name => name === 'react' ? hooks : /useCrew\.js$/.test(name) ? (() => environment.crew) : /deviceClient\.js$/.test(name) ? { createDeviceClient: () => environment.client } : name === './sse.js' ? { subscribeSSE: environment.stream } : require(name), ...environment });
+    require: requireViteFileUrl(name => name === 'react' ? hooks : /useCrew\.js$/.test(name) ? (() => environment.crew) : /deviceClient\.js$/.test(name) ? { createDeviceClient: () => environment.client } : name === './sse.js' ? { subscribeSSE: environment.stream } : require(name)), ...environment });
   return { exports: module.exports, render(props, Component = module.exports.default) { if (props.source) Object.assign(props.source, { ...mobileSourceFixture(), ...props.source }); if (!frames.has(Component)) frames.set(Component, []); slots = frames.get(Component); cursor = 0; effects = []; const tree = Component(props); effects.forEach(fn => fn()); return tree; }, close() { for (const slots of frames.values()) for (const slot of slots) slot?.cleanup?.(); } };
 }
 const latest = (h, tree) => { const node = nodes(tree).find(n => n.type?.name === 'CrewGroupLatest'); return h.render(node.props, node.type); };

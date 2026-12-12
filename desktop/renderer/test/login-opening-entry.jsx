@@ -39,7 +39,7 @@ function Fixture({ kind }) {
       if (route === '/api/projects') return [project];
       throw Error('Unexpected sample route ' + route);
     } };
-    const transport = { subscribe: () => () => {}, providers: async () => ({ providers: [{ id: 'claude', name: 'Claude', installed: true, authTypes: ['oauth'], loggedIn: true }] }), cancel: async () => ({ ok: true }) };
+    const transport = { subscribe: () => () => {}, providers: async () => ({ providers: [{ id: 'claude', name: 'Claude', installed: true, authTypes: ['oauth'], loggedIn: true }, ...kind === 'kiro-effort' ? [{ id: 'kiro', name: 'Kiro', installed: true, authTypes: ['oauth'], loggedIn: true }] : []] }), cancel: async () => ({ ok: true }) };
     const value = new LoginFlow({ client, transport, workspaces, windows, workspaceId: 'sample', windowId: kind.startsWith('settings-') ? 'sample' : '', onCompleted: id => record.selected.push(id), onClosed: () => { record.closed++; setVisible(false); }, onWarning: setNotice, onResumeSideWindow: async () => ({ ok: true }) });
     window.openingFlow = value;
     return value;
@@ -61,6 +61,9 @@ window.prepareOpening = kind => {
     if (kind === 'readonly') flow.opening.set('topicProject', '');
   }
   if (kind === 'settings-launch') flow.update({ step: 3, provider: 'claude', authType: 'oauth' });
+  if (kind === 'kiro-effort') flow.update({ step: 3, connectionMethod: 'account', provider: 'kiro', authType: 'oauth',
+    model: 'claude-opus-5.5', effort: 'low', allowPoints: true,
+    models: [{ id: 'claude-opus-5.5', name: 'claude-opus-5.5', thinkingLevels: ['low', 'medium', 'high', 'xhigh', 'max'] }] });
   if (['rejected', 'queued'].includes(kind)) {
     flow.update({ step: 3, provider: 'claude', authType: 'oauth', busy: true }); flow.loginId = 'sample-login'; flow.loginPurpose = 'window';
     flow.event(kind === 'rejected' ? { type: 'login_error', loginId: 'sample-login', code: 'window_failed', window: { code: 'home_identity_pending', error: '工作区还没有家里身份，暂时不能开副窗。' } } : { type: 'login_completed', loginId: 'sample-login', queued: true, workspaceId: 'sample', thread: longTopic });

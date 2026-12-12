@@ -298,12 +298,13 @@ test('详情 discussion、列表 space、asks space', async t => {
   await call('GET', `${url}?discussion=0`);
   assert.equal(home.requests.at(-1).path, `${url}?paged=1`, '只有 =1 才转');
   for (const [q, up] of [['private', '私有'], ['public', '公共'], ['all', 'all'], ['特殊的', '特殊的'], ['工作', '工作']]) {
-    await call('GET', `/api/threads?space=${encodeURIComponent(q)}`);
+    await call('GET', `/api/threads?space=${encodeURIComponent(q)}&limit=50`);
     assert.equal(new URL(home.requests.at(-1).path, 'http://x').searchParams.get('space'), up, `列表 ${q}`);
     await call('GET', `/api/asks?space=${encodeURIComponent(q)}`);
     assert.equal(new URL(home.requests.at(-1).path, 'http://x').searchParams.get('space'), up, `asks ${q}`);
   }
-  await call('GET', '/api/threads');
+  assert.equal((await call('GET', '/api/threads')).status, 400);
+  await call('GET', '/api/threads?limit=50');
   assert.equal(new URL(home.requests.at(-1).path, 'http://x').searchParams.has('space'), false);
 });
 

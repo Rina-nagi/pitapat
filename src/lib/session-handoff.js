@@ -5,6 +5,8 @@ const { collectPending } = require('./compact-thread-log');
 const { pendingSection } = require('./pi-handoff-content');
 const path = require('node:path');
 const washDirectories = require('../../kit/core/wash-dirs/washDirectories');
+const readSessionTail = require('../../kit/import/readSessionTail');
+const withDeadline = require('../../kit/import/withDeadline');
 const { capabilitiesFor, washProfileFor } = require('./runners');
 const { metadata, replaceWithHeader, stripHeader, summaryBeforeDetails } = require('./handoff-file');
 const { sideIdentityLine } = require('./side-briefing');
@@ -173,7 +175,7 @@ async function writeHandoff(manager, id, { fsImpl, request, sessionChangeToken, 
     '。手上没做完的先别做，写进交接里。写完就好，不用再回复别的。')
     + (pendingSection(request.pendingLines) ? `\n\n${pendingSection(request.pendingLines)}` : '');
   fsImpl.mkdirSync(path.dirname(handoffPath), { recursive: true });
-  return withTimeout((async () => {
+  return withDeadline(async () => {
     const first = await manager.sendBackgroundMessage(
       id, selfWritePrompt, { showReply: false, sessionChangeToken, caller: 'wash', handoffSkill: skillPath },
     );
@@ -194,7 +196,7 @@ async function writeHandoff(manager, id, { fsImpl, request, sessionChangeToken, 
       if (Date.now() >= deadline) throw failure('timeout');
       return readHandoff(fsImpl, handoffPath, startedAt);
     }
-  })(), Math.max(0, deadline - Date.now()));
+  }, { deadline, timeoutError: () => failure('timeout') });
 }
 
 function recordLine({ sessionFile, crossedAccount = false }) {
@@ -232,8 +234,20 @@ function mechanicalSummary({ fsImpl, appRoot, reason, sessionFile, crossedAccoun
   return [`上一个模型没写成交接（原因：${reason}）。`, recordLine({ sessionFile, crossedAccount }), fallback].join('\n');
 }
 
+// A claude or pi prewrite is measured on its session file from the fork point on, with the
+// ruler a plain wash carries: talk, tool calls with their input and result, and thinking.
+function sessionStaleReason({ fsImpl, config, record, read }) {
+  let tail;
+  try {
+    tail = read(record.sourceFile, config.runner,
+      { ...washProfileFor(config).readTailOptions(fsImpl), afterEntryId: record.afterEntryId });
+  } catch (error) { return `原话起点不可用：${error.message}`; }
+  return tail.estimatedTokens > readSessionTail.KEEP_RECENT_TOKENS
+    ? `预写之后的原话约 ${tail.estimatedTokens} tokens，超过普通换窗带的 ${readSessionTail.KEEP_RECENT_TOKENS}` : null;
+}
+
 module.exports = {
   DEFAULT_TIMEOUT_MS, failure, hasResumableContent, currentSessionFile, requiredSessionFile, readOldConversation,
   readHandoff, readLatestHandoff, readLatestHandoffRecord, createHandoffRequest, withTimeout,
-  writeHandoff, withHandoffHeader, handoffSummary, mechanicalSummary,
+  writeHandoff, withHandoffHeader, handoffSummary, mechanicalSummary, sessionStaleReason,
 };

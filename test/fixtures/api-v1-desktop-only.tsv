@@ -3,6 +3,8 @@ GET	/api/agent/:id/recall	动态段展开出来的：手机读窗口的待办、
 POST	/api/agent/:id/shell/abort	桌面终端 ! 命令的中止，手机没有 ! 命令入口
 POST	/api/agents/:id/archive	桌面侧栏归档窗口；手机只能归档整个工作区（另一条路由）
 DELETE	/api/agents/:id/avatar	门按路径对、不认方法：手机只读窗口头像、换头像（GET、PUT 同一个地址），不删
+PUT	/api/agents/:id/call-background	手机通话页顶栏只有最小化、没有换背景菜单（这一版手机不做换背景），只读电脑上设的那张
+DELETE	/api/agents/:id/call-background	同上：手机不换、不清通话背景
 POST	/api/agents/:id/brain-favorites/switch	桌面模型选择器里的「常用模型」一键换号；手机的模型选择不带它
 DELETE	/api/agents/:id/telegram	桌面窗口菜单里的 Telegram 绑定
 GET	/api/agents/:id/telegram	同上

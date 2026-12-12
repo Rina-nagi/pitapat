@@ -2,8 +2,11 @@
 // What each key means: index.js.
 module.exports = Object.freeze({
   accountSelection: false,
+  appBackgroundTasks: false,
   approvalCards: false,
   autoCompact: false,
+  backgroundRunTool: '',
+  backgroundStopTool: '',
   backgroundTasks: false,
   backgroundWake: 'none',
   canImport: false,

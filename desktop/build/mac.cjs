@@ -9,4 +9,5 @@ module.exports = {
   notarize: false,
   entitlements: path.join(__dirname, 'entitlements.mac.plist'),
   entitlementsInherit: path.join(__dirname, 'entitlements.mac.plist'),
+  extendInfo: { NSMicrophoneUsageDescription: '打电话时，Pitapat 要用麦克风听你说话。' },
 };

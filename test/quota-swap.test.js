@@ -255,6 +255,29 @@ function policyRig(t, extra = []) {
     async tick() { await subject.tick(); }, interval: () => interval };
 }
 
+test('quota backup carries Claude max into an empty-effort ACP model, which warns and still chats', async t => {
+  const acp = require('./fixtures/acp-effort-rig.cjs').rig(t, 'kiro', {
+    catalogModels: [{ model_id: 'model-empty' }], effortModels: { 'model-empty': [] },
+  });
+  const r = policyRig(t);
+  r.rows[0].effort = 'max'; r.configs.get('main').effort = 'max';
+  r.spaces[0].fallback.brain = { runner: 'acp', provider: 'kiro', model: 'model-empty' };
+  r.login.acpWindowStartup = () => acp.login.acpWindowStartup('kiro');
+  r.login.listModels = () => acp.login.listModels('kiro');
+  await acp.login.listModels('kiro');
+  await r.event();
+  assert.equal(r.calls.find(row => row.id === 'main').body.effort, 'max');
+  r.complete('main');
+  const cfg = r.configs.get('main');
+  acp.manager.add(cfg);
+  const runtime = acp.manager.runtime('main'), flows = [];
+  runtime.on('flow', row => flows.push(row)); runtime.start();
+  await acp.until(() => runtime.state, value => value === 'idle');
+  assert.equal(runtime.runner.spawnArgs.args.includes('--effort'), false);
+  assert.equal(flows.filter(row => row.text === 'model-empty 不认推理档位 max，按 Kiro 默认的跑').length, 1);
+  assert.equal((await runtime.send('quota backup is ready')).text, 'quota backup is ready');
+});
+
 test('a weekly event switches both local windows, persists once and tells the chosen workspace once', async t => {
   const r = policyRig(t, [
     { id: 'remote', displayName: '远端', workspace: 'ws', transport: 'remote', runner: 'outside' },

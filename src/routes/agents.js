@@ -38,7 +38,7 @@ const createCybersecurityRiskHold = require('../lib/cybersecurity-risk-hold');
 const createSessionRejectedHold = require('../lib/session-rejected-hold');
 const { humanReviewHoldResponse, respondHoldNewSession, heldSinceOffered } = require('../lib/human-review-hold-response');
 const { createWindowOpening } = require('../lib/window-opening');
-const sendLocalDm = require('../lib/send-local-dm');
+const { sendLocalDmReported } = require('../lib/send-local-dm');
 const { createOrderBrain, windowBrain } = require('../lib/order-brain');
 const { createQuotaSwap } = require('../lib/quota-swap');
 const { createAcpCreditLedgers } = require('../lib/acp-providers');
@@ -77,7 +77,9 @@ const { setAttachmentHeaders } = require('./group');
 const { createHistoryPager } = require('../lib/message-history');
 const { createSay } = require('../lib/logbook');
 const { createBridgedRoster } = require('../lib/bridged-roster');
-const { applyHomeIdentityClaim, deriveMissingHomeIdentities } = require('../lib/home-identity');
+const {
+  applyHomeIdentityClaim, settleHomeIdentityClaim, deriveMissingHomeIdentities, homeIdentityValid,
+} = require('../lib/home-identity');
 const { createHomeReply, noteHomeSendFailure } = require('../lib/home-reply');
 const { createAgentDoneHandler } = require('../lib/agent-done');
 const { isSilentGroupReply } = require('../lib/group-reply');
@@ -169,14 +171,7 @@ function createAgentsRouter({
   router.use(requireToken);
   require('./background-tasks')({ router, manager, agentBroadcast, insertDirectMessage });
   router.use(require('./rounds')({ manager, store, conversationArchive, logbook, userReports, dbPath: config.dbPath, agentBroadcast,
-    sendMessage: async args => {
-      const sent = await sendLocalDm({ manager, sides, enqueueLocalDirectMessage, ...args });
-      if (sent.ok) sent.work.catch(e => {
-        if (sent.ranResume) sides.undo(args.id);
-        agentBroadcast(args.id, { type: 'error', ...(e.reported ? { reported: true } : { text: e.message }) });
-      });
-      return sent;
-    } }));
+    sendMessage: args => sendLocalDmReported({ manager, sides, enqueueLocalDirectMessage, ...args }, agentBroadcast) }));
   router.use(
     createWindowsSelfRouter({ manager, homeBridge }),
     require('./relay-handoff')({ manager, relay: identity.relay, requireToken }),
@@ -779,21 +774,21 @@ function createAgentsRouter({
     }
     const keys = Object.keys(body);
     const allowed = new Set([
-      'permissions', 'localMcp', 'kimiCu', 'model', 'effort',
+      'permissions', 'kimiCu', 'model', 'effort',
       'compactKind', 'lifetick', 'wakeMessage', 'wakeItems', 'idleShutdown', 'autoCompact', 'autoWash', 'homeIdentity',
     ]);
     if (!keys.length || keys.some(key => !allowed.has(key))
         || (body.permissions !== undefined && !['ask', 'never'].includes(body.permissions))
-        || (body.localMcp !== undefined && typeof body.localMcp !== 'boolean')
         || (body.kimiCu !== undefined && typeof body.kimiCu !== 'boolean')
         || (body.compactKind !== undefined && !require('../lib/window-validation').isHandoffMode(body.compactKind))
         || (body.idleShutdown !== undefined && typeof body.idleShutdown !== 'boolean')
         || (body.autoCompact !== undefined && typeof body.autoCompact !== 'boolean')
         || (body.lifetick !== undefined && typeof body.lifetick !== 'boolean')
+        || (body.homeIdentity != null && !homeIdentityValid(body.homeIdentity))
         || (body.wakeMessage !== undefined && body.wakeMessage !== null
           && (typeof body.wakeMessage !== 'string' || body.wakeMessage.length > 2000))) {
       return { status: 400, body: {
-        error: 'settings accepts permissions, localMcp, kimiCu, model, effort, compactKind, lifetick, wakeMessage, wakeItems, idleShutdown, autoCompact, autoWash, and homeIdentity',
+        error: 'settings accepts permissions, kimiCu, model, effort, compactKind, lifetick, wakeMessage, wakeItems, idleShutdown, autoCompact, autoWash, and homeIdentity',
       } };
     }
     if (body.wakeItems !== undefined) {
@@ -805,10 +800,10 @@ function createAgentsRouter({
     }
     let settings;
     try {
-      settings = { ...body, ...launchOptions(body) };
+      settings = { ...body, ...launchOptions({ ...body, runner: cfg.runner }) };
       if (keys.includes('model') || keys.includes('effort')) {
         if (!capabilitiesFor(cfg.runner).modelSelection) throw new Error('这个窗口暂不支持修改模型或推理档位。');
-        if (settings.effort && !effortLevels(brainOfRow(cfg).provider).includes(settings.effort)) throw new Error('请选择这个窗口支持的推理档位。');
+        if (settings.effort && cfg.runner !== 'acp' && !effortLevels(brainOfRow(cfg).provider).includes(settings.effort)) throw new Error('请选择这个窗口支持的推理档位。');
         if (capabilitiesFor(cfg.runner).modelRequired && keys.includes('model') && !settings.model) throw new Error('请输入模型名称。');
       }
       if (keys.includes('autoWash')) {
@@ -859,7 +854,6 @@ function createAgentsRouter({
         homeIdentity, mouseName: cfg.mouseName,
       })
       : null;
-    if (claim) settings.homeIdentity = claim.named;
     const nextRoster = claim ? claim.nextRoster : settingsRoster;
     const nextWorkspaces = currentWorkspaces.map((item, at) => {
       if (at !== workspaceIndex) return item;
@@ -869,7 +863,7 @@ function createAgentsRouter({
       return claim ? claim.nextWorkspaces[at] : item;
     });
     if (lockedWorkspace || keys.includes('homeIdentity')) {
-      const { errors } = validateAgents(nextRoster, nextWorkspaces);
+      const errors = [...validateAgents(nextRoster, nextWorkspaces).errors, ...(claim?.errors || [])];
       if (errors.length) {
         return { status: 400, body: { error: 'agent roster is invalid', details: errors } };
       }
@@ -878,7 +872,7 @@ function createAgentsRouter({
     try {
       commitRoster(nextRoster, nextWorkspaces, (nextAgents) => {
         const restartRuntime = keys.some(key => (
-          ['permissions', 'localMcp', 'kimiCu', 'model', 'effort', 'wakeItems', 'autoCompact'].includes(key)
+          ['permissions', 'kimiCu', 'model', 'effort', 'wakeItems', 'autoCompact'].includes(key)
         ));
         const updates = keys.includes('homeIdentity')
           ? nextAgents.filter(agent => agent.workspace === cfg.workspace)
@@ -891,6 +885,10 @@ function createAgentsRouter({
       });
     } catch (error) {
       return { status: 500, body: { error: `agent settings update failed: ${error.message}` } };
+    }
+    if (claim) {
+      settings.homeIdentity = settleHomeIdentityClaim(claim, homeBridge?.delivery?.queue,
+        createSay({ logbook, kind: 'home-identity' }));
     }
     if (settings.lifetick === false) lifetick?.cancel(id);
     if (keys.includes('autoWash') || keys.includes('model')) {
@@ -905,7 +903,8 @@ function createAgentsRouter({
     return res.status(result.status).json(result.body);
   });
 
-  router.use(createWindowAvatarRouter({ manager, avatarTargetFor, say: createSay({ logbook, kind: 'window-avatar' }) }));
+  router.use(createWindowAvatarRouter({ manager, avatarTargetFor, say: createSay({ logbook, kind: 'window-avatar' }) }),
+    require('./window-call-background')({ manager, avatarTargetFor, say: createSay({ logbook, kind: 'call-background' }) }));
 
   router.post('/api/agents/:id/archive', (req, res) => {
     const id = req.params.id;
@@ -1503,18 +1502,12 @@ function createAgentsRouter({
       const { dmId } = pendingDms.offer({ id, message, ts: new Date().toISOString(), metadata, clientMessageId });
       return res.json({ ok: true, dmId });
     }
-    const sent = await sendLocalDm({ manager, sides, enqueueLocalDirectMessage, id, cfg, message, attachments, delivery, clientMessageId, source });
+    const sent = await sendLocalDmReported({
+      manager, sides, enqueueLocalDirectMessage, id, cfg, message, attachments, delivery, clientMessageId, source,
+    }, agentBroadcast);
     if (!sent.ok) return res.status(sent.status).json(sent.body);
     await sent.work.dispatched;
     res.json({ ok: true, inbox: id, ...(sent.work.interjected ? { interjected: true } : {}) });
-    try {
-      await sent.work;
-    } catch (e) {
-      if (sent.ranResume) sides.undo(id);
-      agentBroadcast(id, {
-        type: 'error', ...(e.reported ? { reported: true } : { text: e.message }),
-      });
-    }
   });
 
   /** Agent -> human, in the same 1:1 thread. */
@@ -1526,7 +1519,10 @@ function createAgentsRouter({
     return pendingDms.receipt(req, res);
   });
 
-  return Object.assign(router, { orderBrain, reportMain, relayHandoffs });
+  return Object.assign(router, { orderBrain, reportMain, relayHandoffs, calls: {
+    subscribe: liveFeed.subscribe,
+    send: args => sendLocalDmReported({ manager, sides, enqueueLocalDirectMessage, ...args }, agentBroadcast),
+  } });
 }
 
 module.exports = { createAgentsRouter, PRESENCE_STATES };

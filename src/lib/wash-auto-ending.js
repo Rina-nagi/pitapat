@@ -3,6 +3,11 @@
 const WASH_INTERRUPTED = 'wash_interrupted';
 
 function autoWashEnding(manager, runtime, { id, error, reason, washFailure, progress, options }) {
+  if (options.auto && (error.code === 'rate_limited' || reason === 'rate_limited')) {
+    runtime.prepareWashRetry();
+    progress({ type: 'wash', phase: 'skipped', reason: 'rate_limited' });
+    return { status: 'skipped', washed: false, reason: 'rate_limited' };
+  }
   if (washFailure) lockWashFailure(manager, runtime, id, washFailure, reason);
   if (!options.auto) return null;
   let locked = !!washFailure;
@@ -48,4 +53,10 @@ function washIncident(manager, runtime, id, error, reason) {
     limit: Number.isFinite(cfg?.autoWash?.limit) ? cfg.autoWash.limit : null, by };
 }
 
-module.exports = { autoWashEnding, WASH_INTERRUPTED };
+function washFailureReason(runtime, error) {
+  if (error.code === 'rate_limited'
+      || error.washReason === 'timeout' && runtime.runner?.waitingForRateLimit) return 'rate_limited';
+  return error.washReason || 'wash_failed';
+}
+
+module.exports = { autoWashEnding, WASH_INTERRUPTED, washFailureReason };

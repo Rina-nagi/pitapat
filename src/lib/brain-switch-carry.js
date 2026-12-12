@@ -1,7 +1,8 @@
 'use strict';
 
 const planImport = require('../../kit/import/planImport');
-const { capabilitiesFor } = require('./runners');
+const { capabilitiesFor, quotaProfileFor } = require('./runners');
+const { spentWindows } = require('./quota-line');
 const {
   failure, currentSessionFile, requiredSessionFile, readOldConversation, withTimeout, mechanicalSummary,
 } = require('./session-handoff');
@@ -10,7 +11,14 @@ const {
 } = require('./handoff-product-write');
 const { productsForWindow } = require('./handoff-products');
 
-const WRITE_REASONS = new Set(['held', 'timeout', 'no_file', 'invalid_file', 'empty_file', 'stale_file']);
+const WRITE_REASONS = new Set(['held', 'quota', 'timeout', 'no_file', 'invalid_file', 'empty_file', 'stale_file']);
+
+function oldBrainCannotWrite(manager, config, runtime) {
+  if (runtime.humanReviewHeld()) return 'held';
+  const store = manager.deps?.quotaStore;
+  const quota = store?.forWindow(quotaProfileFor(config, runtime.runner.billing));
+  return quota && spentWindows(quota, Date.now()).length ? 'quota' : null;
+}
 
 async function handoffStage({
   manager, fsImpl, now, appRoot, id, runtime, config, token, timeoutMs, startedAt,
@@ -24,7 +32,7 @@ async function handoffStage({
   catch { /* The handoff remains useful even when its transcript has gone. */ }
   try {
     if (runtime.startupBlocked()) throw failure('failed');
-    if (!runtime.humanReviewHeld() || manager.readyHandoffPrewrite(id, runtime)) {
+    if (!oldBrainCannotWrite(manager, config, runtime) || manager.readyHandoffPrewrite(id, runtime)) {
       if (productsForWindow(config).length > 1) {
         prewritten = await manager.takeHandoffPrewrite(id, runtime, deadline);
       } else {
@@ -36,7 +44,10 @@ async function handoffStage({
     products = await writeHandoffProducts(manager, config, runtime, {
       fsImpl, now, appRoot, startedAt, sessionFile, prewritten, deadline, sessionChangeToken: token,
       crossedAccount, progress: () => {},
-      beforeForeground: () => { if (runtime.humanReviewHeld()) throw failure('held'); },
+      beforeForeground: () => {
+        const blocked = oldBrainCannotWrite(manager, config, runtime);
+        if (blocked) throw failure(blocked);
+      },
     });
     entriesPath = products.entriesPath;
     if (isClosed()) return { refusal: { status: 500, reason: 'failed' } };

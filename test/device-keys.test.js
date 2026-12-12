@@ -456,7 +456,7 @@ test('device key reads board data and retains only its owned thread writes', asy
   assert.equal((await h.request('PATCH', '/api/threads/Device%20line', { field: 'holder', value: 'member-side' }, key)).status, 200);
   const read = await (await h.request('GET', '/api/threads/Device%20line', undefined, key)).json();
   assert.equal(read.holder, 'member-side');
-  for (const route of ['/api/threads?kind=main', '/api/orders?open=1', `/api/orders/${order.id}`, '/api/projects']) {
+  for (const route of ['/api/threads?kind=main&limit=50', '/api/orders?open=1', `/api/orders/${order.id}`, '/api/projects']) {
     assert.equal((await h.request('GET', route, undefined, key)).status, 200, route);
   }
   assert.equal((await h.request('DELETE', `/api/device-keys/${id}`)).status, 200);
@@ -474,7 +474,7 @@ test('phone v1 reads stay open while thread writes remain window-only', async t 
     const name = `${label} line`, route = `/api/threads/${encodeURIComponent(name)}`;
     assert.equal((await h.request('POST', '/api/threads', { name, owner: label === 'window' ? 'window' : 'human', project: project.id, kind: 'main' }, token)).status, label === 'phone' ? 403 : 200);
     assert.equal((await h.request('PATCH', route, { field: 'holder', value: 'fixture' }, token)).status, label === 'phone' ? 403 : 200);
-    for (const path of ['/api/threads?kind=main', route, '/api/orders?open=1', `/api/orders/${order.id}`, '/api/projects']) {
+    for (const path of ['/api/threads?kind=main&limit=50', route, '/api/orders?open=1', `/api/orders/${order.id}`, '/api/projects']) {
       const target = label === 'phone' ? path.replace('/api/', '/api/v1/') : path;
       assert.equal((await h.request('GET', target, undefined, token)).status,
         label === 'phone' && path === route ? 404 : 200, `${label} ${target}`);
@@ -492,9 +492,10 @@ async function privateFixture(t) {
 for (const space of ['private', 'all']) {
   test(`device key never lists private threads with space=${space}`, async t => {
     const h = await privateFixture(t), { key } = await h.issue();
-    const response = await h.request('GET', `/api/threads?space=${space}`, undefined, key);
+    assert.equal((await h.request('GET', `/api/threads?space=${space}`, undefined, key)).status, 400);
+    const response = await h.request('GET', `/api/threads?space=${space}&limit=50`, undefined, key);
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), []);
+    assert.deepEqual(await response.json(), { threads: [], nextCursor: null });
   });
 }
 
@@ -808,9 +809,9 @@ test('device thread actions use owner while cross-thread logs use only their rea
   assert.equal(added.status, 200);
   const item = (await added.json()).data;
   assert.equal((await h.request('PATCH', `/api/maps/${item.id}`, { text: 'Shared edit' }, h.b.key)).status, 200);
-  assert.equal((await h.get(`/api/maps/${h.project.id}`)).items[0].text, 'Shared edit');
+  assert.equal((await h.get(`/api/maps/${h.project.id}?parent=`)).items[0].text, 'Shared edit');
   assert.equal((await h.request('DELETE', `/api/maps/${item.id}`, undefined, h.c.key)).status, 200);
-  assert.deepEqual((await h.get(`/api/maps/${h.project.id}`)).items, []);
+  assert.deepEqual((await h.get(`/api/maps/${h.project.id}?parent=`)).items, []);
 });
 
 test('device asks on another mouse public thread retain private hiding and other write owner gates', async t => {
@@ -877,7 +878,7 @@ test('device asks prove the originating window before storing or notifying and r
   }
   assert.equal((await h.request('POST', `/api/asks/${ask.id}/close`, { who: 'member', decision: 'no origin' }, h.b.key)).status, 403);
   assert.equal((await h.request('POST', `/api/asks/${ask.id}/close`, { who: 'member', decision: 'go' }, h.b.key, sideHeader)).status, 200);
-  assert.equal((await h.get('/api/asks?state=closed')).asks.find(row => row.id === ask.id).state, 'closed');
+  assert.equal((await h.get('/api/asks?state=closed&limit=50')).asks.find(row => row.id === ask.id).state, 'closed');
   assert.equal((await h.request('POST', route + '/asks', { text: 'Local window question' }, scoped)).status, 201);
   const local = (await h.get('/api/asks')).asks.find(row => row.text === 'Local window question');
   assert.equal((await h.request('POST', `/api/asks/${local.id}/close`, { decision: 'done' }, scoped)).status, 200);

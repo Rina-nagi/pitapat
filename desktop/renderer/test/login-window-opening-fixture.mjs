@@ -44,6 +44,7 @@ export async function openingDeviceFixture(gateRoute) {
   let emitDevices, changed = false;
   const source = createDeviceSource({
     onDevicesEvent(callback) { emitDevices = callback; return () => {}; },
+    onOpenVoiceSettings: () => () => {},
     async listDevices() { return { ok: true, value: [device] }; },
     async connection() { return { ok: true, value: { baseUrl: 'http://127.0.0.1:12345', token: 'synthetic-fixture-token' } }; },
   });

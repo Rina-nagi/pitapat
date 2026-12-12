@@ -153,7 +153,7 @@ async function getBody(server, token, route) {
   return { status: res.status, text: await res.text() };
 }
 
-test('legacy reads answer byte-for-byte what the baseline answers on the same database', SKIP_WITHOUT_BASELINE, async (t) => {
+test('retired whole reads return 400; supported views retain baseline rows and unchanged reads stay byte-identical', SKIP_WITHOUT_BASELINE, async (t) => {
   const BASELINE = baselineSrc(t);
   // seed one database file standalone, then boot BOTH servers over copies of
   // it: identical bytes in, so identical bytes out or the read changed.
@@ -196,18 +196,56 @@ test('legacy reads answer byte-for-byte what the baseline answers on the same da
     '/api/maps/proj-b',
     '/api/thread-watches',
   ];
-  const diffs = [];
+  const get = async route => {
+    const answer = await getBody(cand.server, cand.token, route);
+    assert.equal(answer.status, 200, `${route}: ${answer.text}`);
+    return JSON.parse(answer.text);
+  };
+  const pages = async (route, field) => {
+    const rows = [];
+    let cursor;
+    do {
+      const page = await get(`${route}${route.includes('?') ? '&' : '?'}limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+      rows.push(...page[field]);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return rows;
+  };
+  const byName = rows => rows.toSorted((a, b) => a.name.localeCompare(b.name));
   for (const route of routes) {
-    const [a, b] = await Promise.all([
-      getBody(cand.server, cand.token, route),
-      getBody(base.server, base.token, route),
-    ]);
-    if (a.status !== b.status) diffs.push(`${route}: status ${a.status} vs baseline ${b.status}`);
-    else if (a.text !== b.text) {
-      diffs.push(`${route}: body differs\n  candidate: ${a.text.slice(0, 300)}\n  baseline:  ${b.text.slice(0, 300)}`);
+    const [a, b] = await Promise.all([getBody(cand.server, cand.token, route), getBody(base.server, base.token, route)]);
+    assert.equal(b.status, 200, route);
+    const expected = JSON.parse(b.text);
+    if (/^\/api\/threads(?:\?|$)/.test(route)) {
+      assert.equal(a.status, 400, route);
+      assert.equal(JSON.parse(a.text).code, 'list_needs_page');
+      assert.deepEqual(byName(await pages(route, 'threads')), byName(expected), route);
+    } else if (route === '/api/asks?state=closed') {
+      assert.equal(a.status, 400);
+      assert.equal(JSON.parse(a.text).code, 'list_needs_page');
+      assert.deepEqual(await pages(route, 'asks'), expected.asks.toReversed());
+    } else if (route === '/api/thread-watches') {
+      assert.equal(a.status, 400);
+      assert.equal(JSON.parse(a.text).code, 'watches_needs_view');
+      const rows = [...await get(`${route}?open=1`), ...await pages(`${route}?ended=1`, 'watches')];
+      assert.deepEqual(rows.toSorted((x, y) => x.id - y.id), expected.toSorted((x, y) => x.id - y.id));
+    } else if (route.startsWith('/api/maps/')) {
+      assert.equal(a.status, 400);
+      assert.equal(JSON.parse(a.text).code, 'map_needs_view');
+      assert.deepEqual((await get(`${route}?root=1`)).progress, expected.progress);
+      const layers = [{ id: '', children: expected.items, threads: [] }];
+      for (const node of layers) {
+        const layer = await get(`${route}?parent=${node.id}`);
+        assert.deepEqual(layer.items.map(item => ({ id: item.id, text: item.text, done: item.done })),
+          node.children.map(item => ({ id: item.id, text: item.text, done: item.done })));
+        assert.deepEqual(layer.threads.map(({ name, status, holder, progress }) => ({ name, status, holder, progress })), node.threads);
+        layers.push(...node.children);
+      }
+    } else {
+      assert.equal(a.status, b.status, route);
+      assert.equal(a.text, b.text, route);
     }
   }
-  assert.deepEqual(diffs, [], `legacy reads must be byte-identical:\n${diffs.join('\n')}`);
 });
 
 test('feature-map.md generates byte-identical markdown on the same database', SKIP_WITHOUT_BASELINE, async (t) => {

@@ -103,11 +103,16 @@ function pageQuery({ scope, f, visibility, after, size }) {
   const spaces = (scope.spaces || ['public', 'private']).filter((sp) => sp !== 'private' || visMode !== 'no');
   if (!spaces.length) return null;
   const visOwner = visibility?.owner;
-  const lead = f.parent ? 'parent' : f.project ? 'project' : 'space';
+  const lead = f.parent ? 'parent' : f.project || f.unassigned ? 'project' : 'space';
   const branches = (lead === 'space' ? spaceBranches(spaces, f, visMode, visOwner, branch)
     : lead === 'project' ? projectBranches(spaces, f, visMode, visOwner, branch)
       : parentBranches(spaces, f, visMode, visOwner, branch)).flat();
   if (!branches.length) return null;
+  if (branches.length > 500) {
+    const error = new Error(`筛法展开为 ${branches.length} 支 UNION（${lead} 领头，space=${spaces.join(',')}，kind=${f.kind || '全部'}，status=${f.statuses.join(',') || '全部'}，owner=${f.owners.length || '不限'}，archived=${archives.length} 档），超过 SQLite 上限 500；请减少 owner 或收窄 space / kind / status / archived`);
+    error.code = 'bad_request';
+    throw error;
+  }
   return {
     sql: `${branches.map((b) => b.sql).join(' UNION ALL ')} ORDER BY updated_at DESC, name DESC LIMIT ?`,
     params: [...branches.flatMap((b) => b.params), take],

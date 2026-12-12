@@ -4,7 +4,7 @@
   "main": "main/index.js",
   "scripts": {
     "start": "electron .",
-    "build": "vite build --config renderer/vite.config.mjs && vite build --config renderer/vite.mobile.config.mjs",
+    "build": "node scripts/build-notch.cjs && vite build --config renderer/vite.config.mjs && vite build --config renderer/vite.mobile.config.mjs",
     "dev": "vite --config renderer/vite.config.mjs",
     "package:stage": "node scripts/stage-package.cjs",
     "package:mac": "node scripts/package-mac.cjs",

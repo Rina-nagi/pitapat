@@ -7,6 +7,8 @@ const { windowModelFailure } = require('./runners/window-config');
 const loginRecovery = require('./pi-login-recovery');
 
 const failures = new WeakMap();
+const REPEAT_QUIET_MS = 30 * 60_000;
+const REPEAT_NOTE = '\n30 分钟内同一个模型别的窗口再失败，不再一条条报。';
 const recoveries = new WeakMap();
 const IGNORED_STARTS = [
   /^fetch failed\b/i,
@@ -94,8 +96,9 @@ function createModelFailure({
     const content = loginFailure
       ? `【壳子报的，不是 ${name} 自己说的】\n${name}：${message}`
       : `【壳子报的，不是 ${name} 自己说的】\n${name} 的模型请求失败（${model}）：${message}。窗口仍会收话，下一轮正常跑完才消掉。`;
-    void Promise.resolve().then(() => report(event.agent, content.replaceAll('@', '＠'), {
+    void Promise.resolve().then(() => report(event.agent, `${content}${REPEAT_NOTE}`.replaceAll('@', '＠'), {
       caller: 'model-failure', eventName: loginFailure ? '登录失效' : '模型请求失败',
+      once: { key: `model-failure:${modelKey(cfg)}:${loginFailure ? 'login' : 'request'}`, until: Date.now() + REPEAT_QUIET_MS },
     })).catch(error => {
       manager.emit('log', { kind: 'log', agent: event.agent,
         message: `模型失败报告没送到：${safeLine(error.code || error.message)}` });

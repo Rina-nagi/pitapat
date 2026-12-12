@@ -65,7 +65,8 @@ function fingerprint(token) {
   return crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 6);
 }
 
-const MCP_SCOPED_PATH = /^\/mcp\/(?:todo|reply-attachment|image|browser|crew|memory)$/;
+const MCP_SCOPED_PATH = /^\/mcp\/(?:todo|reply-attachment|image|browser|crew|memory|background)$/;
+const EXTERNAL_MCP_SCOPED_PATH = /^\/mcp\/ext\/[^/]+$/;
 
 const SCOPED_ROUTES = Object.freeze([
   {
@@ -79,6 +80,18 @@ const SCOPED_ROUTES = Object.freeze([
   {
     method: 'DELETE', path: MCP_SCOPED_PATH,
     headerIdentity: true, processOnly: true,
+  },
+  {
+    method: 'POST', path: EXTERNAL_MCP_SCOPED_PATH,
+    headerIdentity: true, processOnly: true, mismatchStatus: 401,
+  },
+  {
+    method: 'GET', path: EXTERNAL_MCP_SCOPED_PATH,
+    headerIdentity: true, processOnly: true, mismatchStatus: 401,
+  },
+  {
+    method: 'DELETE', path: EXTERNAL_MCP_SCOPED_PATH,
+    headerIdentity: true, processOnly: true, mismatchStatus: 401,
   },
   { method: 'GET', path: /^\/api\/windows\/self$/ },
   { method: 'GET', path: /^\/api\/windows\/self\/recall$/ },
@@ -135,6 +148,13 @@ class ScopedTokenRegistry {
     this.randomBytes = randomBytes;
     this.parentOf = parentOf;
     this.tokens = new Map();
+    this.revokeListeners = new Set();
+  }
+
+  onRevoke(listener) {
+    if (typeof listener !== 'function') throw new TypeError('revoke listener must be a function');
+    this.revokeListeners.add(listener);
+    return () => this.revokeListeners.delete(listener);
   }
 
   create(agent, { active = true, scope = 'agent-process' } = {}) {
@@ -171,12 +191,33 @@ class ScopedTokenRegistry {
     return true;
   }
 
+  bindProcessEnvironment(token, environment) {
+    const record = this.tokens.get(token);
+    if (!record || record.scope !== 'agent-process') return false;
+    record.environment = Object.freeze({ ...environment });
+    return true;
+  }
+
+  processEnvironment(token) {
+    if (this.authenticate(token)?.scope !== 'agent-process') return null;
+    return this.tokens.get(token).environment || null;
+  }
+
   revoke(token) {
-    const removed = this.tokens.delete(token);
+    const removed = [];
+    if (this.tokens.delete(token)) removed.push(token);
     for (const [childToken, record] of this.tokens) {
-      if (record.parent === token) this.tokens.delete(childToken);
+      if (record.parent === token) {
+        this.tokens.delete(childToken);
+        removed.push(childToken);
+      }
     }
-    return removed;
+    for (const listener of this.revokeListeners) {
+      for (const item of removed) {
+        try { listener(item); } catch { /* 接收方不能拦住撤销 */ }
+      }
+    }
+    return removed.length > 0;
   }
 
   authenticate(token) {
@@ -211,7 +252,7 @@ function bindScopedIdentity(req, res, route, agent, token, scope) {
   if (route.headerIdentity) {
     const claimed = req.headers && req.headers['x-mousecrew-agent'];
     if (typeof claimed !== 'string' || claimed.trim() !== agent) {
-      res.status(403).json({ error: 'agent identity does not match token' });
+      res.status(route.mismatchStatus || 403).json({ error: 'agent identity does not match token' });
       return false;
     }
   }
@@ -253,6 +294,8 @@ const PHONE_FORBIDDEN_ROUTES = Object.freeze([
   { path: /^\/api\/login(?:\/|$)/ },
   { path: /^\/api\/services(?:\/|$)/ },
   { path: /^\/api\/memory\/vector-settings$/ },
+  { path: /^\/api\/mcp\/external(?:\/|$)/ },
+  { path: /^\/api\/voice(?:\/|$)/ },
   { path: /^\/api\/worktree-sweep$/ },
   { path: /^\/api\/main-agent\/worktree-sweep$/ },
   { path: /^\/api\/quota\/codex\/reset-credit$/ },

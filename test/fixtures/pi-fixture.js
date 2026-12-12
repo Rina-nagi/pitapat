@@ -3,7 +3,20 @@
 const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
 const os = require('node:os');
+const path = require('node:path');
 const PiRunner = require('../../src/lib/runners/pi');
+const readSessionTail = require('../../kit/import/readSessionTail');
+const { packageDirectory } = require('../../src/lib/PiPackage');
+
+const REPO_PI = packageDirectory(path.resolve(
+  __dirname, '../../desktop/node_modules/@earendil-works/pi-coding-agent/dist/index.js',
+));
+
+// A fake pi command is not an install, so nothing can find pi from it; a pi session file is read
+// back with the repo's pi instead. Hand this to AgentManager or a prewriter as readSessionTail.
+function readSessionTailWithRepoPi(file, runner, options) {
+  return readSessionTail(file, runner, runner === 'pi' ? { ...options, piPackageDirectory: REPO_PI } : options);
+}
 
 function killAndClose(proc, signal) {
   proc.killed = true;
@@ -96,4 +109,4 @@ const piSignal = {
   ).filter(entry => entry.type === 'thinking'),
 };
 
-module.exports = { createFakeProcess, piRpc, piSignal };
+module.exports = { createFakeProcess, piRpc, piSignal, readSessionTailWithRepoPi };

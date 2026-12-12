@@ -36,6 +36,13 @@ const access = {
         ['PUT', '/api/main-agent/workspaces/:workspace/fallback']],
     },
     hooks: { allowed: false, http: [['POST', '/api/workspaces/:workspace/hooks/claude/move']] },
+    mcp: {
+      allowed: false,
+      http: [['GET', '/api/mcp/external'], ['POST', '/api/mcp/external'], ['PATCH', '/api/mcp/external/:mcp'],
+        ['DELETE', '/api/mcp/external/:mcp'], ['PUT', '/api/mcp/external/:mcp/enabled'],
+        ['PUT', '/api/mcp/external/:mcp/workspaces/:workspace'], ['POST', '/api/mcp/external/:mcp/authorization'],
+        ['DELETE', '/api/mcp/external/:mcp/authorization'], ['GET', '/api/mcp/external/:mcp/authorization']],
+    },
     windowSettings: {
       allowed: true, presentation: 'phone',
       http: [['GET', '/api/login/models?provider=claude'], ['PATCH', '/api/agents/:agent/settings']],

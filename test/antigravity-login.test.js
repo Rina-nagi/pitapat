@@ -34,7 +34,7 @@ function fakeChild() {
   return child;
 }
 
-test('Antigravity reports installed and logged in, and lists models in order', async () => {
+test('Antigravity still checks login with the legacy CLI model answer', async () => {
   const models = 'gemini-4-hydrogen-high\tGemini 4 High\ngemini-4-hydrogen-medium\tGemini 4 Medium\n';
   const { instance, calls } = makeLogin({ run: async () => ({ stdout: models, stderr: 'Fetching available models...\n' }) });
   assert.deepEqual(await instance.provider(), {
@@ -44,10 +44,6 @@ test('Antigravity reports installed and logged in, and lists models in order', a
   });
   assert.deepEqual(calls.at(-1).args, MODELS_ARGS);
   assert.equal(calls.at(-1).command, COMMAND);
-  assert.deepEqual(await instance.listModels(), [
-    { id: 'gemini-4-hydrogen-high', name: 'Gemini 4 High', thinkingLevels: [], contextWindow: null },
-    { id: 'gemini-4-hydrogen-medium', name: 'Gemini 4 Medium', thinkingLevels: [], contextWindow: null },
-  ]);
   instance.destroy();
 });
 
@@ -76,11 +72,10 @@ test('Antigravity without a locatable executable reports the install link and no
   instance.destroy();
 });
 
-test('Antigravity refuses to report models it cannot read', async () => {
+test('Antigravity refuses unreadable legacy login answers', async () => {
   for (const stdout of ['no-tab-line\n', '   \tName\n', '\n\n']) {
     const { instance } = makeLogin({ run: async () => ({ stdout, stderr: '' }) });
-    await assert.rejects(instance.listModels(), (error) => error.code === 'acp_models_unavailable',
-      JSON.stringify(stdout));
+    assert.equal((await instance.provider()).loggedIn, false, JSON.stringify(stdout));
     instance.destroy();
   }
 });
@@ -92,8 +87,6 @@ test('Antigravity passes description env on top of process.env, and keeps the Ki
   assert.equal(providerCall.options.timeout, 10_000);
   assert.equal(providerCall.options.env.AGY_CLI_DISABLE_AUTO_UPDATE, 'true');
   assert.equal(providerCall.options.env.PATH, process.env.PATH);
-  await instance.listModels();
-  assert.equal(calls.at(-1).options.timeout, 20_000);
   instance.destroy();
 });
 
@@ -111,7 +104,7 @@ test('Antigravity hands login_cancelled to a call that is running when destroyed
     }, { once: true });
   });
   const { instance } = makeLogin({ run });
-  const pending = instance.listModels();
+  const pending = instance.provider();
   await new Promise((resolve) => setTimeout(resolve, 10));
   instance.destroy();
   await assert.rejects(pending, (error) => error.code === 'login_cancelled');

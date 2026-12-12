@@ -9,14 +9,14 @@ const findGitBash = require('./findGitBash');
 const WindowsCommand = require('./WindowsCommand');
 const WindowsProcessIdentity = require('./WindowsProcessIdentity');
 const unknownTask = require('./unknownTask');
+const readTaskOutput = require('./readTaskOutput');
 
 const MAX_CONCURRENT = 4;
 const MAX_LOG_BYTES = 10 * 1024 * 1024;
-const MAX_RETURN_BYTES = 64 * 1024;
 const MAX_RECENT = 8;
 
 class BackgroundTaskManager {
-  constructor({ ledgerPath, logDirectory, cwd, onTask, spawnProcess = spawn }) {
+  constructor({ ledgerPath, logDirectory, cwd, onTask, env, spawnProcess = spawn }) {
     if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) throw new TypeError('background cwd must be absolute');
     if (typeof logDirectory !== 'string' || !path.isAbsolute(logDirectory)) {
       throw new TypeError('background log directory must be absolute');
@@ -26,6 +26,8 @@ class BackgroundTaskManager {
     this.cwd = cwd;
     this.onTask = onTask || (() => {});
     this.spawnProcess = spawnProcess;
+    this.env = env;
+    this.stopping = new Set();
     this.tasks = new Map();
     this.closed = false;
   }
@@ -48,11 +50,7 @@ class BackgroundTaskManager {
     }
     if (this._active().length >= MAX_CONCURRENT) throw new Error(`background task limit (${MAX_CONCURRENT}) reached`);
     const runDirectory = cwd || this.cwd;
-    let directoryStat;
-    try { directoryStat = fs.statSync(runDirectory); } catch (error) {
-      throw new Error(`background cwd is unavailable: ${error.message}`);
-    }
-    if (!directoryStat.isDirectory()) throw new Error('background cwd is not a directory');
+    this._checkDirectory(runDirectory);
 
     const windows = process.platform === 'win32';
     const shellCommand = windows ? new WindowsCommand(command).text : command;
@@ -71,7 +69,8 @@ class BackgroundTaskManager {
       }
       child = this.spawnProcess(shell, ['-lc', shellCommand], {
         cwd: runDirectory,
-        ...(windows ? { env: { ...process.env, ...windowsIdentity.environment } } : {}),
+        ...(windows ? { env: { ...(this.env || process.env), ...windowsIdentity.environment } }
+          : this.env ? { env: this.env } : {}),
         detached: !windows,
         ...(windows ? { windowsHide: true } : {}),
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -216,6 +215,23 @@ class BackgroundTaskManager {
     return this._active().length;
   }
 
+  async waitForStops() {
+    await Promise.all([...this.stopping]);
+    const unclosed = this._active();
+    if (!unclosed.length) return;
+    const error = new Error('后台任务收尾失败：输出管道未关闭，已释放本机管道；脱组子进程不在清理范围。');
+    for (const task of unclosed) {
+      task.child.stdin.destroy();
+      task.child.stdout.destroy();
+      task.child.stderr.destroy();
+    }
+    for (const task of unclosed) {
+      task.status = 'failed';
+      this._finish(task, task.child.exitCode, task.child.signalCode, error);
+    }
+    throw error;
+  }
+
   _observe(task) {
     if (task.observed) return;
     task.observed = true;
@@ -223,7 +239,12 @@ class BackgroundTaskManager {
   }
 
   _stop(task, graceMs) {
-    if (process.platform !== 'win32') return stopProcessGroup(task.pid, graceMs);
+    if (process.platform !== 'win32') {
+      const closing = stopProcessGroup(task.pid, graceMs);
+      this.stopping.add(closing);
+      closing.finally(() => this.stopping.delete(closing));
+      return closing;
+    }
     if (!task.stopPromise) task.stopPromise = (async () => {
       const result = await stopProcessGroup(task.windowsIdentity.stopRequest);
       if (result.reason) task.error = result.reason;
@@ -265,29 +286,7 @@ class BackgroundTaskManager {
 
   _result(task, offset, advance) {
     const end = task.logBytes;
-    const length = Math.max(0, end - offset);
-    let output = '';
-    let truncated = false;
-    if (length > 0) {
-      const fd = fs.openSync(task.logPath, 'r');
-      try {
-        if (length <= MAX_RETURN_BYTES) {
-          const buffer = Buffer.alloc(length);
-          fs.readSync(fd, buffer, 0, length, offset);
-          output = buffer.toString('utf8');
-        } else {
-          const half = MAX_RETURN_BYTES / 2;
-          const head = Buffer.alloc(half);
-          const tail = Buffer.alloc(half);
-          fs.readSync(fd, head, 0, half, offset);
-          fs.readSync(fd, tail, 0, half, end - half);
-          output = `${head.toString('utf8')}\n... output clipped; full log: ${task.logPath} ...\n${tail.toString('utf8')}`;
-          truncated = true;
-        }
-      } finally {
-        fs.closeSync(fd);
-      }
-    }
+    const { output, truncated } = readTaskOutput(task.logPath, offset, end);
     return {
       ...this._summary(task),
       output,
@@ -355,6 +354,14 @@ class BackgroundTaskManager {
     const task = this.tasks.get(id);
     if (!task) throw unknownTask(this.logDirectory, id);
     return task;
+  }
+
+  _checkDirectory(directory) {
+    let stat;
+    try { stat = fs.statSync(directory); } catch (error) {
+      throw new Error(`background cwd is unavailable: ${error.message}`);
+    }
+    if (!stat.isDirectory()) throw new Error('background cwd is not a directory');
   }
 
   _open() {

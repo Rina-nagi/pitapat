@@ -158,6 +158,52 @@ test('写锁 --allow-remove 才删字段并报出删了哪几条', () => {
   assert.ok(result.removedFields.some(line => line.includes('$.old')));
 });
 
+test('只点一个口子重录：别的旧形状和请求样子留着并收新增，点错口子不写', async t => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { execFile } = require('node:child_process');
+  const { temporaryRoot, cleanEnv } = require('./server-cli-fixture.cjs');
+  const { root: dir, home } = temporaryRoot(t);
+  const lockFile = path.join(dir, 'lock.json'), requestFile = path.join(dir, 'requests.json');
+  const target = 'GET /api/threads', other = 'GET /api/agents/status';
+  const existing = jsonLock({ [target]: { old: 1 }, [other]: { activity: { phase: 'running' } } });
+  const records = [jsonRec(target, { items: [] }), jsonRec(other, { activity: null, added: true }),
+    { kind: 'request', k: target, q: ['unassigned'] }, { kind: 'request', k: other, q: ['scope'] }];
+  fs.writeFileSync(lockFile, JSON.stringify(existing));
+  fs.writeFileSync(requestFile, JSON.stringify({
+    [target]: { query: ['old'], body: null, errors: [409] },
+    [other]: { query: ['old'], body: null, errors: [409] },
+  }));
+  const run = names => new Promise(resolve => execFile(process.execPath, ['-e', `
+    const fs = require('node:fs'), path = require('node:path');
+    const { buildEnv } = require('./test/api-v1-shapes-lock.js');
+    Object.assign(process.env, buildEnv(['node', 'lock', '--allow-remove', ...${JSON.stringify(names)}], {}));
+    process.env.API_V1_SHAPES_WRITE = process.env.API_V1_SHAPES_LOCK = ${JSON.stringify(lockFile)};
+    process.env.API_V1_REQUESTS_FILE = ${JSON.stringify(requestFile)};
+    delete process.env.NODE_TEST_CONTEXT;
+    require('./test/api-v1-shapes.js');
+    fs.writeFileSync(path.join(process.env.API_V1_SHAPES_DIR, 'record.jsonl'),
+      ${JSON.stringify(records.map(record => JSON.stringify(record)).join('\n'))});
+  `], { cwd: path.join(__dirname, '..'), env: cleanEnv(home), timeout: 10000 },
+  (error, stdout, stderr) => resolve({ error, stdout, stderr })));
+  const result = await run([target]);
+  assert.equal(result.error, null, result.stderr);
+  const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+  assert.deepEqual(lock[target], jsonLock({ [target]: { items: [] } })[target]);
+  assert.deepEqual(lock[other].shape.f.activity.t, ['null', 'object']);
+  assert.deepEqual(lock[other].shape.f.activity.f, existing[other].shape.f.activity.f);
+  assert.deepEqual(lock[other].shape.f.added.t, ['boolean']);
+  assert.match(result.stdout, /删了字段：\n  GET \/api\/threads \$\.old/);
+  const asked = JSON.parse(fs.readFileSync(requestFile, 'utf8'));
+  assert.deepEqual(asked[target], { query: ['unassigned'], body: null, errors: [] });
+  assert.deepEqual(asked[other], { query: ['old', 'scope'], body: null, errors: [409] });
+  const before = [lockFile, requestFile].map(file => fs.readFileSync(file, 'utf8'));
+  const bad = await run(['GET /api/not-a-recorded-route']);
+  assert.equal(bad.error?.code, 1);
+  assert.match(bad.stderr, /GET \/api\/not-a-recorded-route.*锁里和这一轮都没有/);
+  assert.deepEqual([lockFile, requestFile].map(file => fs.readFileSync(file, 'utf8')), before);
+});
+
 test('名单外的记录一律不算：假后台 / 伪造名单行录到的 ?other、名单外口子都滤掉', () => {
   const rows = [row('GET', '/api/orders', ['by-query']), row('GET', '/api/x')];
   const records = [

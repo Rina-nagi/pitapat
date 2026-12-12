@@ -14,7 +14,7 @@ async function until(check) {
   assert.fail('expected ACP turn event did not arrive');
 }
 
-async function live(t, settings, { random = 0.5, ...options } = {}) {
+async function live(t, settings, options = {}) {
   t.after(() => t.mock.timers.reset());
   const r = fixture(t, options);
   await r.warm();
@@ -23,7 +23,6 @@ async function live(t, settings, { random = 0.5, ...options } = {}) {
   const reporter = createModelFailure({ manager: r.manager, report: (_id, text) => reports.push(text) });
   r.manager.on('log', event => logs.push(event));
   t.after(() => reporter.stop());
-  t.mock.method(Math, 'random', () => random);
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
   return { ...r, reports, logs, firstPrompt: r.requests().length };
 }
@@ -42,8 +41,11 @@ function run(r, text) {
 }
 
 const retries = r => r.flows.filter(flow => flow.kind === 'retry');
+const waitLine = ms => `Kiro 限流了，多半是短时间用的点数太多。${new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit', minute: '2-digit',
+}).format(new Date(Date.now() + ms))} 自动再试。`;
 
-test('ACP限流后同一轮同会话接续，不重发原话且队列不丢', async t => {
+test('ACP已经回过东西：同一轮同会话接续，不重发原话且队列不丢', async t => {
   const r = await live(t, { rateLimits: 1 });
   const original = 'dispatch notice: finish the existing work';
   const turn = run(r, original);
@@ -52,12 +54,12 @@ test('ACP限流后同一轮同会话接续，不重发原话且队列不丢', as
   assert.equal(turn.outcome, null);
   assert.equal(r.rt.state, 'busy');
   assert.equal(r.rt.status().activity.phase, 'retrying');
-  assert.match(retries(r)[0].text, /Kiro 限流，27 秒后接着这一轮/, 'first wait is 30s shortened by the random spread');
+  assert.equal(retries(r)[0].text, waitLine(300000));
   const job = r.rt.currentJob;
   const queued = run(r, 'next queued message');
   assert.equal(r.rt.queue.length, 1);
   assert.equal(r.requests().length, r.firstPrompt + 1);
-  t.mock.timers.tick(26999);
+  t.mock.timers.tick(299999);
   assert.equal(r.requests().length, r.firstPrompt + 1);
   assert.equal(r.rt.currentJob, job);
   t.mock.timers.tick(1);
@@ -79,17 +81,18 @@ test('ACP限流后同一轮同会话接续，不重发原话且队列不丢', as
   assert.equal(r.rt.state, 'idle');
 });
 
-test('ACP连续限流到等待用完只报一次人话失败', async t => {
+test('ACP连续限流且每次有模型产出：每次等5分，累计30分后只报一次人话失败', async t => {
   const r = await live(t, { rateLimits: 10 });
   const turn = run(r, 'limited throughout');
-  for (const [index, wait] of [27000, 54000, 108000, 216000, 432000, 540000].entries()) {
+  for (let index = 0; index < 6; index++) {
     await until(() => retries(r).length > index || turn.outcome);
     assert.equal(retries(r).length, index + 1);
     assert.equal(r.rt.status().activity.maxAttempts, 6);
-    t.mock.timers.tick(wait);
+    t.mock.timers.tick(300000);
   }
   await assert.rejects(turn.promise, error => {
-    assert.match(error.message, /Kiro 限流.*过一会儿再叫/);
+    assert.match(error.message, /Kiro 一直限流，\d{2}:\d{2} 以后再叫它。/);
+    assert.equal(error.code, 'rate_limited');
     assert.equal(error.message.includes('Internal error'), false);
     return true;
   });
@@ -100,50 +103,61 @@ test('ACP连续限流到等待用完只报一次人话失败', async t => {
   assert.equal(r.rt.state, 'idle');
 });
 
-test('默认看门狗下限流等待从30秒翻倍到10分钟，共6次约26分钟后人话失败', async t => {
-  const r = await live(t, { rateLimits: 20 }, { random: 0, turnIdleMs: 600000, turnHardMs: 1800000 });
+test('默认两道狗：先真实进展25分，再限流等待30分，不超时不换进程', async t => {
+  const r = await live(t, { rateLimits: 20, holdRateLimit: true, rateLimitTextOnly: true },
+    { turnIdleMs: 600000, turnHardMs: 1800000 });
+  const progress = [], dogs = [];
+  r.rt.on('delta', event => progress.push(event.text));
+  r.rt.on('watchdog', event => dogs.push(event));
   const turn = run(r, 'limited for a long time');
   const proc = r.rt.proc;
-  const waits = [['30 秒', 30], ['60 秒', 60], ['2 分钟', 120], ['4 分钟', 240], ['8 分钟', 480], ['10 分钟', 600]];
-  for (const [index, [text, seconds]] of waits.entries()) {
+  for (let n = 1; n <= 5; n++) {
+    r.configure({ activityBeforeLimit: `work-${n}` });
+    await until(() => progress.includes(`work-${n}`));
+    t.mock.timers.tick(300000);
+  }
+  r.configure({ holdRateLimit: false });
+  for (let index = 0; index < 6; index++) {
     await until(() => retries(r).length > index || turn.outcome);
     assert.equal(retries(r).length, index + 1);
-    assert.equal(retries(r)[index].text, `Kiro 限流，${text}后接着这一轮`);
-    assert.equal(r.rt.status().activity.maxAttempts, 6);
-    t.mock.timers.tick(seconds * 1000);
+    assert.equal(retries(r)[index].text, waitLine(300000));
+    t.mock.timers.tick(300000);
+    assert.deepEqual(dogs, []);
     assert.equal(r.rt.proc, proc, 'neither watchdog may replace the process while waiting');
   }
-  await assert.rejects(turn.promise, error => {
-    assert.match(error.message, /Kiro 限流，自动接着等了约 26 分钟仍未恢复，请过一会儿再叫它/);
-    assert.equal(error.message.includes('Internal error'), false);
-    return true;
-  });
+  await assert.rejects(turn.promise, /Kiro 一直限流，\d{2}:\d{2} 以后再叫它。/);
   assert.equal(r.requests().length, r.firstPrompt + 7);
 });
 
-test('看门狗短且限流前一个字没回，等待六次约26分钟时停表，两道看门狗都不响', async t => {
-  const r = await live(t, { rateLimits: 20, rateLimitQuiet: true }, { random: 0, turnIdleMs: 60000, turnHardMs: 300000 });
+test('没回过东西：5、10、10分等待不缩短；下一轮沿家进度等10分，不重置5分', async t => {
+  const r = await live(t, { rateLimits: 20, rateLimitQuiet: true }, { turnIdleMs: 60000, turnHardMs: 300000 });
   const dogs = [];
   r.rt.on('watchdog', event => dogs.push(event));
   const proc = r.rt.proc;
   const turn = run(r, 'limited under a short idle watchdog');
-  for (const [index, seconds] of [30, 60, 120, 240, 480, 600].entries()) {
+  for (const [index, minutes] of [5, 10, 10].entries()) {
     await until(() => retries(r).length > index || turn.outcome);
     assert.equal(retries(r).length, index + 1);
-    assert.equal(r.rt.status().activity.maxAttempts, 6);
-    assert.equal(retries(r)[index].text, `Kiro 限流，${seconds < 90 ? `${seconds} 秒` : `${seconds / 60} 分钟`}后接着这一轮`);
-    t.mock.timers.tick(seconds * 1000);
+    assert.equal(retries(r)[index].text, waitLine(minutes * 60000));
+    t.mock.timers.tick(minutes * 60000);
     assert.deepEqual(dogs, [], `watchdog fired during wait ${index + 1}`);
-    assert.equal(r.rt.proc, proc, 'neither watchdog may replace the process while waiting');
+    assert.equal(r.rt.proc, proc);
   }
-  await assert.rejects(turn.promise, /Kiro 限流，自动接着等了约 26 分钟仍未恢复/);
+  await assert.rejects(turn.promise, /Kiro 一直限流，\d{2}:\d{2} 以后再叫它。/);
   assert.equal(r.rt.proc, proc);
-  assert.equal(r.requests().length, r.firstPrompt + 7);
+  assert.equal(r.requests().length, r.firstPrompt + 4);
+  r.configure({ rateLimits: 0 });
+  const next = run(r, 'next round still cooling');
+  await until(() => retries(r).length > 3 || next.outcome);
+  assert.equal(next.outcome, null);
+  assert.equal(retries(r)[3].text, waitLine(600000));
+  t.mock.timers.tick(600000);
+  assert.equal((await next.promise).text, 'next round still cooling');
 });
 
 test('Kiro接续后一直不回话，等待自续的是剩的硬上限而不是满额', async t => {
   const r = await live(t, { rateLimits: 1, rateLimitQuiet: true, holdRateLimit: true },
-    { random: 0, turnIdleMs: 5000, turnHardMs: 2000 });
+    { turnIdleMs: 5000, turnHardMs: 2000 });
   const turn = run(r, 'work before limit');
   await until(() => r.requests().length === r.firstPrompt + 1);
   t.mock.timers.tick(1600);
@@ -151,7 +165,7 @@ test('Kiro接续后一直不回话，等待自续的是剩的硬上限而不是�
   await until(() => retries(r).length || turn.outcome);
   assert.equal(retries(r).length, 1);
   const proc = r.rt.proc;
-  t.mock.timers.tick(30000);
+  t.mock.timers.tick(300000);
   await until(() => r.requests().length === r.firstPrompt + 2);
   assert.equal(r.rt.proc, proc, 'the hard deadline cannot run during the wait');
   t.mock.timers.tick(399);
@@ -169,7 +183,7 @@ test('ACP限流等待中点停，回空闲且不发接续', async t => {
   assert.equal(r.rt.abort().ok, true);
   assert.equal((await turn.promise).interrupted, true);
   assert.equal(r.rt.state, 'idle');
-  t.mock.timers.tick(40000);
+  t.mock.timers.tick(1800000);
   assert.equal(r.requests().length, r.firstPrompt + 1);
   assert.equal(r.reports.length, 0);
 });

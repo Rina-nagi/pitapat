@@ -15,6 +15,7 @@ export function boardHeading({ boardPath, boardAsk, boardOrder, boardFrom }) {
 export default function useMobileBoardLayer(dashboardView) {
   const [boardPath, setPath] = useState([]), [boardAsk, setAsk] = useState(null), [boardOrder, setOrder] = useState(null), [boardTab, setTab] = useState('pending');
   const [boardData, setData] = useState(freshData), [boardFrom, setFrom] = useState(null);
+  const [boardKept] = useState(() => ({ tops: new WeakMap(), maps: new WeakMap() }));
   const latest = useRef(null); latest.current = { ask: boardAsk, data: boardData };
   useEffect(() => {
     if (dashboardView === 'work') return;
@@ -26,7 +27,7 @@ export default function useMobileBoardLayer(dashboardView) {
     setAsk(ask);
   };
   return {
-    view: { boardPath, boardAsk, boardOrder, boardTab, boardData, boardFrom },
+    view: { boardPath, boardAsk, boardOrder, boardTab, boardData, boardFrom, boardKept },
     setTab,
     guarded: guard => ({
       openThread: guard(name => push({ kind: 'thread', name })),

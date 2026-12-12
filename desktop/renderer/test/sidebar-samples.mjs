@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { sidebarDevicesModule } from './sidebar-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,7 +18,7 @@ export async function buildSidebarScene(repo, scene) {
     const dir = path.join(scene, platform); mkdirSync(dir);
     const main = path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx');
     const entry = path.join(dir, 'probe-entry.jsx'); writeFileSync(entry, `import ${JSON.stringify(path.join(here, 'sidebar-sample-entry.jsx'))};import ${JSON.stringify(path.join(here, 'login-opening-entry.jsx'))};`);
-    await build({ entryPoints: { app: main, probe: entry }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'sidebar-samples', setup(builder) {
+    await build({ entryPoints: { app: main, probe: entry }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'sidebar-samples', setup(builder) {
       builder.onResolve({ filter: /^@source\// }, args => ({ path: path.join(renderer, 'src', args.path.slice(8)) }));
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /^\.\.\/src\// }, args => args.importer === path.join(here, 'sidebar-sample-entry.jsx') ? { path: path.join(renderer, args.path.slice(3)) } : null);

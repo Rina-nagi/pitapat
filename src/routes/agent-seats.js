@@ -32,7 +32,6 @@ function createAgentSeatsRouter({ manager, pi, rosterStore, quotaSwaps }) {
       ...(cfg.workspaceIdentity ? { homeIdentity: cfg.workspaceIdentity } : {}),
       runner: cfg.runner,
       permissions: cfg.permissions,
-      localMcp: cfg.localMcp,
       kimiCu: cfg.kimiCu,
       compactKind: cfg.compactKind,
       idleShutdown: cfg.idleShutdown !== false,

@@ -87,6 +87,7 @@ function summaryBeforeDetails(handoff) {
 }
 
 module.exports = {
+  localMinute,
   metadata,
   replaceWithHeader,
   stripHeader,

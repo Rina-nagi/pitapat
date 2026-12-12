@@ -65,7 +65,9 @@ test('prewrite failure locks once, stops busy Pi, schedules fallback and sends a
     auto: true, reason: 'prewrite_exited' }]);
   assert.equal(state.reports.length, 1, 'the repeated event neither reports nor schedules twice');
   assert.equal(state.reports[0].id, 'main');
-  assert.deepEqual(state.reports[0].options, { showReply: false, caller: 'wash-failure' });
+  const { onStart, ...options } = state.reports[0].options;
+  assert.deepEqual(options, { showReply: false, caller: 'wash-failure' });
+  assert.equal(typeof onStart, 'function', 'the reporter hears when the main agent turn starts');
   assert.match(state.reports[0].message, /^【壳子报的，不是 梅鼠 自己说的】/);
   assert.match(state.reports[0].message, /171234 \/ 200000/);
   assert.match(state.reports[0].message, /prewrite_exited，EXIT_7/);
@@ -222,4 +224,32 @@ test('a failed report logs once and is never retried', async () => {
   assert.equal(state.logs.length, 1);
   assert.match(state.logs[0].message, /disconnected/);
   assert.equal(state.logs[0].message.includes('secret upstream body'), false);
+});
+
+test('a report with a once key reaches the main agent and the group only the first time until it expires', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-10T00:00:00Z') });
+  const manager = new EventEmitter();
+  manager.get = id => ({ id, workspace: `${id}-seat`, workspaceIdentity: { id: `${id}-home` } });
+  const direct = [], posted = [], logs = [];
+  manager.sendBackgroundMessage = async (id, message) => { direct.push(message); };
+  manager.on('log', event => logs.push({ agent: event.agent, message: event.message }));
+  const homeBridge = { config: { humanMention: 'human' }, reportGroup: async (_sender, content) => { posted.push(content); } };
+  const report = WashFailure.createHomeFailureReporter({ manager, homeBridge,
+    mainAgent: { resolve: () => ({ window: 'main', workspace: 'main-seat' }) } });
+  const quiet = key => ({ key, until: Date.now() + 1000 });
+  await report('a', 'first', { mentionHuman: true, once: quiet('same-thing') });
+  await report('b', 'second', { mentionHuman: true, once: quiet('same-thing') });
+  await report('c', 'other key', { mentionHuman: true, once: quiet('other') });
+  await report('d', 'no key', { mentionHuman: true });
+  await report('e', 'no key again', { mentionHuman: true });
+  await flush();
+  assert.deepEqual(direct, ['first', 'other key', 'no key', 'no key again']);
+  assert.deepEqual(posted, ['@human first', '@human other key', '@human no key', '@human no key again']);
+  assert.deepEqual(logs, [{ agent: 'b', message: 'same report already delivered, not again: same-thing' }]);
+  t.mock.timers.tick(999);
+  await report('f', 'still quiet', { once: quiet('same-thing') });
+  t.mock.timers.tick(1);
+  await report('g', 'after expiry', { once: quiet('same-thing') });
+  await flush();
+  assert.deepEqual(direct.slice(4), ['after expiry']);
 });

@@ -1,11 +1,12 @@
 * { box-sizing: border-box; }
-:root { background: var(--canvas-gradient); background-attachment: fixed; }
+:root { background: var(--canvas-gradient); background-attachment: fixed; --mobile-header-height: 66px; }
 body { margin: 0; }
 #root { min-height: 100dvh; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button, summary, input, textarea, select, a, [tabindex] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :root :is(.mobile-shell, .mobile-welcome) :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { font-size: max(16px, 1em); }
 :root[data-mobile-input=pointer] :is(button, input, textarea, summary, a, select, [tabindex]):focus { outline: none; }
+:root[data-mobile-input=pointer] { --focus-inset: none; }
 button { border: 0; background: var(--surface); border-radius: 22px; padding: 10px 14px; min-height: var(--control-touch-size); min-width: var(--control-touch-size); cursor: pointer; font: var(--font-control)/1.5 var(--ui); }
 button:disabled { opacity: .55; cursor: default; }
 button:focus-visible, summary:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: none; box-shadow: var(--focus-inset); }
@@ -16,7 +17,7 @@ button:not(:disabled):active { background: var(--surface-selected); }
 summary { cursor: pointer; min-height: var(--control-touch-size); align-content: center; }
 .mobile-shell { position: fixed; inset-inline: 0; top: var(--mobile-top, 0px); height: var(--mobile-height, 100dvh); display: flex; flex-direction: column; overflow: hidden; background: var(--canvas-gradient); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); font: var(--font-control)/var(--line-control) var(--ui); }
 :root[data-mobile-keyboard=open] .mobile-shell { padding-bottom: 0; }
-.mobile-header { position: relative; isolation: isolate; z-index: 2; display: flex; align-items: center; flex: none; gap: 6px; padding: 8px 12px; min-height: 66px; background: var(--surface); }
+.mobile-header { position: relative; isolation: isolate; z-index: 2; display: flex; align-items: center; flex: none; gap: 6px; padding: 8px 12px; min-height: var(--mobile-header-height); background: var(--surface); }
 .mobile-header::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * env(safe-area-inset-top)) calc(-1 * env(safe-area-inset-right)) -12px calc(-1 * env(safe-area-inset-left)); background: var(--surface); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask-image: linear-gradient(var(--mask-opaque) 65%, transparent); mask-image: linear-gradient(var(--mask-opaque) 65%, transparent); pointer-events: none; }
 .mobile-header-actions { display: flex; align-items: center; flex: none; gap: 0; }
 .mobile-shell .status-dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: var(--radius-round); }
@@ -41,6 +42,8 @@ summary { cursor: pointer; min-height: var(--control-touch-size); align-content:
 .mobile-notice span { flex: 1; min-width: 0; }
 .mobile-pair-notice { flex: none; margin: 0; font-size: var(--font-control); }
 .mobile-page { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; overscroll-behavior-y: contain; }
+.mobile-page.mobile-device-kept { display: flex; flex-direction: column; padding: 0; }
+.mobile-device-kept > .device-page { flex: 1 0 auto; overflow: visible; }
 .mobile-page h2 { font: var(--font-page)/1.4 var(--section-font); margin: 4px 0 14px; }
 .mobile-page h3 { font: var(--font-page)/1.4 var(--section-font); margin: 16px 0 8px; overflow-wrap: anywhere; color: var(--ink-muted); }
 .mobile-windows h3 { margin: 13px 0 5px; padding-left: 6px; font: var(--font-section)/1.4 var(--script); }

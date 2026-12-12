@@ -7,6 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { testElectron, testElectronEnv } from './test-electron.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 const { build } = createRequire(import.meta.url)('esbuild');
 const renderer = fileURLToPath(new URL('..', import.meta.url));
@@ -183,7 +184,7 @@ app.whenReady().then(async () => {
 async function run(mode, scenario) {
   const dir = mkdtempSync(path.join(tmpdir(), 'submit-messaging-'));
   try {
-    await build({ entryPoints: [path.join(renderer, 'test/submit-messaging-entry.jsx')], bundle: true, format: 'esm', outfile: path.join(dir, 'app.js'), loader: { '.md': 'text', '.css': 'empty' }, plugins: [{ name: 'device-source', setup(builder) {
+    await build({ entryPoints: [path.join(renderer, 'test/submit-messaging-entry.jsx')], bundle: true, format: 'esm', outfile: path.join(dir, 'app.js'), loader: { '.md': 'text', '.css': 'empty' }, plugins: [viteFileUrl, { name: 'device-source', setup(builder) {
       builder.onResolve({ filter: /^\.\/deviceSource\.js$/ }, () => ({ path: 'device-source', namespace: 'fixture' }));
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'export const deviceSource = new Proxy({}, { get: (_, key) => window.fixtureSource?.[key] });' }));
     } }] });

@@ -22,9 +22,11 @@ const { capabilitiesFor } = runners;
 const { packageDirectoryForCommand } = require('./PiPackage');
 const { readReserveTokens } = require('./pi-compaction-reserve');
 const { autoWashSettings } = require('./auto-wash');
+const { callAvailability } = require('./agent-status');
 const { createSay } = require('./logbook');
 const { refreshQuotas, refreshProvider } = require('./quota-refresh');
 const { waitForRemote } = require('./remote-wait');
+const waitForExternalMcpShutdown = require('./external-mcp-shutdown');
 const WindowProcesses = require('./window-processes'), { acpQuotaSources } = require('./acp-providers');
 
 class AgentManager extends EventEmitter {
@@ -61,6 +63,7 @@ class AgentManager extends EventEmitter {
         compactThreads: this._compactThreadsProvider ? this._compactThreadsProvider(cfg) : null,
         onSessionChange: () => this.emit('session:change', { agent: id }), onMessageTaken: (opts) => this.onSideDelivery?.(id, opts),
         backgroundDeliver: (message, options) => sendBackgroundMessage(this, id, message, options) });
+      rt.runner.bindBackend?.(this);
       for (const ev of ['delta', 'text:end', 'done', 'state', 'activity', 'thinking', 'tool', 'flow', 'context', 'compaction', 'self-compaction', 'quota', 'todo', 'background-task', 'queue:update', 'log', 'usage', 'speed', 'session:new', 'session:reset', 'session', 'approval', 'approval:resolved', 'shell:start', 'shell:output', 'shell:done', 'watchdog', 'gave-up', 'start-retrying', 'abort']) {
         rt.on(ev, (payload) => this.emit(ev, this._withAgent(id, ev, payload)));
       }
@@ -86,6 +89,7 @@ class AgentManager extends EventEmitter {
       attempted,
       getRelayHandoffs: this.deps.getRelayHandoffs,
       dataDir: this.deps.dataDir,
+      store: this.deps.store,
       spawn: this.deps.spawn,
       scopedTokens: this.deps.scopedTokens,
       createMcpConfig: this.deps.createMcpConfig,
@@ -341,12 +345,9 @@ class AgentManager extends EventEmitter {
   status(ids) {
     const out = {};
     for (const [id, cfg] of ids === undefined ? this.registry : ids.map(id => [id, this.registry.get(id)])) {
-      if (cfg.transport === 'local') {
-        const rt = this.instances.get(id);
-        if (rt) {
-          out[id] = { ...rt.status(), ...autoWashSettings(cfg), lastBrainSwitch: this._brainSwitch?.lastFor(id) || null };
-          continue;
-        }
+      if (cfg.transport === 'local' && this.instances.has(id)) {
+        out[id] = { ...this.instances.get(id).status(), lastBrainSwitch: this._brainSwitch?.lastFor(id) || null };
+      } else if (cfg.transport === 'local') {
         const persisted = readPersistedSessionStatus(
           path.join(this.deps.dataDir || path.join(process.cwd(), 'data'), `session_${id}.json`),
           cfg.runner,
@@ -375,23 +376,24 @@ class AgentManager extends EventEmitter {
         // has no process to inspect. Saying "unknown" is honest — claiming idle is not.
         out[id] = { id, transport: 'terminal', state: 'unknown', online: false };
       }
-      Object.assign(out[id], autoWashSettings(cfg));
+      Object.assign(out[id], autoWashSettings(cfg), callAvailability(cfg));
     }
     return out;
   }
 
   async destroyAll() {
-    this.emit('manager:destroy');
-    const runtimes = [...this.instances];
-    const saves = destroySessions(runtimes);
-    for (const prewrite of this._handoffPrewrites.values()) prewrite.destroy();
-    this._handoffPrewrites.clear();
-    const results = await Promise.all([...saves, this.deps.windowProcesses.waitForClose()]);
-    requireSessionSaves(results);
-    for (const [id, runtime] of runtimes) {
-      if (this.instances.get(id) === runtime) this.instances.delete(id);
-    }
-    return results;
+    return waitForExternalMcpShutdown(this, this._say, async waitForExternalMcp => {
+      const runtimes = [...this.instances];
+      const saves = destroySessions(runtimes);
+      for (const prewrite of this._handoffPrewrites.values()) prewrite.destroy();
+      this._handoffPrewrites.clear();
+      const results = await Promise.all([...saves, this.deps.windowProcesses.waitForClose(), waitForExternalMcp()]);
+      requireSessionSaves(results);
+      for (const [id, runtime] of runtimes) {
+        if (this.instances.get(id) === runtime) this.instances.delete(id);
+      }
+      return results;
+    });
   }
 }
 

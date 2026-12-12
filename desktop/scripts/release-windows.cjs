@@ -1,7 +1,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { TRANSFER_MS } = require('./release-checks.cjs');
 
 const WORKFLOW = 'windows-package.yml';
+const RUN_APPEARS_MS = 5 * 60 * 1000;
+const RUN_POLL_MS = 10 * 1000;
 
 function branchName(version) {
   return `windows-package/v${version}`;
@@ -29,7 +32,7 @@ async function downloadRun({ root, directory, runId, version, head, commandAsync
   const target = path.join(directory, 'windows');
   fs.rmSync(target, { recursive: true, force: true });
   fs.mkdirSync(target, { recursive: true });
-  const download = await commandAsync('gh', ['run', 'download', String(runId), '--dir', target], { cwd: root, timeout: 60 * 60 * 1000 });
+  const download = await commandAsync('gh', ['run', 'download', String(runId), '--dir', target], { cwd: root, timeout: TRANSFER_MS });
   if (!download.ok) throw new Error(`Windows 工作流的产物下不回来：${download.stderr || download.stdout}`);
   const found = findFiles(target, windowsFiles(version));
   const missing = windowsFiles(version).filter(name => !found.has(name));
@@ -74,6 +77,15 @@ function runFor({ root, branch, head, command }) {
   return runs;
 }
 
+async function runsOnceCreated({ root, branch, head, command }) {
+  const deadline = Date.now() + RUN_APPEARS_MS;
+  for (;;) {
+    const runs = runFor({ root, branch, head, command });
+    if (runs.length || Date.now() >= deadline) return runs;
+    await new Promise(resolve => setTimeout(resolve, RUN_POLL_MS));
+  }
+}
+
 async function waitForRun({ root, runId, command, commandAsync }) {
   const watch = await commandAsync('gh', ['run', 'watch', String(runId), '--exit-status', '--interval', '20'], { cwd: root, timeout: 3 * 60 * 60 * 1000 });
   if (watch.ok) return 'success';
@@ -87,9 +99,9 @@ async function collectWindowsPackage({ root, version, directory, head, command, 
   const reuse = existingWindows(directory, version, head);
   if (reuse) return reuse;
   const branch = pushBranch({ root, version, head, command });
-  const runs = runFor({ root, branch, head, command });
+  const runs = await runsOnceCreated({ root, branch, head, command });
   let run = runs.find(entry => entry.status === 'completed' && entry.conclusion === 'success') || runs[0];
-  if (!run) throw new Error(`分支 ${branch} 上没有找到 HEAD ${head.slice(0, 8)} 的工作流运行：工作流可能没起来（GitHub 额度？），停下不动`);
+  if (!run) throw new Error(`分支 ${branch} 推上去 ${RUN_APPEARS_MS / 60000} 分钟了还没有 HEAD ${head.slice(0, 8)} 的工作流运行：工作流可能没起来（GitHub 额度？），停下不动`);
   if (run.status === 'completed' && run.conclusion !== 'success') {
     const rerun = command('gh', ['run', 'rerun', String(run.databaseId)], { cwd: root });
     if (!rerun.ok) throw new Error(`重跑工作流失败：${rerun.stderr || rerun.stdout}`);

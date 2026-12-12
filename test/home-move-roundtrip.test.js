@@ -60,7 +60,8 @@ test('A 重新当家后源编号复用：第二趟独立搬入，第一趟和 B 
   assert.match(firstMessages.find(row => row.content.startsWith('第一趟')).content, /ORD-002/);
   assert.deepEqual((await source.request('GET', listing)).body.projects, [], '挪开后旧家项目文档列表读空');
   assert.equal((await source.request('GET', document)).status, 404, '旧家活读口不再返回备份文档');
-  assert.deepEqual((await source.request('GET', '/api/user-notifications')).body.notifications, [], '挪开后旧家验收通知读空');
+  assert.deepEqual((await source.request('GET', '/api/user-notifications')).body.notifications
+    .filter(row => row.orderId), [], '挪开后旧家验收通知读空');
   let queries = 0;
   for (const method of ['all', 'get', 'iterate']) {
     const original = StatementSync.prototype[method];

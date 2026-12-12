@@ -16,6 +16,8 @@ const VERSION = '1.0.0';
 const NAMES = serverBundle.forVersion(VERSION);
 const GIT = ['-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid'];
 const MAC_ONLY = process.platform !== 'darwin' && '出包脚本只在 Mac 上跑，给 tar 的 --no-mac-metadata 别的系统的 tar 不认';
+// Windows 自带的 bsdtar 在 System32；Git Bash 的 PATH 先找到的是 GNU tar，它把 -f D:\… 里的 D: 当远程主机。
+const TAR = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 
 function write(file, content, mode) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -35,7 +37,7 @@ function fakeNode(base) {
   write(path.join(top, 'include/node/node.h'), 'header');
   write(path.join(top, 'share/doc/readme.md'), 'docs');
   const file = path.join(base, 'node.tar.xz');
-  execFileSync('tar', ['-cJf', file, '-C', folder, nodePin.stem]);
+  execFileSync(TAR, ['-cJf', file, '-C', folder, nodePin.stem]);
   return { file, sha256: crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') };
 }
 
@@ -67,6 +69,9 @@ function git(root, args) {
 function installServer(nm, missing) {
   if (!missing.includes('keyring')) write(path.join(nm, '@napi-rs/keyring-linux-x64-gnu/keyring.linux-x64-gnu.node'), 'native');
   if (!missing.includes('recheck')) write(path.join(nm, 'recheck-linux-x64/index.js'), 'recheck');
+  for (const file of ['sherpa-onnx.node', 'libonnxruntime.so', 'libsherpa-onnx-c-api.so']) {
+    if (!missing.includes('sherpa') && !missing.includes(file)) write(path.join(nm, 'sherpa-onnx-linux-x64', file), 'native');
+  }
   write(path.join(nm, 'recheck-jar/recheck.jar'), 'jar');
   write(path.join(nm, 'some-package/index.js.map'), 'map');
   write(path.join(nm, 'some-package/index.d.ts'), 'types');
@@ -98,7 +103,7 @@ function runPackage(fixture, { missing = [], nodeFile, cli = false } = {}) {
     else installPi(nm, missing);
   };
   const exec = (file, args, options = {}) => {
-    if (file === 'tar') { spawnSync('tar', args, { stdio: 'inherit' }); return; }
+    if (file === 'tar') { spawnSync(TAR, args, { stdio: 'inherit' }); return; }
     if (file === 'curl') { fs.copyFileSync(nodeFile || fixture.node.file, args[args.indexOf('--output') + 1]); return; }
     assert.equal(file, process.execPath);
     if (args[0].endsWith('vite.js')) { mobileBuild(args, missing); return; }
@@ -142,7 +147,7 @@ function sizeOf(directory) {
 function extracted(fixture) {
   const target = path.join(fixture.base, 'unpacked');
   fs.mkdirSync(target, { recursive: true });
-  execFileSync('tar', ['-xJf', path.join(fixture.output, NAMES.archive), '-C', target]);
+  execFileSync(TAR, ['-xJf', path.join(fixture.output, NAMES.archive), '-C', target]);
   return { target, bundle: path.join(target, NAMES.stem) };
 }
 
@@ -172,6 +177,9 @@ test('出包：tar 里是包该有的样子，BUNDLE.json 和 .json 都过核', 
   }
   assert.ok(fs.existsSync(path.join(bundle, 'server/node_modules/some-package/LICENSE.md')), '许可证不能剪');
   assert.ok(fs.existsSync(path.join(bundle, 'server/node_modules/@napi-rs/keyring-linux-x64-gnu/keyring.linux-x64-gnu.node')));
+  for (const file of ['sherpa-onnx.node', 'libonnxruntime.so', 'libsherpa-onnx-c-api.so']) {
+    assert.ok(fs.existsSync(path.join(bundle, 'server/node_modules/sherpa-onnx-linux-x64', file)));
+  }
 
   const piBin = path.join(bundle, 'pi/node_modules/.bin/pi');
   assert.ok(fs.lstatSync(piBin).isSymbolicLink());
@@ -205,6 +213,10 @@ test('Node 的包指纹对不上就停，不出半个包', async t => {
 for (const [label, missing, message] of [
   ['装完没有 @napi-rs/keyring-linux-x64-gnu 的原生件', ['keyring'], /@napi-rs\/keyring-linux-x64-gnu/],
   ['装完没有 recheck-linux-x64', ['recheck'], /recheck-linux-x64/],
+  ['装完没有 sherpa 平台包', ['sherpa'], /sherpa-onnx-linux-x64/],
+  ['装完没有 sherpa 原生件', ['sherpa-onnx.node'], /sherpa-onnx\.node/],
+  ['装完没有 onnxruntime 共享库', ['libonnxruntime.so'], /libonnxruntime\.so/],
+  ['装完没有 sherpa 共享库', ['libsherpa-onnx-c-api.so'], /libsherpa-onnx-c-api\.so/],
   ['没有手机页', ['mobile'], /dist-mobile\/index\.html/],
   ['没有 pi 的入口', ['pi'], /pi\/node_modules\/\.bin\/pi/],
 ]) {

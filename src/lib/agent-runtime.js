@@ -55,7 +55,7 @@ const ReadyHandshake = require('./ready-handshake');
 const { PI_APPROVAL_POLICY } = require('./pi-approval-policy');
 const ensureMousecrewIgnore = require('./mousecrew-dir-ignore');
 const AgentStartFailure = require('./agent-start-failure');
-const { childEnvironment, shellEnvironment, recallEnvironment } = require('./agent-environment');
+const { childEnvironment, spawnEnvironment, shellEnvironment, recallEnvironment } = require('./agent-environment');
 const APPROVAL_DECISIONS = new Set(['allow', 'deny', 'allow_session']);
 const CLAUDE_FOLLOWUP_WAIT_MS = 30_000;
 const COMMANDS_TIMEOUT_MS = 2_000;
@@ -96,7 +96,7 @@ class AgentRuntime extends EventEmitter {
     this.cfg = cfg;
     this.homeKind = deps.homeKind;
     this.runner = createRunner(cfg, {
-      spawn: deps.spawn,
+      spawn: deps.spawn, dataDir: deps.dataDir,
       onSignal: (proc, signal) => proc === this.proc && !this._destroyed && this._handleSignal(signal),
       childEnvironment: env => this._childEnvironment(env),
       ...(deps.createMcpConfig ? { createMcpConfig: deps.createMcpConfig } : {}),
@@ -431,6 +431,8 @@ class AgentRuntime extends EventEmitter {
   beginWashFallback(token) { return this._sessionChangeLock.beginWashFallback(token); }
   failWashFallback(reason) { return this._sessionChangeLock.failWashFallback(reason); }
   prepareWashRetry() { return this._sessionChangeLock.prepareWashRetry(); }
+  releaseWashStop = () => interruptedTurn.releaseWashStop(this);
+  abortForWatchdog = () => interruptedTurn.abort(this, 'watchdog');
   endSessionChange(token, { opening = false } = {}) {
     if (!this._sessionChangeLock.isCurrent(token)) return false;
     this.cancelSessionChangeWork(token, 'session change ended');
@@ -712,7 +714,7 @@ class AgentRuntime extends EventEmitter {
     try {
       proc = this._spawn(command, args, {
         cwd: this.cfg.workDir,
-        env: this._childEnvironment(env),
+        env: spawnEnvironment.call(this, env),
         stdio: ['pipe', 'pipe', 'pipe'],
         detached: process.platform !== 'win32',
       });
@@ -1046,15 +1048,16 @@ class AgentRuntime extends EventEmitter {
    * Kill a wedged process and recover the queue (unlike stop(), which stands down).
    * requested: the App itself is replacing the process for a session change. That
    * is not a failure, so no error line, no error state and no restart backoff.
+   * said: the reason as the chat line says it to the user; `reason` stays the log's wording.
    */
-  _killAndRestart(reason, { requested = false, watchdog = null, readyHandshake = false } = {}) {
+  _killAndRestart(reason, { requested = false, watchdog = null, readyHandshake = false, said = null } = {}) {
     this._readyHandshake.stop({ preserveFailure: readyHandshake });
     const quiet = requested && this.runner.persistent && !!this.proc;
     this._say(quiet ? 'info' : 'warn', `${reason} — ${quiet ? 'replacing' : 'killing'} process`);
     if (watchdog) this.emit('watchdog', { agent: this.name, ...watchdog });
     if (!quiet) {
       const visibility = this._flowVisibility();
-      this._emitFlow({ kind: 'process-error', level: 'error', text: `${reason} · process killed and restarted` }, visibility);
+      this._emitFlow({ kind: 'process-error', level: 'error', text: `${said || (requested ? '换会话' : reason)}，窗口已停掉重起` }, visibility);
     }
     this._compacting = false;
     this.turnWatchdogs.clear();
@@ -1123,23 +1126,7 @@ class AgentRuntime extends EventEmitter {
   keepAlive() {
     if (this.state === 'idle') this._setState('idle');
   }
-  abort() {
-    if (!this._activeTurn() || !['busy', 'waiting_approval'].includes(this.state)) {
-      this.emit('abort', { agent: this.name, pendingOnly: true });
-      return { ok: false, reason: 'idle' };
-    }
-    if (typeof this.runner.abort !== 'function') {
-      return { ok: false, reason: 'unsupported' };
-    }
-    if (!this.proc) return { ok: false, reason: 'idle' };
-    const turn = this._activeTurn();
-    if (turn) turn._interrupted = true;
-    this.emit('abort', { agent: this.name });
-    this._cancelApprovals();
-    this._setState('busy');
-    this.runner.abort(this.proc);
-    return { ok: true };
-  }
+  abort() { return interruptedTurn.abort(this, 'human'); }
 
   updateConfig(cfg) {
     if (!this.proc) this._startFailure.resetAttempts();
@@ -1483,7 +1470,7 @@ class AgentRuntime extends EventEmitter {
             localSessionId: turn.localSessionId,
             cost: signal.cost || 0,
             durationMs: Date.now() - turn._startedAt,
-            turn: this._finalizeTurnRecord(turn, text, false),
+            turn: this._finalizeTurnRecord(turn, text, turn._interruptedBy === 'watchdog'),
             ...this._turnVisibility(turn),
             ...openerUndelivered,
             ...(turn._replyAttachments?.length
@@ -1519,9 +1506,9 @@ class AgentRuntime extends EventEmitter {
         const durationMs = Date.now() - job._startedAt;
         let result = this.runner.persistent
           ? { text, sessionId: this.sessionId, cost: signal.cost || 0, durationMs,
-            turn: this._finalizeTurnRecord(job, text, false) }
+            turn: this._finalizeTurnRecord(job, text, job._interruptedBy === 'watchdog') }
           : { text, durationMs, cost: signal.cost || 0,
-            turn: this._finalizeTurnRecord(job, text, false) };
+            turn: this._finalizeTurnRecord(job, text, job._interruptedBy === 'watchdog') };
         result = { ...result, ...openerUndelivered };
         if (job.opts.source === 'dm' || job.opts.source === 'background'
             || job.opts.source === 'group') {

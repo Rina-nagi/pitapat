@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { layerStack, closeView } from '../mobile/navLayers.js';
 import { takeNotificationWindow } from '../mobile/notificationWindow.js';
 import { createWebDeviceSource, phoneStorageKey } from '../mobile/webDeviceSource.js';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 // —— 纯逻辑：层表 ——
 test('navLayers: 每一层折得出、上一层对、关掉只动自己', () => {
@@ -158,6 +159,7 @@ const longList = () => Array.from({ length: 32 }, (_, index) => ({ kind: 'main',
 const inListOrder = rows => rows.map((row, index) => ({ ...row, updated_at: String(9000 - index) }));
 const boardApi = async (route, options) => {
   if (route === '/api/projects?archived=all') { if (window.__slowProjects) await new Promise(resolve => setTimeout(resolve, 650)); return boardRead('/api/projects', options); }
+  if ((window.__slowThread && route.startsWith('/api/threads/') && !route.includes('?')) || (window.__slowMaps && route.startsWith('/api/maps/'))) await new Promise(resolve => setTimeout(resolve, 1500));
   if (window.__sides && route.startsWith('/api/threads?')) return threadReads({ threads: inListOrder([...longList(), ...threads]) }, route);
   return boardRead(route, options);
 };
@@ -171,7 +173,7 @@ export const createDeviceClient = () => ({ deviceId: 'home', key: (...parts) => 
     await window.__holdReply;
   }
   return boardApi(route, options);
-}, health: () => Promise.resolve({ capabilities: [], agents: {}, canRestart: false }), fileService: files, projectService: pending, bridge: { restartBackend: pending } });`;
+}, health: () => new Promise(resolve => setTimeout(() => resolve({ capabilities: [], agents: {}, canRestart: false }), window.__slowHealth ? 1500 : 0)), fileService: files, projectService: pending, bridge: { restartBackend: pending } });`;
 const HOME_FIXTURE = `export default () => ({ enabled: false });`;
 
 const DRIVER = String.raw`const { app, BrowserWindow } = require('electron'); const fs = require('node:fs');
@@ -218,6 +220,7 @@ const header = () => js('document.querySelector(".mobile-header")?.textContent |
 const atList = async () => (await js('!!document.querySelector(".mobile-windows")')) && !(await js('!!document.querySelector(".mobile-messages")'));
 const enterWindow = async id => { await js('document.querySelector("[data-window=\\"' + id + '\\"]").click()'); await wait('!!document.querySelector(".mobile-messages")'); await settle(); };
 const openWindowSettings = async () => { await js('document.querySelector(".mobile-header button[aria-label=窗口菜单]").click()'); await wait('!!document.querySelector(".mobile-header [role=menu]")'); await js('[...document.querySelectorAll(".mobile-header [role=menuitem]")].find(b => b.textContent.trim() === "窗口设置").click()'); };
+const framed = (selector, pseudo) => js('(() => { const el = document.querySelector(' + JSON.stringify(selector) + '); const read = () => { const c = getComputedStyle(el, ' + JSON.stringify(pseudo || null) + '); return [c.boxShadow, c.borderColor, c.outlineStyle].join(" "); }; const focused = document.activeElement === el, visible = el.matches(":focus-visible"), on = read(); el.blur(); const off = read(); el.focus(); return { focused, visible, drawn: on !== off }; })()');
 const backButton = () => js('[...document.querySelectorAll(".mobile-header button")].find(b=>/返回/.test(b.getAttribute("aria-label")||"")).click()');
 const sampleFrames = () => js('window.__frames=[];window.__badgeSeen=false;(function f(){const pages=document.querySelectorAll(".mnav-stage > .mnav-page");const el=pages[pages.length-1];window.__badgeSeen=window.__badgeSeen||!!document.querySelector(".jump-latest-button");if(el){window.__frames.push(getComputedStyle(el).transform);}window.__raf=requestAnimationFrame(f);})()');
 const stopFrames = () => js('cancelAnimationFrame(window.__raf);window.__frames');
@@ -382,6 +385,26 @@ app.whenReady().then(async () => { try {
     await touchRaw.move([{ x: 222, y: 400 }]); await delay(16); await touchRaw.move([{ x: 330, y: 400 }]); await touchRaw.end(); await settle();
     check('划到一半弹出配对提示，松手不关底下的工作区设置', (await shown(settings)) && (await shown('dialog.window-settings')) && await shown('dialog[aria-labelledby="phone-offer-title"]'));
     check('划到一半弹出配对提示，返回历史不动', (await js('history.state && JSON.stringify(history.state)')) === depth, depth);
+  } else if (scene === 'workspace-back') {
+    await js('[...document.querySelectorAll(".mobile-windows button")].find(b => b.getAttribute("aria-label") === "桌子 的工作区设置").click()');
+    await wait('!!document.querySelector("dialog.workspace-settings-dialog[open]")'); await settle();
+    const point = await js('(() => { const button = document.querySelector(".workspace-settings-back button"), box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, hit = document.elementFromPoint(x, y); return { x, y, hit: hit && (hit.closest("button")?.getAttribute("aria-label") || hit.tagName + "." + hit.className) }; })()');
+    check('返回键中心点下去落在返回键上', point.hit === '返回', point);
+    await touch([[point.x, point.y]]);
+    await wait('!document.querySelector("dialog.workspace-settings-dialog")');
+    check('点返回键回到小机列表', await atList());
+  } else if (scene === 'window-menu-tap') {
+    await enterWindow('one');
+    const center = selector => js('(() => { const box = ' + selector + '.getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; })()');
+    const trigger = await center('document.querySelector(".mobile-header button[aria-label=窗口菜单]")');
+    await touch([[trigger.x, trigger.y]]);
+    await wait('!!document.querySelector(".mobile-header [role=menu]:popover-open")');
+    const height = await js('String(document.querySelector(".mobile-header [role=menu]").computedStyleMap().get("height"))');
+    check('窗口菜单高度按内容排，不用弹层默认的 fit-content（WebKit 里它撑满整屏，按下一重排菜单项就挪走）', height === 'auto', height);
+    const item = await center('[...document.querySelectorAll(".mobile-header [role=menuitem]")].find(b => b.textContent.trim() === "窗口设置")');
+    await touch([[item.x, item.y]]);
+    await wait('!!document.querySelector("dialog.window-settings[open]")');
+    check('照「窗口设置」的位置真点一下就进窗口设置', !(await js('!!document.querySelector(".mobile-header [role=menu]:popover-open")')));
   } else if (scene === 'sheet-drag') {
     const sheet = 'dialog.window-settings', pages = sheet + ' .settings-tab-pages';
     const open = async () => { await openWindowSettings(); await wait('!!document.querySelector("' + sheet + '[open]")'); await delay(400); };
@@ -422,6 +445,149 @@ app.whenReady().then(async () => { try {
     await backButton(); await settle();
     const early = await look(); await delay(700); const after = await look();
     check('看板退回 project 时那条线还展开着、入口还在、停在原来的位置', before > 0 && [early, after].every(at => at.expanded === 'true' && at.entry && at.scroll === before && !at.header.includes('压缩与换窗')), { before, early, after });
+  } else if (scene === 'list-back') {
+    await js('(() => { const style = document.createElement("style"); style.textContent = ".mobile-windows, .mobile-groups { padding-bottom: 3000px; }"; document.head.appendChild(style); })()');
+    const kept = async (list, enter, row) => {
+      const page = '.mobile-page:has(' + list + ')';
+      await js('document.querySelector(' + JSON.stringify(page) + ').scrollTop = 420');
+      await delay(100);
+      const before = await js('document.querySelector(' + JSON.stringify(page) + ').scrollTop');
+      await enter(); await backButton();
+      await wait('!!document.querySelector(' + JSON.stringify(row) + ')');
+      const early = await js('document.querySelector(' + JSON.stringify(page) + ').scrollTop'); await settle();
+      const after = await js('document.querySelector(' + JSON.stringify(page) + ').scrollTop');
+      return { before, early, after, ok: before === 420 && early === before && after === before };
+    };
+    const windows = await kept('.mobile-windows', () => enterWindow('one'), '[data-window="one"]');
+    check('小机列表滚下去进窗口再退回，停在原处', windows.ok, windows);
+    await js('[...document.querySelectorAll(".mobile-nav button")].find(b => b.textContent === "group").click()');
+    await wait('!!document.querySelector(".mobile-group-row")'); await settle();
+    const groups = await kept('.mobile-groups', async () => { await js('[...document.querySelectorAll(".mobile-group-row")].find(b => b.textContent.includes("工单群")).click()'); await wait('!!document.querySelector(".mobile-messages")'); await settle(); }, '.mobile-group-row');
+    check('群列表滚下去进群再退回，停在原处', groups.ok, groups);
+  } else if (scene === 'board-back') {
+    await js('window.__sides = [{ id: "one", displayName: "One", workspace: "desk", side: { parentThread: "压缩与换窗", collected: false } }]; (() => { const style = document.createElement("style"); style.textContent = ".mobile-board-thread .mobile-board-boundary, .mobile-board-map .map-node, .mobile-agent-card { margin-bottom: 1200px; }"; document.head.appendChild(style); })()');
+    const thread = '.mobile-board-thread', map = '.mobile-board-map', device = '.mobile-device-kept';
+    const threadReady = '!!document.querySelector(".mobile-board-thread .mobile-board-boundary")';
+    const mapReady = '(() => { const rows = [...document.querySelectorAll(".mobile-board-map .line-row")].map(b => b.textContent); return rows.some(t => t.includes("压缩与换窗")) && rows.some(t => t.includes("表情包")); })()';
+    const deviceReady = '!!document.querySelector(".mobile-agent-card[data-agent=one]")';
+    const scrolled = page => js('document.querySelector(' + JSON.stringify(page) + ')?.scrollTop ?? null');
+    const scrollTo = async (page, top) => { await js('document.querySelector(' + JSON.stringify(page) + ').scrollTop = ' + top); await delay(100); return scrolled(page); };
+    const tap = (selector, words) => js('[...document.querySelectorAll(' + JSON.stringify(selector) + ')].find(b => b.textContent.includes(' + JSON.stringify(words) + ')).click()');
+    const toWindow = async () => {
+      await js('(() => { const select = document.querySelector(".mobile-board-thread .thread-actions-select"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, "desk"); select.dispatchEvent(new Event("change", { bubbles: true })); })()');
+      await wait('[...document.querySelectorAll(".mobile-board-thread .thread-actions button")].some(b => b.textContent === "去那个窗口" && !b.disabled)');
+      await tap('.mobile-board-thread .thread-actions button', '去那个窗口');
+      await wait('!!document.querySelector(".mobile-messages")'); await settle();
+    };
+    const back = async (page, ready, meddle = '') => {
+      await backButton(); await settle();
+      const arrived = await js(ready), early = await scrolled(page);
+      if (meddle) await js(meddle);
+      await wait(ready); await settle(); await delay(300);
+      return { arrived, early, after: await scrolled(page) };
+    };
+
+    await js('document.querySelector(".mobile-header button[aria-label=Dashboard]").click()');
+    await wait('[...document.querySelectorAll(".mobile-dashboard-links button")].some(b => b.textContent === "设备·状态")'); await settle();
+    await tap('.mobile-dashboard-links button', '设备·状态');
+    await wait(deviceReady); await settle();
+    const deviceBefore = await scrollTo(device, 700);
+    await js('window.__slowHealth = true; document.querySelector(".mobile-agent-card[data-agent=one] button[aria-label=会话记录]").click()');
+    await wait('!!document.querySelector(".mobile-history")'); await settle();
+    const deviceTrip = await back(device, deviceReady);
+    check('设备页滚下去进窗口再退回，数据晚到也回到原处', deviceBefore === 700 && !deviceTrip.arrived && deviceTrip.early < deviceBefore && deviceTrip.after === deviceBefore, { deviceBefore, ...deviceTrip });
+    await backButton(); await settle(); await backButton(); await settle();
+
+    await js('[...document.querySelectorAll(".mobile-nav button")].find(b => b.textContent === "project").click()');
+    const row = '[data-thread="压缩与换窗"]', toggle = row + ' .project-thread-toggle', entry = row + ' .project-sidebar-board';
+    await wait('!!document.querySelector(' + JSON.stringify(toggle) + ')');
+    await js('document.querySelector(' + JSON.stringify(toggle) + ').click()');
+    await wait('!!document.querySelector(' + JSON.stringify(entry) + ')');
+    await js('document.querySelector(' + JSON.stringify(entry) + ').click()');
+    await wait(threadReady); await settle();
+    const threadBefore = await scrollTo(thread, 700);
+    await toWindow();
+    await js('window.__slowThread = true');
+    const threadTrip = await back(thread, threadReady);
+    check('线详情滚下去进窗口再退回，数据晚到也回到原处', threadBefore === 700 && !threadTrip.arrived && threadTrip.early < threadBefore && threadTrip.after === threadBefore, { threadBefore, ...threadTrip });
+    await toWindow();
+    const moved = await back(thread, threadReady, '(() => { const el = document.querySelector(".mobile-board-thread"); el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -40 })); el.scrollTop = 0; })()');
+    check('线详情数据回来之前先动了手，数据回来不拽回去', !moved.arrived && moved.after === 0, moved);
+
+    await js('window.__slowThread = false; document.querySelector(".mobile-board-thread .mobile-thread-map-link").click()');
+    await wait('!!document.querySelector(".mobile-board-map .map-node-located")'); await settle();
+    await tap('.mobile-board-map .map-item-head', '换窗不丢手上的事');
+    await tap('.mobile-board-map .map-item-head', '聊天里的小东西');
+    await wait(mapReady); await settle();
+    const mapBefore = await scrollTo(map, 900);
+    await tap('.mobile-board-map .line-row', '压缩与换窗');
+    await wait(threadReady); await settle();
+    await toWindow();
+    await js('window.__slowMaps = true');
+    await back(thread, threadReady);
+    const mapTrip = await back(map, mapReady);
+    const opened = await js('[...document.querySelectorAll(".mobile-board-map .map-item-head")].find(b => b.textContent.includes("聊天里的小东西"))?.getAttribute("aria-expanded")');
+    check('地图展开别的项、滚下去，进线进窗口再退回来，那项还展开、停在原处', mapBefore === 900 && !mapTrip.arrived && mapTrip.early < mapBefore && mapTrip.after === mapBefore && opened === 'true', { mapBefore, opened, ...mapTrip });
+  } else if (scene === 'pointer-focus') {
+    const gear = '.mobile-header button[aria-label=窗口菜单]';
+    const look = selector => js('(() => { const el = document.querySelector(' + JSON.stringify(selector) + '); const c = getComputedStyle(el); return { shadow: c.boxShadow, border: c.borderColor, outline: c.outlineStyle }; })()');
+    const state = () => js('(() => { const el = document.querySelector(' + JSON.stringify(gear) + '); return { mode: document.documentElement.dataset.mobileInput, focused: document.activeElement === el, visible: el.matches(":focus-visible"), tip: !!document.querySelector(".ui-tooltip:popover-open") }; })()');
+    const menuFirst = '.mobile-header [role=menuitem]', close = 'dialog.window-settings button[aria-label=关闭窗口设置]';
+    const openSettings = async () => {
+      await js('document.querySelector(' + JSON.stringify(gear) + ').click()'); await wait('document.activeElement === document.querySelector(' + JSON.stringify(menuFirst) + ')');
+      const menu = await framed(menuFirst);
+      await js('[...document.querySelectorAll(' + JSON.stringify(menuFirst) + ')].find(b => b.textContent.trim() === "窗口设置").click()');
+      await wait('document.activeElement === document.querySelector(' + JSON.stringify(close) + ')'); await settle();
+      return { menu, close: await framed(close, '::before') };
+    };
+    await enterWindow('one');
+    const rest = await look(gear);
+    // WebKit 把脚本挪过去的焦点（开弹层自动聚焦、关弹层还焦点）算成可见焦点；Chromium 只在刚按过键时这样判。按一个不切键盘模式的键，造出同一个状态。
+    for (const type of ['keyDown', 'keyUp']) await dbg().sendCommand('Input.dispatchKeyEvent', { type, key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 });
+    const pointerOpened = await openSettings();
+    check('手指模式打开菜单、窗口设置自动聚焦：菜单第一项和 ⊗ 不画焦点框', [pointerOpened.menu, pointerOpened.close].every(at => at.focused && at.visible && !at.drawn), pointerOpened);
+    await js('document.querySelector(' + JSON.stringify(close) + ').click()');
+    await wait('!document.querySelector("dialog.window-settings")'); await settle();
+    const back = await state(), backLook = await look(gear);
+    check('手指模式关掉窗口设置、焦点还给齿轮：不画焦点框、不弹名字', back.mode === 'pointer' && back.focused && back.visible && !back.tip && JSON.stringify(backLook) === JSON.stringify(rest), { back, rest, backLook });
+    for (const type of ['keyDown', 'keyUp']) await dbg().sendCommand('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await js('document.activeElement.blur(); document.querySelector(' + JSON.stringify(gear) + ').focus()'); await delay(100);
+    const keyed = await state(), keyedLook = await look(gear);
+    check('键盘模式焦点到齿轮：照旧画焦点框、照旧弹名字', keyed.mode === 'keyboard' && keyed.visible && keyed.tip && keyedLook.shadow !== rest.shadow && keyedLook.border !== rest.border, { keyed, rest, keyedLook });
+    const keyedOpened = await openSettings();
+    check('键盘模式打开菜单、窗口设置：菜单第一项和 ⊗ 照旧画焦点框', [keyedOpened.menu, keyedOpened.close].every(at => at.focused && at.visible && at.drawn), keyedOpened);
+  } else if (scene === 'pointer-focus-viewer-path') {
+    const image = '[data-chat-message-id="seen-photo"] .attachment-image', canvas = 'dialog.image-viewer-dialog .image-viewer-canvas', path = '[data-chat-message-id="path-note"] .message-path-link';
+    await enterWindow('one');
+    await js('window.__push("one", ' + JSON.stringify([{ id: 'seen-photo', role: 'assistant', text: '', date: '2026-01-01T00:10:00Z', attachments: [{ name: 'seen-photo.png', type: 'image/png', path: 'seen-photo', width: 1254, height: 1254 }] }]) + ')');
+    await wait('document.querySelector(' + JSON.stringify(image) + ')?.querySelector("img")?.naturalWidth > 0');
+    await js('window.__push("one", ' + JSON.stringify([{ id: 'path-note', role: 'assistant', text: '改在 \u0060/tmp/notes.md\u0060。', date: '2026-01-01T00:10:01Z' }]) + ')');
+    await wait('!!document.querySelector(' + JSON.stringify(path) + ')');
+    const viewer = async () => {
+      await js('document.querySelector(' + JSON.stringify(image) + ').click()');
+      await wait('document.activeElement === document.querySelector(' + JSON.stringify(canvas) + ')');
+      const seen = await framed(canvas);
+      await js('document.querySelector("dialog.image-viewer-dialog button[aria-label=关闭大图]").click()');
+      await wait('!document.querySelector("dialog.image-viewer-dialog")');
+      return seen;
+    };
+    const pathTip = async () => {
+      await js('document.activeElement?.blur(); document.querySelector(' + JSON.stringify(path) + ').focus()'); await delay(100);
+      const seen = await js('({ mode: document.documentElement.dataset.mobileInput, focused: document.activeElement === document.querySelector(' + JSON.stringify(path) + '), visible: document.activeElement.matches(":focus-visible"), tip: !!document.querySelector(".ui-tooltip:popover-open") })');
+      await js('document.activeElement.blur()'); await delay(50);
+      return seen;
+    };
+    // 同 pointer-focus：按一个不切键盘模式的键，让 Chromium 也把脚本挪的焦点算成可见焦点。
+    for (const type of ['keyDown', 'keyUp']) await dbg().sendCommand('Input.dispatchKeyEvent', { type, key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 });
+    const pointerViewer = await viewer();
+    check('手指模式打开看图层、画布自动聚焦：不画焦点框', pointerViewer.focused && pointerViewer.visible && !pointerViewer.drawn, pointerViewer);
+    const pointerPath = await pathTip();
+    check('手指模式脚本把焦点挪到消息里的路径：不弹提示', pointerPath.mode === 'pointer' && pointerPath.focused && pointerPath.visible && !pointerPath.tip, pointerPath);
+    for (const type of ['keyDown', 'keyUp']) await dbg().sendCommand('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    const keyedViewer = await viewer();
+    check('键盘模式打开看图层：画布照旧画焦点框', keyedViewer.focused && keyedViewer.visible && keyedViewer.drawn, keyedViewer);
+    const keyedPath = await pathTip();
+    check('键盘模式焦点到消息里的路径：照旧弹提示', keyedPath.mode === 'keyboard' && keyedPath.focused && keyedPath.visible && keyedPath.tip, keyedPath);
   } else if (scene === 'board-focus') {
     const tab = async () => { for (const type of ['keyDown', 'keyUp']) await dbg().sendCommand('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 }); };
     const tabTo = async selector => { for (let round = 0; round < 80; round++) { await tab(); if (await js('document.activeElement === document.querySelector(' + JSON.stringify(selector) + ')')) return true; } return false; };
@@ -842,8 +1008,8 @@ async function buildBundle(dir) {
   await build({
     stdin: { contents: ENTRY, loader: 'jsx', resolveDir: renderer },
     bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent',
-    loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file' },
-    plugins: [{ name: 'fixtures', setup(builder) {
+    loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file', '.webp': 'file' },
+    plugins: [viteFileUrl, { name: 'fixtures', setup(builder) {
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));
@@ -882,12 +1048,40 @@ test('手机工作区设置边缘右滑走这一层的返回，上面的确认�
   await scene(t, 'workspace-swipe', async dir => { await buildBundle(dir); runElectron(dir, 'workspace-swipe'); });
 });
 
+test('手机工作区设置左上返回键照它的位置真点一下就回到上一层，不被标题栏盖住（真 MobileApp + 真触摸）', { timeout: 120000 }, async t => {
+  await scene(t, 'workspace-back', async dir => { await buildBundle(dir); runElectron(dir, 'workspace-back'); });
+});
+
+test('手机窗口菜单真点开、照「窗口设置」的位置真点一下就进，菜单高度按内容排（真 MobileApp + 真触摸）', { timeout: 120000 }, async t => {
+  await scene(t, 'window-menu-tap', async dir => { await buildBundle(dir); runElectron(dir, 'window-menu-tap'); });
+});
+
 test('手机窗口设置往下拖：拖够了关、拖一点弹回、弹回途中轻点不卡、内容没在顶上不关（真 MobileApp + 真触摸）', { timeout: 120000 }, async t => {
   await scene(t, 'sheet-drag', async dir => { await buildBundle(dir); runElectron(dir, 'sheet-drag'); });
 });
 
 test('手机首页 project 长列表里展开一条线进看板再退回，慢读时也还展开着、停在原位（真 MobileApp）', { timeout: 120000 }, async t => {
   await scene(t, 'project-board-back', async dir => { await buildBundle(dir); runElectron(dir, 'project-board-back'); });
+});
+
+test('手机小机列表、群列表滚下去点进去再退回，停在原来的位置（真 MobileApp）', { timeout: 120000 }, async t => {
+  await scene(t, 'list-back', async dir => { await buildBundle(dir); runElectron(dir, 'list-back'); });
+});
+
+test('手机看板线详情、地图、设备页滚下去进窗口再退回，数据晚到也停在原处，先动了手不拽回（真 MobileApp）', { timeout: 120000 }, async t => {
+  await scene(t, 'board-back', async dir => { await buildBundle(dir); runElectron(dir, 'board-back'); });
+});
+
+test('手机手指模式下开关弹层、脚本挪焦点到按钮时不画焦点框不弹名字，键盘模式照旧（真 MobileApp）', { timeout: 120000 }, async t => {
+  await scene(t, 'pointer-focus', async dir => { await buildBundle(dir); runElectron(dir, 'pointer-focus'); });
+});
+
+test('手机手指模式下看图层画布、消息里的路径被脚本挪到焦点时不画框不弹提示，键盘模式照旧（真 MobileApp）', { timeout: 120000 }, async t => {
+  await scene(t, 'pointer-focus-viewer-path', async dir => {
+    await buildBundle(dir);
+    copyFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png'), path.join(dir, 'photo.png'));
+    runElectron(dir, 'pointer-focus-viewer-path');
+  });
 });
 
 test('手机看板键盘 Tab：回复钮、工单搜索、筛选看得出焦点且不多一圈（真 MobileApp）', { timeout: 120000 }, async t => {

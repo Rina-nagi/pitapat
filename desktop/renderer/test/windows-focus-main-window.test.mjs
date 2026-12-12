@@ -16,6 +16,7 @@ const SKIP = process.platform !== 'win32'
   : false;
 
 const SOGOU = home => path.join(home, 'AppData', 'LocalLow', 'SogouPY');
+const CHROMIUM_CACHES = new Set(['GPUCache', 'DawnGraphiteCache', 'DawnWebGPUCache', 'GrShaderCache', 'ShaderCache']);
 
 // Her IME keeps writing its own log into the fixture and never exits; a retry is the only
 // thing that helps for that directory. Same judgement as windows-ssh-live.test.mjs.
@@ -156,12 +157,13 @@ for (const [name, title] of [
         assert.equal(report.extra.coveredFocused, true, 'the covering window never held the focus');
         assert.equal(report.second, null);
       }
-      // Chromium's own caches appear while the first window is alive; the control interval
-      // shows the same churn without any second instance. What the second instance must never
-      // do is remove or rewrite a file the first one already had.
+      // Chromium's own caches churn on their own: the control interval shows it without any second
+      // instance, and the closed case has the first instance open a fresh window. So those cache
+      // directories are left out of `changed`; the second instance must never remove a file, or
+      // rewrite one outside them, that the first one already had.
       console.log('DIR ' + JSON.stringify({ case: name, control: report.controlDelta, window: report.dirDelta }));
       assert.deepEqual(report.dirDelta.removed, []);
-      assert.deepEqual(report.dirDelta.changed, []);
+      assert.deepEqual(report.dirDelta.changed.filter(file => !CHROMIUM_CACHES.has(file.split('/')[0])), []);
     } catch (error) {
       failure = error;
       throw error;

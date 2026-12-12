@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { lineMessagePathTarget, quotedMessagePathSegments, resolveMessagePath } from './messagePath.js';
-import Tooltip, { anchorAttribute, useTooltip } from './Tooltip.jsx';
+import Tooltip, { anchorAttribute, shownFocus, useTooltip } from './Tooltip.jsx';
 
 const tags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'blockquote', 'strong', 'em', 's', 'del', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'pre', 'code', 'a'];
 const marker = 'data-message-file-index', targetAttribute = 'data-message-file', pathTitle = '点一下在右栏打开';
@@ -117,7 +117,7 @@ export default function MessageMarkdown({ text, streaming = false, onOpenLink, f
   };
   const pathAt = event => event.target.closest?.(`[${targetAttribute}]`);
   const point = event => { const path = event.pointerType !== 'touch' && pathAt(event); if (path) tooltip.show(path); else tooltip.hide(); };
-  const focus = event => { const path = pathAt(event); if (path?.matches(':focus-visible')) tooltip.show(path); };
+  const focus = event => { const path = pathAt(event); if (path?.matches(shownFocus)) tooltip.show(path); };
   const key = event => {
     if (event.key === 'Escape') tooltip.hide();
     if (!['Enter', ' '].includes(event.key)) return;

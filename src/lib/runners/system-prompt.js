@@ -253,6 +253,9 @@ function buildAcpSystemPrompt(cfg) {
     manual.habits.toString('utf8'),
     manual.rendered.toString('utf8'),
     ...text([...manual.attached, agents, configured]),
+    '长时间或可能长静默的命令用 App 的 background_run；用 background_output 看输出、background_list 查任务、background_input 续输入、background_stop 停任务。任务完成由 App 排队叫醒，读过最终输出就不再叫醒。不要用 shell 的 &，也不要用厂商自带转后台：这些跑法 App 看不见，跑完叫不醒你，窗口闲置时会连它一起停掉。',
+    ...(ACP_PROVIDERS[cfg.acp?.provider]?.backgroundAdvice
+      ? [ACP_PROVIDERS[cfg.acp.provider].backgroundAdvice] : []),
     ...(ACP_PROVIDERS[cfg.acp?.provider]?.modelsWithoutImages?.includes(cfg.acp?.model)
       ? ['你看不了图片，别去读图片文件。'] : []),
   ].join('\n\n');

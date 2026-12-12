@@ -4,6 +4,7 @@ const {
   autoWashSettings, thresholdReached, prewriteThresholdReached, autoWashAttempted, washLimit,
 } = require('./auto-wash');
 const { BACKGROUND_HOLD_CALLER } = require('./session-change-lock');
+const { autoWashBlocked, watchAutoWashPause } = require('./auto-wash-pause');
 
 class AutoWashScheduler {
   constructor(manager) {
@@ -15,6 +16,7 @@ class AutoWashScheduler {
 
   watch(id, runtime) {
     const manager = this.manager;
+    watchAutoWashPause(manager, id, runtime);
     runtime.on('session-change:end', () => {
       manager._brainSwitch?.checkpoint(id, runtime);
       runtime.rotateCheckpoint?.(manager);
@@ -39,11 +41,11 @@ class AutoWashScheduler {
     queueMicrotask(() => {
       this.checks.delete(runtime);
       const manager = this.manager;
+      if (this.stoppedBeforeSchedule(id, runtime)) return;
       const prewrite = manager._handoffPrewrites.get(id);
       prewrite?.reconcile(runtime);
       const status = runtime.status();
       this.reconcileReminder(id, runtime, status, prewrite);
-      if (this.stoppedBeforeSchedule(id, runtime)) return;
       this.armStop(id, runtime, status);
       if (!runtime.currentSessionHasContent()) {
         this.noteWashStopped(id, runtime, status, 'the session has no content yet');
@@ -106,9 +108,9 @@ class AutoWashScheduler {
 
   stoppedBeforeSchedule(id, runtime) {
     if (this.manager.instances.get(id) !== runtime) return true;
-    const reason = runtime.sessionChangeActive === true ? 'the window is changing session'
+    const reason = autoWashBlocked(runtime) || (runtime.sessionChangeActive === true ? 'the window is changing session'
       : runtime.rotationPerforming?.() === true ? 'the window is rotating'
-      : runtime.humanReviewHeld?.() === true ? 'a human is holding the window' : null;
+      : runtime.humanReviewHeld?.() === true ? 'a human is holding the window' : null);
     if (!reason) return false;
     this.noteWashStopped(id, runtime, runtime.status(), reason);
     return true;
@@ -157,10 +159,11 @@ class AutoWashScheduler {
         if (!job.opts?.piBackgroundWake && job.opts?.caller !== BACKGROUND_HOLD_CALLER) hold.toldJobs.add(job);
       }
     };
+    const tool = capabilitiesFor(runtime.cfg.runner).backgroundStopTool;
     const message = fresh.length && tasks.every(task => hold.told.has(task.taskId))
       ? backgroundHoldReminderMessage(tasks, runtime.queue.filter(
-        job => !job.opts?.piBackgroundWake && job.opts?.caller !== BACKGROUND_HOLD_CALLER).length)
-      : backgroundHoldMessage(tasks);
+        job => !job.opts?.piBackgroundWake && job.opts?.caller !== BACKGROUND_HOLD_CALLER).length, tool)
+      : backgroundHoldMessage(tasks, tool);
     Promise.resolve()
       .then(() => this.manager.sendBackgroundMessage(id, message, {
         showReply: true, caller: BACKGROUND_HOLD_CALLER, announceWhenWritten: true, onPromptWritten,
@@ -232,19 +235,19 @@ function backgroundHoldLines(tasks) {
   });
 }
 
-function backgroundHoldMessage(tasks) {
+function backgroundHoldMessage(tasks, tool) {
   return [
     `【App 的提醒，不是她说的话】这扇窗到了该换新会话的时候，但还有 ${tasks.length} 个后台任务在跑；换会话会把它们丢掉，所以先不换：`,
     ...backgroundHoldLines(tasks),
-    '还要的就等它跑完，跑完会自己换；不要的现在停掉（pi 用 background_stop，Claude 用 TaskStop），停完这一轮说完就换。没人会替你停，也不会到点硬换。',
+    `还要的就等它跑完，跑完会自己换；不要的现在用 ${tool} 停掉，停完这一轮说完就换。没人会替你停，也不会到点硬换。`,
   ].join('\n');
 }
 
-function backgroundHoldReminderMessage(tasks, queued) {
+function backgroundHoldReminderMessage(tasks, queued, tool) {
   return [
     `【App 的提醒，不是她说的话】这扇窗还在等后台任务跑完才换新会话；这期间又有消息进来，现在排着 ${queued} 份，要到新会话里才收得到：`,
     ...backgroundHoldLines(tasks),
-    '任务还要就接着等，跑完会自己换；不要了现在停掉（pi 用 background_stop，Claude 用 TaskStop），停完这一轮说完就换。没人会替你停，也不会到点硬换。',
+    `任务还要就接着等，跑完会自己换；不要了现在用 ${tool} 停掉，停完这一轮说完就换。没人会替你停，也不会到点硬换。`,
   ].join('\n');
 }
 

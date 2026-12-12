@@ -198,6 +198,10 @@ const TOOL_DEFINITIONS = {
   }, ['id', 'conclusion'])],
   status: ['Read what every window is doing: name, workspace, side branch, state, current step, queue, pending approvals, failure. Collected side windows are left out.', objectSchema()],
   brain_list: ['List providers and models available on this computer, with login and billing state. Ask the user before choosing a metered or unknown-billing provider.', objectSchema()],
+  workspace_voice_set: ['把念字服务商账号里的一个声音设成自己的声音，只改本窗口所在工作区；主窗、副窗都能用。每家服务商各记一个，念字用哪家就用那家记的。设好后下一通电话使用，当前电话不换声音。voice_id 给空字符串恢复那家的默认声音。', objectSchema({
+    voice_id: { type: 'string', maxLength: 200, description: '那家服务商的声音 id；空字符串清掉这家的设置。' },
+    provider: { type: 'string', maxLength: 200, description: '记在哪家服务商名下；不给就记在现在念字用的那家。' },
+  }, ['voice_id'])],
   workspace_brain_set: ['Remember or clear one workspace brain for future windows. Set allow_metered only after the user explicitly chose that metered API. permissions "never" cannot be set here; ask the user to set it in the App.', objectSchema({
     workspace: string('Workspace id or name.'), brain,
     clear: boolean('Clear the remembered brain.'),

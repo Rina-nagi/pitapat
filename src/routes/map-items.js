@@ -1,9 +1,10 @@
 const express = require("express");
-const { createMapItemsStore, mapTreeWithProgress, mainlinesOnMap, mainlineCards } = require("../lib/map-items");
+const { createMapItemsStore, mainlinesOnMap, mainlineCards } = require("../lib/map-items");
+const { requireReadView } = require('../lib/read-view-guard');
 function createMapItemsRouter({ requireToken, store, projects, isCancelClose }) {
   const maps = createMapItemsStore({ store, config: projects });
   const r = express.Router();
-  r.use(requireToken);
+  r.use(requireToken, requireReadView);
   const fail = (res, e) =>
     res
       .status(e.code === "not_found" ? 404 : 400)
@@ -47,14 +48,7 @@ function createMapItemsRouter({ requireToken, store, projects, isCancelClose }) 
     }
   }
 
-  r.get("/api/maps/:project", (req, res) => {
-    try {
-      if (LAYER_KEYS.some((k) => req.query[k] !== undefined)) return layer(req, res, req.params.project);
-      res.json(mapTreeWithProgress({ store, maps, project: req.params.project, isCancelClose }));
-    } catch (e) {
-      fail(res, e);
-    }
-  });
+  r.get("/api/maps/:project", (req, res) => layer(req, res, req.params.project));
   r.post("/api/maps", (req, res) => {
     try {
       if (Object.hasOwn(req.body || {}, "legacy_done"))

@@ -562,13 +562,12 @@ test('ungrouped includes missing/unknown projects but never archived projects, a
   const projects = [{ id: 'active' }, { id: 'archived', archived: true }];
   const threads = ['', 'unknown', 'active', 'archived'].map(project => ({ name: `line-${project}`, project }));
   const orders = ['', 'unknown', 'active', 'archived'].map(project_id => ({ id: `order-${project_id}`, title: project_id, project_id }));
-  const items = ungroupedItems(projects, threadCounts(threads), threads.filter(thread => thread.project === ''), orders);
+  const items = ungroupedItems(projects, threadCounts(threads), orders);
   assert.equal(items.lineCount, 2);
-  assert.deepEqual(plain(items.blankThreads.map(thread => thread.project)), ['']);
   assert.deepEqual(plain(items.strayProjects), ['unknown']);
   assert.deepEqual(plain(items.orders.map(order => order.project_id)), ['', 'unknown']);
   assert.match(render('UngroupedCard.jsx', { items, onOpen() {} }), /2 条线、2 张单/);
-  assert.equal(render('UngroupedCard.jsx', { items: { lineCount: 0, blankThreads: [], strayProjects: [], orders: [] }, onOpen() {} }), '');
+  assert.equal(render('UngroupedCard.jsx', { items: { lineCount: 0, strayProjects: [], orders: [] }, onOpen() {} }), '');
   const html = render('BoardUngrouped.jsx', { api: async path => threadReads({ threads }, path), items, onOpenThread() {} });
   assert.match(html, /order-unknown/); assert.doesNotMatch(html, /order-archived/);
 });

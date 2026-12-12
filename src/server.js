@@ -34,7 +34,7 @@ const { createThreadWatchStore } = require('./lib/thread-watch-store');
 const { createThreadWatcher } = require('./lib/thread-watcher');
 const { createSideThreads } = require('./lib/side-threads');
 const { createNotifier } = require('./lib/notify');
-const { ScopedTokenRegistry, readTokenFile, tokenMatches } = require('./lib/require-token');
+const { ScopedTokenRegistry, readTokenFile } = require('./lib/require-token');
 const { installShutdownRoute, runOnce } = require('./lib/shutdown-request');
 const createDeviceAccess = require('./lib/createDeviceAccess');
 const createErrorFallback = require('./lib/error-fallback');
@@ -66,9 +66,7 @@ const { createMainAgent } = require('./lib/main-agent');
 const { isCancelClose } = require('./lib/order-state-machine');
 const { createBrowserMcpRouter } = require('./routes/browser-mcp');
 const { createImageMcpRouter } = require('./routes/image-mcp');
-const { createReplyAttachmentMcpRouter } = require('./routes/reply-attachment-mcp');
-const { createCrewMcpRouter } = require('./routes/crew-mcp');
-const { createTodoMcpRouter } = require('./routes/todo-mcp');
+const mountAgentMcp = require('./lib/mountAgentMcp');
 const { createProjectDocumentsRouter } = require('./routes/project-documents');
 const { createFilesRouter } = require('./routes/files');
 const { createServicesRouter } = require('./routes/services');
@@ -85,7 +83,7 @@ const { createProfileRouter } = require('./routes/profile');
 const { UsageLedger } = require('./lib/usage-ledger');
 const { createPhoneDoor } = require('./lib/phone-door');
 const { LogBook, createSay, createAskSay } = require('./lib/logbook');
-const { createRemoteBridge } = require('./ws/remote-bridge');
+const { attachUpgrades } = require('./ws/upgrades');
 const PiLogin = require('./lib/PiLogin');
 const { createClaudeLoginRuntime, createLoginService } = require('./lib/claude-login-runtime');
 const { APP_PI_ENV, PiPackage } = require('./lib/PiPackage');
@@ -257,7 +255,9 @@ function build({ config, agents, roster = agents, agentsFile = null, seatsWarnin
   app.use(createFilesRouter({ files, requireToken, readHomeAttachment: homeBridge?.config?.kind === 'mousecrew'
     ? (id, file) => require('./lib/home-dm-attachments').readHomeAttachment(manager, homeBridge, id, file) : null }));
   app.use(createServicesRouter({ services: residentServices, requireToken, directory: path.dirname(config.dbPath), readResources: deps.deviceResources }));
-  const memoryRecall = require('./lib/memory-recall')({ memory, store, manager, homeBridge, logbook });
+  const memoryRecall = require('./lib/memory-recall')({ memory, store, manager, homeBridge, logbook }),
+    voiceRouter = require('./routes/voice')({ config, requireToken, privateFiles: deps.privateFiles, voice: deps.voice, rosterStore, manager, logbook }),
+    callRouter = require('./routes/calls')({ manager, requireToken, voice: voiceRouter.voice, windows: () => agentsRouter.calls, logbook });
   app.use(createMemoryRouter({ memory, manager, workspace, homeBridge, requireToken, memoryRecall }),
     require('./routes/home-memory')({ memory, manager, memoryRecall, repository: conversationArchive.repository, requireToken, directory: path.dirname(config.dbPath) }));
   const mainAgent = require('./lib/runners/main-agent-workspace').useMainAgent(createMainAgent({ dataDir: path.dirname(config.dbPath), roster: () => manager.list(), workspaces: () => config.workspaces || [], manager }));
@@ -274,15 +274,14 @@ function build({ config, agents, roster = agents, agentsFile = null, seatsWarnin
   require('./lib/side-rotate-greeting').createSideRotateGreeting({ manager, workspaces: config.workspaces, threads: sideThreads, homeBridge, say: createSay({ logbook, kind: 'side-window' }) });
   const askFlow = !homeBridge && createThreadAsks({ store, hold: orderHold, roster: () => manager.list(), manager, mainAgent, identity, dispatcher, say: createAskSay({ logbook }), phonePush });
   if (askFlow) app.use(createAsksRouter({ requireToken, store, askFlow, manager }));
-  app.use(createProfileRouter({ profileDirectory: path.dirname(config.dbPath), requireToken }));
+  app.use(createProfileRouter({ profileDirectory: path.dirname(config.dbPath), requireToken }),
+    voiceRouter, callRouter);
   let imageGeneration = null;
   if (config.imageMcp) {
     imageGeneration = deps.imageGeneration || new ImageGeneration({ manager });
     app.use(createImageMcpRouter({ images: imageGeneration, requireToken }));
   }
-  if (config.replyAttachmentMcp) app.use(createReplyAttachmentMcpRouter({ manager, requireToken }));
-  if (config.crewMcp) app.use(createCrewMcpRouter({ requireToken, scopedTokens, manager }));
-  if (config.todoMcp) app.use(createTodoMcpRouter({ manager, requireToken }));
+  mountAgentMcp(app, { config, manager, requireToken, scopedTokens, voice: voiceRouter.voice });
   let browserClient = null;
   let browserMcp = null;
   if (deps.parentPort) {
@@ -306,7 +305,7 @@ function build({ config, agents, roster = agents, agentsFile = null, seatsWarnin
     app, store, hub, manager, dispatcher, meetings, nudger, identity, workspace, notifier, config, agents,
     browserClient, browserMcp, imageGeneration, projectDocuments, projectRegistry, files, residentServices, telegram, lifetick, watchdogFollowup,
     logbook, serverManifest, usageLedger, login, conversationArchive, scopedTokens, homeBridge, homeGroupSettings, phoneKeys,
-    phonePush, phoneOffers, watchStore, threadWatcher, deviceCommands,
+    phonePush, phoneOffers, watchStore, threadWatcher, deviceCommands, calls: callRouter.calls,
   };
 }
 function loadForStart(opts, parentPort) {
@@ -323,7 +322,8 @@ function loadForStart(opts, parentPort) {
 
 function start(opts = {}) {
   const parentPort = opts.parentPort === undefined ? process.parentPort : opts.parentPort;
-  const loaded = opts.loaded || loadForStart(opts, parentPort);
+  const timing = require('./lib/startup-timing').createStartupTiming(),
+    loaded = timing.lap('config', opts.loaded || loadForStart(opts, parentPort));
   let server = null;
   const loginConnection = () => {
     const address = server?.address();
@@ -333,29 +333,14 @@ function start(opts = {}) {
       token: readTokenFile(loaded.config.tokenFile),
     };
   };
-  const ctx = build(loaded, {
+  const ctx = timing.lap('build', build(loaded, {
     parentPort, loginConnection, kimiQuota: opts.kimiQuota,
     codexQuota: opts.codexQuota,
     ...(opts.login ? { login: opts.login } : {}),
-  });
+  }));
   const { config } = loaded;
   server = http.createServer(ctx.app);
-  if (config.remoteBridge && config.remoteBridge.enabled) {
-    const bridge = createRemoteBridge({
-      manager: ctx.manager,
-      logbook: ctx.logbook,
-      requireTokenValue: (presented) => {
-        try { return tokenMatches(presented, readTokenFile(config.tokenFile)); }
-        catch { return false; }
-      },
-    });
-    server.on('upgrade', (req, socket, head) => {
-      const url = new URL(req.url, `http://${req.headers.host}`);
-      if (url.pathname === '/ws/bridge') bridge.handleUpgrade(req, socket, head, url);
-      else socket.destroy();
-    });
-    ctx.bridge = bridge;
-  }
+  ctx.bridge = attachUpgrades(server, { config, manager: ctx.manager, logbook: ctx.logbook, calls: ctx.calls });
   ctx.nudger.start();
   ctx.telegram.start();
   ctx.homeBridge?.start();
@@ -370,6 +355,7 @@ function start(opts = {}) {
       host: config.host,
       port: address && typeof address === 'object' ? address.port : config.port,
       agents: ctx.agents.length,
+      startup: timing.summary(),
     });
     // The banner itself is covered by the server-start line (same happening, one line);
     // the roster rows below have no twin, so they are said (and recorded) here.
@@ -399,7 +385,7 @@ function start(opts = {}) {
   return { ...ctx, server, shutdown: shutdownOnce };
 }
 function stopServices(ctx) {
-  ctx.login.destroy();
+  const loginStopped = ctx.login.destroy();
   ctx.browserMcp?.destroy();
   ctx.projectDocuments.detach();
   ctx.hub.detach();
@@ -412,7 +398,9 @@ function stopServices(ctx) {
   ctx.threadWatcher.stop();
   ctx.telegram.destroy();
   ctx.homeBridge?.destroy();
-  const stopped = Promise.all([ctx.manager.destroyAll(), ctx.store.search.stop()]);
+  const runners = [...ctx.manager.instances.values()].map(runtime => runtime.runner);
+  const stopped = Promise.all([loginStopped, ctx.manager.destroyAll().then(() =>
+    Promise.all(runners.map(runner => runner.waitForBackground?.()))), ctx.store.search.stop()]);
   return Promise.resolve(ctx.bridge?.stop()).then(() => stopped);
 }
 

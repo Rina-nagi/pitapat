@@ -28,12 +28,13 @@ function fixtureSource(bridge) {
   }
   boundary.listDevices = async () => ({ ok: true, value: devices });
   boundary.onDevicesEvent = listener => { listener(devices); return () => {}; };
+  boundary.onOpenVoiceSettings = () => () => {};
   return createDeviceSource(boundary);
 }
 
 export const localSourceModule = `
 const devices = [{ id: 'local', kind: 'local', name: '这台电脑', state: 'ready', enabled: true, capabilities: ['login'] }];
-const bridge = { startLogin() {}, importConversation() {}, navigateBrowser() {} };
+const bridge = { onOpenVoiceSettings: () => () => {}, startLogin() {}, importConversation() {}, navigateBrowser() {} };
 export const deviceSource = { devices: () => devices, subscribe: () => () => {}, localBridge: () => bridge };
 `;
 

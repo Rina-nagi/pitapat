@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { testElectron, testElectronEnv } from './test-electron.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 
@@ -14,7 +15,7 @@ export async function runSessionPages({ output, baseline, kinds }) {
   try {
     if (output) mkdirSync(output, { recursive: true });
     await build({ entryPoints: [file('./session-pages-gallery.jsx')], bundle: true, format: 'esm', outfile: path.join(dir, 'gallery.js'), loader: { '.md': 'text' },
-      plugins: [{ name: 'static-assets', setup(b) { b.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true })); } }],
+      plugins: [viteFileUrl, { name: 'static-assets', setup(b) { b.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true })); } }],
     });
     cpSync(file('../public/assets'), path.join(dir, 'assets'), { recursive: true });
     writeFileSync(path.join(dir, 'index.html'), `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'none';font-src 'self'"><link rel="stylesheet" href="gallery.css"><div id="root"></div><script type="module" src="gallery.js"></script></html>`);

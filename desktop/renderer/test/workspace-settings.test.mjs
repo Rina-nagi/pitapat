@@ -259,7 +259,7 @@ test('恢复第二页那一行仍停在第二页，普通重渲染不从头读',
   assert.match(a.text(), /已恢复/);
 });
 
-const flowRoutes = route => route === '/api/delivery-flow' ? { default: null, projects: {} } : route === '/api/projects' ? [] : undefined;
+const flowRoutes = route => route === '/api/delivery-flow' ? { default: null, projects: {} } : route === '/api/projects' ? [] : route.startsWith('/api/voice/') ? Promise.reject(Object.assign(new Error('not found'), { status: 404 })) : undefined;
 const chooseOption = async (node, value) => {
   const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
   await act(async () => { setter.call(node, value); node.dispatchEvent(new Event('change', { bubbles: true })); });

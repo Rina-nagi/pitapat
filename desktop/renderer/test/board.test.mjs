@@ -1963,13 +1963,13 @@ test('施工中层按页：120 条点两次「再看 50 条」拿全不重；翻
 });
 
 test('whole-read check flags each kind of whole read and passes the paged forms', () => {
-  const whole = ['/api/threads', '/api/maps/shell', `/api/maps/${encodeURIComponent('甲 项目')}`, '/api/thread-watches', '/api/thread-watches?limit=20'];
-  const paged = ['/api/threads?counts=project', '/api/threads?status=building&limit=50', '/api/maps/shell?root=1', '/api/maps/shell?parent=', '/api/maps/shell?parent=2', '/api/maps/shell?item=3',
+  const whole = ['/api/threads', '/api/threads?unassigned=1', '/api/threads?project=shell', '/api/asks?state=closed', '/api/maps/shell', `/api/maps/${encodeURIComponent('甲 项目')}`, '/api/thread-watches', '/api/thread-watches?limit=20'];
+  const paged = ['/api/threads?counts=project', '/api/threads?unassigned=1&limit=50', '/api/asks?state=closed&limit=20', '/api/asks?state=closed&id=1', '/api/asks', '/api/threads?status=building&limit=50', '/api/maps/shell?root=1', '/api/maps/shell?parent=', '/api/maps/shell?parent=2', '/api/maps/shell?item=3',
     '/api/thread-watches?open=1', '/api/thread-watches?ended=1&limit=20', '/api/threads/x?part=plan', '/api/threads/x', '/api/thread-watches/x'];
   assert.deepEqual(wholeReads([...whole, ...paged]), whole);
 });
 
-test('every board layer, map tab and inspector tab reads paged; only the ungrouped layer reads the whole list, and only for blank-project lines', async t => {
+test('every board layer, including ungrouped, map tab and inspector tab reads paged without whole-list requests', async t => {
   const projects = [...PROJECTS, { id: 'old', name: '旧项目', archived: true }];
   const threads = [
     ...THREADS.map((thread, i) => ({ ...thread, updated_at: `2026-11-0${i + 1}` })),
@@ -2016,7 +2016,8 @@ test('every board layer, map tab and inspector tab reads paged; only the ungroup
   assert.ok(seen.map.some(path => path.endsWith('?part=plan')), '展开层读了计划');
   assert.equal(seen.map.filter(path => /^\/api\/threads\/[^?]+$/.test(path)).length, 0, '地图层的详情读只有 part=plan');
   assert.ok(seen.watches.some(path => path.startsWith('/api/thread-watches?ended=1')), '盯梢页真读了');
-  for (const [label, calls] of Object.entries(seen)) assert.deepEqual(wholeReads(calls), label === 'ungrouped' ? ['/api/threads'] : [], label);
+  assert.ok(seen.ungrouped.includes('/api/threads?counts=project'));
+  for (const [label, calls] of Object.entries(seen)) assert.deepEqual(wholeReads(calls), [], label);
 });
 
 test('新层空/未知分清，盯梢说明删除但卡片保留，空holder显示横线', async t => {
@@ -2036,7 +2037,7 @@ test('新层空/未知分清，盯梢说明删除但卡片保留，空holder显�
   const detail = { name: '空持有', status: 'building', holder: '', plan: [], branches: [{ name: '分支', holder: '' }], asks: [] };
   const html = renderToStaticMarkup(React.createElement(load('board/BoardThread.jsx'), { detail }));
   assert.doesNotMatch(html, /在谁手里|thread-holder|branch-holder/, '没人拿着就不写占位');
-  const ungrouped = mounted('board/BoardUngrouped.jsx', { api: homeApi({ threads: [] }), items: { lineCount: 1, blankThreads: [detail], strayProjects: [], orders: [] } });
+  const ungrouped = mounted('board/BoardUngrouped.jsx', { api: homeApi({ threads: [detail] }), items: { lineCount: 1, strayProjects: [], orders: [] } });
   t.after(ungrouped.close); ungrouped.render(); await flush();
   assert.doesNotMatch(text(ungrouped.render()), /没人拿着/); assert.match(text(ungrouped.render()), /空持有—/);
 });

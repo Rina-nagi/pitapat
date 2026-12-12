@@ -22,7 +22,8 @@ Windows 上写得慢或不写的也不等；持续写的最多读到 --secs 再�
 排任何队之前起它，后面接 --pid <test-run 的 pid> -- <要跑的命令...>，工作目录照调用处，输出直接进窗口；
 它退 0 才往下走，退非 0、起不来、文件读不了打一行警告照常跑；等它的时间不算进 --secs。文件不在就没有这一步。
 排队两道：同一个项目（按主线根提交认：不同克隆、不同 worktree 都算；取不到根提交退 git common dir，
-不在 git 仓退目录）里的同一条命令同时只跑一份，整台机器同时最多跑两个普通名额。
+不在 git 仓退目录）里、同一个子目录下的同一条命令同时只跑一份（时长记录也按这把钥匙记），
+整台机器同时最多跑两个普通名额。
 到了（守门、等变异条子之后）就在名额队里挂一个号、从挂号到起命令一直保着它；轮到自己拿名额时，
 同项目同命令没人在跑、前面也没有同命令的活号，才两把一起拿、起命令；同命令被占就把名额让给
 后面的号、自己的号原地留着，同命令的几份按号先后跑（约定写在 slot_lock 上面那段注释里）。
@@ -79,6 +80,7 @@ from lib.runlocks import (FAST_LOCK_NAME, GIT_ENV, MUTATE_CLOCK_ENV, MUTATE_TAG_
                           slot_directory, tree_top, write_clock)
 from lib.safe_output import mask_keys, run_masked  # noqa: E402
 from lib.windows_command import prepare_windows_command  # noqa: E402
+from lib.windows_private_dir import make_private_dir  # noqa: E402
 
 UNKNOWN_SUMMARY = '（没认出汇总行，去日志里找）'
 SUMMARY_PATTERNS = [
@@ -350,9 +352,17 @@ def acquired_line(waited):
 
 
 def queue_key(cwd, command):
-    # 同项目同命令那把锁的名字：同一条命令在任何一棵树上都是这一个钥匙
+    # 同项目同命令那把锁的名字：同一条命令在任何一棵树的同一个子目录里都是这一个钥匙。
+    # 子目录要算进来：npm 这类命令跑什么看工作目录，根目录和 desktop/ 里的同一句是两条命令
     identity = repo_identity(cwd)
-    encoded = json.dumps([identity, command], ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    parts = [identity, command]
+    if not identity.startswith('dir:'):
+        run = subprocess.run(['git', '-C', cwd, 'rev-parse', '--show-prefix'], capture_output=True,
+                             text=True, errors='replace', env=clean_env())
+        place = run.stdout.strip().rstrip('/') if run.returncode == 0 else ''
+        if place:
+            parts = [identity, place, command]
+    encoded = json.dumps(parts, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     return hashlib.sha256(encoded).hexdigest()[:24]
 
 
@@ -371,7 +381,9 @@ def queue_key(cwd, command):
 #   跟普通挂号完全一样（同一把 index 锁底下挂、撤、清死人、写同样的钥匙和占位行）。只有小份才挂，
 #   大份只挂普通队；快车队里一样的让法：看得出在等同命令的号不占着快车道的位。
 # 小份怎么认：名额目录的 duration-<同项目同命令钥匙> 记着这条命令上回跑了几秒（每份跑完都写，
-#   快车道到点没收的那份也写——它下回就该认成大份）；有记录 ≤ 60 秒算小份，没记录看命令长什么样
+#   快车道到点没收的那份也写——它下回就该认成大份；没到点就被信号停掉的那份不写，旧记录原样留着：
+#   它只跑了一截，用时只是下限，手动停掉的大份不能因此下回被认成小份；已经到点、收尾时才收到信号的
+#   照写，它跑满了限时）；有记录 ≤ 60 秒算小份，没记录看命令长什么样
 #   （node --test 明写 1～12 个测试文件算小份），两个数都能拿 MOUSECREW_TEST_RUN_SMALL_SECONDS /
 #   MOUSECREW_TEST_RUN_FAST_SECONDS 调；duration-*.14 天没更新的清掉。认成什么档每一轮在 index
 #   锁底下现读历史现算（等同命令期间前一份刚写上的历史照样算进），不是挂号那一刻算一次：
@@ -1073,7 +1085,7 @@ def run_windows_child(command, env, cwd, seconds, output):
     except OSError as error:
         output.feed(('test-run：起不来 %s：%s\n' % (command[0], error)).encode())
         output.finish()
-        return 127, False, None
+        return 127, False, None, False
 
     chunks = queue.Queue()
     def read_output():
@@ -1133,10 +1145,10 @@ def run_windows_child(command, env, cwd, seconds, output):
             signal.signal(number, handler)
     output.finish()
     if forwarded['signal'] is not None:
-        return 128 + forwarded['signal'], False, None
+        return 128 + forwarded['signal'], False, None, not timed_out
     if timed_out:
-        return 124, True, killed
-    return (code if code >= 0 else 128 - code), False, None
+        return 124, True, killed, False
+    return (code if code >= 0 else 128 - code), False, None, False
 
 
 def run_child(command, env, cwd, seconds, output):
@@ -1154,11 +1166,11 @@ def run_child(command, env, cwd, seconds, output):
     except FileNotFoundError:
         output.feed(('test-run：起不来 %s：命令不存在\n' % command[0]).encode())
         output.finish()
-        return 127, False, None
+        return 127, False, None, False
     except OSError as error:
         output.feed(('test-run：起不来 %s：%s\n' % (command[0], error)).encode())
         output.finish()
-        return 127, False, None
+        return 127, False, None, False
 
     forwarded = {'signal': None}
 
@@ -1219,10 +1231,12 @@ def run_child(command, env, cwd, seconds, output):
             signal.signal(number, handler)
     output.finish()
     if forwarded['signal'] is not None:
-        return 128 + forwarded['signal'], False, None
+        return 128 + forwarded['signal'], False, None, not timed_out
     if timed_out:
-        return 124, True, killed
-    return (code if code >= 0 else 128 - code), False, None
+        return 124, True, killed, False
+    if code < 0:
+        return 128 - code, False, None, True
+    return code, False, None, False
 
 
 def summary_lines(text):
@@ -1321,6 +1335,14 @@ def main():
     lane, lane_reason, history_dir, history_key = lane_info
     waited = time.monotonic() - queued_at
     root = os.path.realpath(tempfile.mkdtemp(prefix='mousecrew-test-run-'))
+    if os.name == 'nt' and not args.real_home:
+        try:
+            make_private_dir(root)
+        except ToolError:
+            for lock in locks:
+                lock.close()
+            shutil.rmtree(root, ignore_errors=True)
+            raise
     fake_home = os.path.join(root, 'home')
     temp_dir = os.path.join(root, 'tmp')
     os.makedirs(fake_home)
@@ -1347,7 +1369,8 @@ def main():
     if sys.platform == 'darwin' and not args.real_home:
         env['CFFIXED_USER_HOME'] = fake_home
     if os.name == 'nt':
-        for name in ('SystemRoot', 'WINDIR', 'SystemDrive', 'PATHEXT', 'ComSpec'):
+        for name in ('SystemRoot', 'WINDIR', 'SystemDrive', 'PATHEXT', 'ComSpec', 'ProgramFiles', 'ProgramFiles(x86)',
+                     'ProgramW6432', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE'):
             if name in os.environ:
                 env[name] = os.environ[name]
         appdata = os.path.join(fake_home, 'AppData', 'Roaming')
@@ -1401,9 +1424,9 @@ def main():
             seconds = min(seconds, env_seconds(FAST_SECONDS_ENV, FAST_SECONDS_DEFAULT))
         started_at = time.monotonic()
         try:
-            code, timed_out, killed = run_child(command, env, cwd, seconds, output)
+            code, timed_out, killed, signalled = run_child(command, env, cwd, seconds, output)
             # 先发布历史再放锁：等同命令锁的下一份拿锁就照这份写上的历史认档
-            if history_dir is not None:
+            if history_dir is not None and not signalled:
                 duration_write(history_dir, history_key, time.monotonic() - started_at)
         finally:
             for lock in locks:

@@ -14,6 +14,7 @@ import MobileAskReply from '../mobile/MobileAskReply.jsx';
 import { createAskReplyDraft } from '../src/board/useAskReply.js';
 import { useSubmitEach } from '../src/useSubmit.js';
 import { api, noop, projects, asks, detail, longDiscussion, agents, workspaces, caps, queued, sideWindows, bridge, meeting } from './board-frame-fixture.mjs';
+const boardKept = { tops: new WeakMap(), maps: new WeakMap() };
 const query = new URLSearchParams(location.search), kind = query.get('case'), mobile = query.get('platform') === 'mobile';
 function Gallery() {
   const longLog = ['thread-long-log', 'detail-long-log'].includes(kind);
@@ -26,7 +27,7 @@ function Gallery() {
   else if (kind === 'meeting') { const Room = mobile ? MobileMeetingRoom : MeetingRoom; content = <Room meeting={meeting} roster={agents} avatars={{}} profile={{ name: '你' }} client={{ deviceId: 'sample' }} onOpenFile={noop} />; }
   else if (kind === 'orders') content = <div className="mobile-messages"><GroupConversation messages={[{ id: 'order', date: '2026-11-06T10:00:00Z', orderCard: { id: 'SAMPLE-001', title: '合成样张：清理多余外框', assignee: '前端鼠', status: 'in_progress', comment: '输入、弹窗和焦点仍然保留。' } }]} /></div>;
   else if (mobile && kind === 'reply') content = <MobileAskReply api={api} ask={asks[0]} active draft={draft} setDraft={setDraft} submit={replySubmit} onBack={noop} onSent={noop} onConflict={noop} />;
-  else if (mobile) content = <MobileBoard api={api} crew={{ workspaces, agents, sideWindows, sideWindowQueued: queued, refreshSideWindows: noop }} active tab={tab} onTab={setTab} top={kind === 'detail' ? { kind: 'thread', name: detail.name } : kind === 'detail-long-log' ? { kind: 'thread', name: longDiscussion.name } : null} revision={0} undelivered={{}} submit={replySubmit} onSent={noop} onConflict={noop} onOpenThread={noop} onReply={noop} />;
+  else if (mobile) content = <MobileBoard api={api} kept={boardKept} crew={{ workspaces, agents, sideWindows, sideWindowQueued: queued, refreshSideWindows: noop }} active tab={tab} onTab={setTab} top={kind === 'detail' ? { kind: 'thread', name: detail.name } : kind === 'detail-long-log' ? { kind: 'thread', name: longDiscussion.name } : null} revision={0} undelivered={{}} submit={replySubmit} onSent={noop} onConflict={noop} onOpenThread={noop} onReply={noop} />;
   else if (kind.startsWith('inspector')) content = <aside style={{ width: 360, height: '100%' }}><InspectorThreads api={api} agents={agents} workspaces={workspaces} sideWindows={sideWindows} avatars={{}} onOpenBoard={noop} /></aside>;
   else content = <div className="conversation-pane" style={{ width: kind === 'watch-narrow' ? 560 : '100%', height: '100%', minHeight: 0 }}><BoardPage api={api} active route={route} onRoute={setRoute} workspaces={workspaces} agents={agents} sideWindows={sideWindows} queued={queued} sideWindowWorkspaces={caps} refreshSideWindows={noop} onOpenWindow={noop} onNotice={noop} onShowWorkspace={noop} orders={[]} bridge={bridge} isLocal />{kind === 'prefix' && <ProjectEditDialog api={api} project={projects[0]} projects={projects} field="prefix" onClose={noop} onSaved={noop} />}</div>;
   return <main className={mobile ? 'mobile-shell' : ''} style={{ height: '100dvh', padding: mobile ? 0 : 24, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>{content}</main>;

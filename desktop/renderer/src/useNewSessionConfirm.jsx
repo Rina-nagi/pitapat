@@ -23,10 +23,10 @@ function NewSessionChoiceDialog({ agent, onChoose, onClose }) {
   </Dialog>;
 }
 
-export default function useNewSessionConfirm({ selected, locked, agent, name, changeSession, onAsk }) {
+export default function useNewSessionConfirm({ selected, locked, agent, name, changeSession }) {
   const [target, setTarget] = useState(null);
   useEffect(() => { if (target && (target !== selected || locked || !agent)) setTarget(null); }, [target, selected, locked, agent]);
-  const request = () => { if (locked) return; onAsk(); setTarget(selected); };
+  const request = () => { if (!locked) setTarget(selected); };
   const confirm = how => { setTarget(null); changeSession(selected, undefined, how); };
   const choose = start => confirm({ blank: start === 'blank', ifUnheld: true });
   const close = () => setTarget(null);

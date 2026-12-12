@@ -146,8 +146,11 @@ test('caller errors: bad words are 400 with detail, foreign cursors are invalid_
   ]) {
     const answer = await call('GET', `/api/threads?${query}`);
     assert.equal(answer.status, 400, `${label}: ${JSON.stringify(answer.body)}`);
-    assert.equal(answer.body.error, 'bad_request', label);
-    assert.equal(typeof answer.body.detail, 'string', label);
+    if (label.includes('legacy')) assert.equal(answer.body.code, 'list_needs_page', label);
+    else {
+      assert.equal(answer.body.error, 'bad_request', label);
+      assert.equal(typeof answer.body.detail, 'string', label);
+    }
   }
   const tooMany = await call('GET', `/api/threads?${Array.from({ length: 51 }, (_, i) => `thread=x${i}`).join('&')}`);
   assert.equal(tooMany.status, 400, 'more than 50 names refused');
@@ -176,7 +179,7 @@ test('by-name reads answer in the order given, only existing visible rows', asyn
   assert.deepEqual((await call('GET', '/api/threads?thread=line-000&thread=line-000')).body.threads.length, 1, 'dedup');
 });
 
-test('counts=project matches what the legacy list counts, with no plans read', async (t) => {
+test('counts=project matches paged rows, with no plans read', async (t) => {
   const { call, ctx } = await boot(t, CREW);
   seed(ctx.store);
   const answer = await call('GET', '/api/threads?counts=project');
@@ -185,8 +188,12 @@ test('counts=project matches what the legacy list counts, with no plans read', a
   assert.equal(byProject.get('proj-a').lines, 65);
   assert.equal(byProject.get('proj-b').lines, 65);
   const legacy = await call('GET', '/api/threads');
+  assert.equal(legacy.status, 400);
+  assert.equal(legacy.body.code, 'list_needs_page');
+  const page = await call('GET', '/api/threads?limit=200');
+  assert.equal(page.body.nextCursor, null);
   for (const project of ['proj-a', 'proj-b']) {
-    const rows = legacy.body.filter((r) => r.project === project);
+    const rows = page.body.threads.filter((r) => r.project === project);
     const c = byProject.get(project);
     assert.equal(c.lines, rows.length, `${project} lines`);
     assert.equal(c.discussing_main, rows.filter((r) => r.status === 'discussing' && r.kind === 'main').length);
@@ -328,10 +335,10 @@ test('paging every filter combination to the end answers exactly the legacy-filt
   ctx.store.db.prepare("UPDATE threads SET map_item = 1 WHERE kind = 'main' AND status = 'building'").run();
   ctx.store.db.prepare("UPDATE threads SET archived_at = updated_at WHERE name LIKE 'line-%' AND rowid % 4 = 0").run();
   ctx.store.db.prepare("UPDATE threads SET owner = 'auditor' WHERE name IN ('line-001','line-002')").run();
-  const legacyRows = await call('GET', '/api/threads?archived=all');
+  const legacyRows = ctx.store.db.prepare('SELECT * FROM threads').all();
   const js = (rows, { status, project, kind, parent, owner, mapped, space, archived }) => rows.filter((r) => {
     if (space !== 'all' && (r.space || 'public') !== (space || 'public')) return false;
-    if (archived !== 'all' && r.archived) return false;
+    if (archived !== 'all' && r.archived_at != null) return false;
     if (status && !(r.status === status)) return false;
     if (project && r.project !== project) return false;
     if (kind && r.kind !== kind) return false;
@@ -354,9 +361,9 @@ test('paging every filter combination to the end answers exactly the legacy-filt
   ]) {
     const walked = await walkPages(call, `/api/threads?archived=all&${query}`);
     const whole = await call('GET', `/api/threads?archived=all&${query}`);
-    assert.equal(whole.status, 200, query);
-    const expected = names(js(legacyRows.body, { archived: 'all', ...filter }));
-    assert.deepEqual(names(whole.body), expected, `${label}：整份读也应用筛法`);
+    assert.equal(whole.status, 400, query);
+    assert.equal(whole.body.code, 'list_needs_page');
+    const expected = names(js(legacyRows, { archived: 'all', ...filter }));
     assert.deepEqual(names(walked.rows), expected, `${label}：翻到底 = 老读法同筛法`);
     // no page is empty while still carrying a cursor — walkPages asserts the
     // shape per page; here the count is the proof of the union

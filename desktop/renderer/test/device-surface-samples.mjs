@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 export async function renderDeviceSurfaces(repo, output, label, screenshots) {
@@ -16,13 +17,13 @@ export async function renderDeviceSurfaces(repo, output, label, screenshots) {
 const kind=new URLSearchParams(location.search).get('case');Date.now=()=>Date.parse(sampleTime);
 const data=deviceSurfaceData(kind);window.deviceSurfaceFixture={kind,names:deviceNames,initialStorage:localStorage.length};
 export default function useCrew(client,selected){return{...data,approvalStream:selected}}
-export const bridge={restartBackend:async()=>({ok:true}),getPhoneServeStatus:async()=>({state:kind==='phone-enable'?'off':'ready',url:'https://synthetic.example.test/m/'}),navigateBrowser:async()=>{},getBrowserState:async()=>({url:'about:blank',title:''}),onBrowserState:()=>()=>{},showBrowser:async()=>{},hideBrowser:async()=>{},setBrowserBounds:async()=>{},goBackBrowser:async()=>{},reloadBrowser:async()=>{},stopBrowser:async()=>{},backendTail:async()=>({log:{lines:[JSON.stringify({ts:sampleTime,level:'error',text:'合成后台停机日志'})]},service:{state:'not_installed'}})};
+export const bridge={onOpenVoiceSettings:()=>()=>{},restartBackend:async()=>({ok:true}),getPhoneServeStatus:async()=>({state:kind==='phone-enable'?'off':'ready',url:'https://synthetic.example.test/m/'}),navigateBrowser:async()=>{},getBrowserState:async()=>({url:'about:blank',title:''}),onBrowserState:()=>()=>{},showBrowser:async()=>{},hideBrowser:async()=>{},setBrowserBounds:async()=>{},goBackBrowser:async()=>{},reloadBrowser:async()=>{},stopBrowser:async()=>{},backendTail:async()=>({log:{lines:[JSON.stringify({ts:sampleTime,level:'error',text:'合成后台停机日志'})]},service:{state:'not_installed'}})};
 export const devices=[{id:'local',kind:'local',name:'样张电脑',state:'ready',enabled:true,capabilities:['login']},{id:'remote',kind:'ssh',name:'样张远端设备',state:kind==='backend-down'?'backend_down':'offline',reason:'needs_key',enabled:true,capabilities:[]}];
 export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge,retry:async()=>{}};
 export const createDeviceClient=(_source,id='local')=>{const client=deviceSurfaceClient(kind,id,id==='home'?{id:'home',kind:'web',name:'样张家',state:'ready',enabled:true,capabilities:[]}:devices.find(d=>d.id===id),bridge);const api=client.api;client.api=(route,options)=>kind==='resources-live'&&route==='/api/device/resources'?Promise.resolve(${JSON.stringify(liveResources)}):api(route,options);return client;};`;
   for (const platform of ['desktop','mobile']) {
     const dir = path.join(scene, platform); mkdirSync(dir);
-    await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx') }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'device-surface-boundaries', setup(builder) {
+    await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx') }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'device-surface-boundaries', setup(builder) {
       builder.onResolve({filter:/^\/assets\//}, args=>({path:'.'+args.path,external:true}));
       builder.onResolve({filter:/\/useCrew\.js$|^device-surface-fixture$/},()=>({path:'state',namespace:'fixture'}));
       builder.onResolve({filter:/\/(?:deviceSource|deviceClient)\.js$/},()=>({path:'devices',namespace:'fixture'}));

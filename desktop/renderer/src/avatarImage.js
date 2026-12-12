@@ -18,6 +18,7 @@ const acceptFormats = typeof deviceSource.convertAvatarImage === 'function'
       ...formats.filter(format => format.type === 'image/jpeg'),
       ...formats.filter(format => !format.convert && format.type !== 'image/jpeg'),
     ];
+export const avatarExtensions = acceptFormats.flatMap(format => format.extensions);
 export const avatarAccept = acceptFormats.flatMap(format => [format.type, ...format.extensions.map(extension => `.${extension}`)]).join(',');
 
 export async function prepareAvatarImage(file) {

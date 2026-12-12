@@ -1,12 +1,13 @@
-// The order-number prefix table a mousecrew home keeps in its project list. One read at a
-// time, so a burst of unread order numbers shares the read already in flight; the table is
+// The order-number prefix table: the home's project list, plus the prefixes an outside
+// home's configuration adds (an order track that is no project). One read at a time, so a
+// burst of unread order numbers shares the read already in flight; the read part is
 // replaced whole when a read lands and kept as it was when one does not.
 const ASK_MS = 20000;
 
 class HomePrefixTable {
   constructor({ kind, orderPrefixes, projects, current, running = () => true, say }) {
-    this.kind = kind;
-    this.list = kind === 'mousecrew' ? [] : [...(orderPrefixes || [])];
+    this.configured = kind === 'mousecrew' ? [] : [...(orderPrefixes || [])];
+    this.list = [...this.configured];
     this.projects = projects;
     this.current = current;
     this.running = running;
@@ -36,7 +37,6 @@ class HomePrefixTable {
   // Resolves whether the table was read this time: a line waiting on a read that brought
   // nothing must fall to the main window instead of asking again for itself.
   async _read(controller, why) {
-    if (this.kind !== 'mousecrew') return false;
     if (!controller || !this.current(controller)) {
       if (why) this.say('warn', `单号前缀读取作废${this._note(why)}：家桥没连着`);
       return false;
@@ -50,7 +50,7 @@ class HomePrefixTable {
       if (!Array.isArray(projects) || projects.some(row => typeof row?.prefix !== 'string' || !/^[A-Z]{2,5}$/.test(row.prefix))) {
         throw new Error('invalid_projects');
       }
-      this.list.splice(0, this.list.length, ...new Set(projects.map(row => row.prefix)));
+      this.list.splice(0, this.list.length, ...new Set([...this.configured, ...projects.map(row => row.prefix)]));
       this.failed = false;
       return true;
     } catch (error) {

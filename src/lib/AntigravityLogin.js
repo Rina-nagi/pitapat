@@ -5,24 +5,21 @@ const runCommand = require('./run-command');
 const ExecutableLocator = require('./ExecutableLocator');
 const acpTerminalCommand = require('./acp-terminal-command');
 const { acpNotInstalled, acpModelsUnavailable } = require('./acp-login-table');
+const AcpModelCatalog = require('./AcpModelCatalog');
+const queryModels = require('./acp-antigravity-models');
 
 const INSTALL_URL = 'https://antigravity.google/docs/getting-started';
 const MODELS_ARGS = ['models'];
 
-function modelsFromList(text) {
-  const models = [];
-  for (const rawLine of String(text).split(/\r?\n/)) {
-    const line = rawLine.replace(/\r$/, '');
-    if (line.trim() === '') continue;
+function verifyLoginModels(text) {
+  let count = 0;
+  for (const line of String(text).split(/\r?\n/)) {
+    if (!line.trim()) continue;
     const tab = line.indexOf('\t');
-    if (tab === -1) throw new Error('model line has no tab');
-    const id = line.slice(0, tab);
-    if (!id.trim()) throw new Error('model line has an empty id');
-    const display = line.slice(tab + 1);
-    models.push({ id, name: display.trim() ? display : id, thinkingLevels: [], contextWindow: null });
+    if (tab < 0 || !line.slice(0, tab).trim()) throw new Error('Antigravity login check returned invalid models.');
+    count++;
   }
-  if (models.length === 0) throw new Error('model list is empty');
-  return models;
+  if (!count) throw new Error('Antigravity login check returned no models.');
 }
 
 class AntigravityLogin {
@@ -32,6 +29,7 @@ class AntigravityLogin {
     statusTimeoutMs = 10_000,
     modelsTimeoutMs = 20_000,
     description = {},
+    dataDir,
   } = {}) {
     if (!description || typeof description.command !== 'string' || !description.command.trim()) {
       throw new TypeError('Antigravity command is required');
@@ -44,6 +42,7 @@ class AntigravityLogin {
     this.run = run;
     this.statusTimeoutMs = statusTimeoutMs;
     this.modelsTimeoutMs = modelsTimeoutMs;
+    this.catalog = AcpModelCatalog.for({ dataDir, provider: this.providerId, probe: queryModels, timeoutMs: modelsTimeoutMs });
     this.lifetime = new AbortController();
     this.closed = false;
     this.command = null;
@@ -113,7 +112,7 @@ class AntigravityLogin {
     let loggedIn = false;
     if (command) {
       try {
-        await this._run(command, MODELS_ARGS, this.statusTimeoutMs);
+        verifyLoginModels(await this._run(command, MODELS_ARGS, this.statusTimeoutMs));
         loggedIn = true;
       } catch (error) {
         if (error?.code === 'login_cancelled') throw error;
@@ -137,18 +136,15 @@ class AntigravityLogin {
     const command = await this._locate(signal);
     this._throwIfStopped(signal);
     if (!command) throw this._notInstalled();
-    let stdout;
-    try {
-      stdout = await this._run(command, MODELS_ARGS, this.modelsTimeoutMs);
-    } catch (error) {
-      if (error?.code === 'login_cancelled') throw error;
+    try { return await this.catalog.read(command); }
+    catch (error) {
+      this._throwIfStopped(signal);
       throw this._modelsUnavailable(error);
     }
-    try {
-      return modelsFromList(stdout);
-    } catch (error) {
-      throw this._modelsUnavailable(error);
-    }
+  }
+
+  acceptsModel(id) {
+    return /^gemini-4-hydrogen-(low|medium|high|xhigh)$/.test(id);
   }
 
   destroy() {
@@ -156,6 +152,7 @@ class AntigravityLogin {
     this.closed = true;
     this.lifetime.abort();
     this.locator.destroy?.();
+    return this.catalog.destroy();
   }
 }
 

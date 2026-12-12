@@ -19,7 +19,7 @@ class BackgroundLedger {
       value = JSON.parse(fs.readFileSync(this.file, 'utf8'));
     } catch (error) {
       if (error.code === 'ENOENT') return [];
-      throw new Error(`background ledger read failed: ${error.message}`);
+      throw new Error(`background ledger read failed: ${error.code || 'invalid JSON'}`);
     }
     if (!value || value.version !== 1 || !Array.isArray(value.tasks)) {
       throw new Error('background ledger has an invalid schema');

@@ -5,25 +5,25 @@
     "desktop/main/HubService.js": 357,
     "desktop/main/ServerProcess.js": 308,
     "desktop/main/SshConnection.js": 864,
-    "desktop/main/TerminalService.js": 341,
-    "desktop/renderer/src/LoginFlow.js": 560,
-    "desktop/renderer/src/main.jsx": 363,
+    "desktop/main/TerminalService.js": 336,
+    "desktop/renderer/src/LoginFlow.js": 549,
+    "desktop/renderer/src/main.jsx": 362,
     "desktop/renderer/src/messages.js": 320,
-    "desktop/renderer/src/useCrew.js": 676,
+    "desktop/renderer/src/useCrew.js": 668,
     "kit/import/readSessionTail.js": 390,
     "src/config.js": 319,
     "src/lib/LoginService.js": 356,
-    "src/lib/agent-runtime.js": 1789,
-    "src/lib/handoff-prewrite.js": 313,
+    "src/lib/agent-runtime.js": 1777,
+    "src/lib/handoff-prewrite.js": 312,
     "src/lib/meeting-service.js": 550,
     "src/lib/quota-swap.js": 345,
     "src/lib/runners/claude.js": 404,
-    "src/lib/runners/pi.js": 474,
+    "src/lib/runners/pi.js": 468,
     "src/lib/sidecar.js": 515,
     "src/lib/telegram-bot-bridge.js": 350,
-    "src/routes/agents.js": 1006,
+    "src/routes/agents.js": 994,
     "src/routes/orders.js": 357,
-    "src/server.js": 348
+    "src/server.js": 332
   },
   "函数": {
     "bin/mousecrew-recall.js": {
@@ -66,7 +66,7 @@
       "WindowsTerminalEnvironment": 48
     },
     "desktop/main/index.js": {
-      "startApplication › app.whenReady().then()": 83
+      "startApplication › app.whenReady().then()": 76
     },
     "desktop/renderer/mobile/MobileApp.jsx": {
       "ConnectedApp": 79
@@ -105,7 +105,7 @@
     "desktop/renderer/src/useCrew.js": {
       "useCrew": 75,
       "useCrew › useEffect()": 46,
-      "useCrew › useEffect() › client.subscribe()": 44
+      "useCrew › useEffect() › client.subscribe()": 41
     },
     "desktop/renderer/src/useOnboardingLogin.js": {
       "useOnboardingLogin › finish": 59
@@ -129,7 +129,7 @@
       "stopWindowsProcessTree": 59
     },
     "kit/core/background/task-manager.js": {
-      "BackgroundTaskManager.run": 79
+      "BackgroundTaskManager.run": 74
     },
     "kit/core/background/windowsProcessStop.js": {
       "windowsProcessStop": 62
@@ -244,9 +244,6 @@
     "src/lib/memory-recall.js": {
       "createMemoryRecall › rawPhase": 54
     },
-    "src/lib/mouse-replacement.js": {
-      "createMouseReplacement › prepare": 42
-    },
     "src/lib/nudge.js": {
       "runNudgeRound": 46
     },
@@ -277,7 +274,7 @@
       "SessionLedger.load": 54
     },
     "src/lib/session-wash.js": {
-      "washSession": 151
+      "washSession": 140
     },
     "src/lib/side-collect-report.js": {
       "createSideCollectReport › report": 90
@@ -302,9 +299,6 @@
     "src/lib/thread-two-kinds-local.js": {
       "migrate": 51
     },
-    "src/lib/wash-failure.js": {
-      "createHomeFailureReporter › report": 53
-    },
     "src/lib/window-validation.js": {
       "validateWindowRow": 58
     },
@@ -321,13 +315,13 @@
       "createAgentsRouter": 165,
       "createAgentsRouter › applyWindowSettings": 68,
       "createAgentsRouter › router.post('/api/agents/:id/archive')": 128,
-      "createAgentsRouter › router.post('/api/agent/:id/chat')": 47
+      "createAgentsRouter › router.post('/api/agent/:id/chat')": 42
     },
     "src/routes/crew-mcp.js": {
       "callTool": 89
     },
     "src/routes/home-data.js": {
-      "createHomeDataRouter": 56
+      "createHomeDataRouter": 55
     },
     "src/routes/mobile.js": {
       "createMobileRouter › serve": 42
@@ -340,10 +334,10 @@
     },
     "src/routes/workspaces.js": {
       "createWorkspacesRouter › router.post('/api/workspaces/:id/archive')": 47,
-      "createWorkspacesRouter › router.post('/api/workspace-archives/:id/restore')": 47
+      "createWorkspacesRouter › router.post('/api/workspace-archives/:id/restore')": 46
     },
     "src/server.js": {
-      "build": 103
+      "build": 98
     }
   },
   "嵌套": {

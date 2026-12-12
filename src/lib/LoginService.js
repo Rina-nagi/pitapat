@@ -410,7 +410,7 @@ class LoginService {
         if (controller.signal.aborted) throw cancelledError();
         if (provider === 'claude') (this.active && (this.active.inheriting = true), args.inheritWarning = await require('./claude-account-inherit').inheritClaudeSettings({ inherit: inheritClaudeSettings, targetDirectory: claudeConfigDir, signal: controller.signal }), this.active && (this.active.inheriting = false), this.completed({ provider, configDir: claudeConfigDir }));
         if (controller.signal.aborted) throw Object.assign(cancelledError(), args.inheritWarning ? { inheritWarning: args.inheritWarning } : {});
-        Object.assign(body, runner === 'acp' ? Object.fromEntries(Object.entries(options).filter(([key]) => ['workDir', 'permissions'].includes(key))) : options);
+        Object.assign(body, runner === 'acp' ? Object.fromEntries(Object.entries(options).filter(([key]) => ['workDir', 'permissions', 'effort'].includes(key))) : options);
         if (provider !== 'claude' && options.model && body.pi) body.pi.model = options.model;
         if (args.windowId) {
           this.active.phase = 'switching';
@@ -486,8 +486,8 @@ class LoginService {
     }
     this.pi.destroy?.();
     this.claude.destroy?.();
-    Object.values(this.acp).forEach(owner => owner.destroy?.());
     this.listeners.clear();
+    return Promise.all(Object.values(this.acp).map(owner => owner.destroy?.()));
   }
 }
 

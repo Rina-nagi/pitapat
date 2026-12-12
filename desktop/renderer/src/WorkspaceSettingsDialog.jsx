@@ -13,6 +13,7 @@ import WorkspaceConversationRelay from './WorkspaceConversationRelay.jsx';
 import WorkspaceFallback from './WorkspaceFallback.jsx';
 import WorkspaceDocs from './WorkspaceDocs.jsx';
 import WorkspaceHooks from './WorkspaceHooks.jsx';
+import WorkspaceMcpTab from './WorkspaceMcpTab.jsx';
 import { EditableAvatar } from './EditableIdentity.jsx';
 import { profileError } from './profileActions.js';
 import deviceAccess from './linkedDeviceAccess.mjs';
@@ -60,7 +61,7 @@ function CompanionSwitch({ workspace, onSave, disabled, onSavingChange }) {
   </section>;
 }
 
-export default function WorkspaceSettingsDialog({ workspace, windowNames, sideDirectory, avatar, client, devices, deviceClient, overrideWindows, windowId, sideWindowWorkspaces, refreshSideWindows, onSave, onSaveAvatar, hasNonLocalWindows, onArchive, onClose, disabled, backLabel, environmentNote, docsNotice, docsKey = 0, otherDevices, removedFrom = '侧栏', leaveRef, tabOrientation, onOpenFile, openSection }) {
+export default function WorkspaceSettingsDialog({ workspace, windowNames, sideDirectory, avatar, client, devices, deviceClient, overrideWindows, windowId, sideWindowWorkspaces, refreshSideWindows, onSave, onSaveAvatar, hasNonLocalWindows, onArchive, onClose, disabled, backLabel, environmentNote, docsNotice, docsKey = 0, otherDevices, removedFrom = '侧栏', leaveRef, tabOrientation, onOpenFile, openSection, mcp }) {
   const access = deviceAccess[client?.device?.()?.kind];
   const initial = useRef({ displayName: workspace.displayName || workspace.id, mouseName: workspace.mouseName || '' });
   const [displayName, setDisplayName] = useState(initial.current.displayName);
@@ -74,8 +75,8 @@ export default function WorkspaceSettingsDialog({ workspace, windowNames, sideDi
   } });
   const [discard, setDiscard] = useState(null), [exportStatus, setExportStatus] = useState('');
   const [section, setSection] = useState(SECTION_TABS[openSection] || 'basic');
-  const showFallback = access?.fallback.allowed !== false, showEnvironment = access?.environment.allowed !== false, showHooks = access?.hooks.allowed !== false;
-  const sections = [['basic', '基本信息'], ['side', '副窗设置'], ...(showFallback || showEnvironment ? [['model', '模型和环境']] : []), ['prompt', '系统提示词'], ...(showHooks ? [['hooks', 'Hook']] : []), ['data', '数据管理']];
+  const showFallback = access?.fallback.allowed !== false, showEnvironment = access?.environment.allowed !== false, showHooks = access?.hooks.allowed !== false, showMcp = !!mcp && access?.mcp.allowed !== false;
+  const sections = [['basic', '基本信息'], ['side', '副窗设置'], ...(showFallback || showEnvironment ? [['model', '模型和环境']] : []), ['prompt', '系统提示词'], ...(showHooks ? [['hooks', 'Hook']] : []), ...(showMcp ? [['mcp', 'MCP']] : []), ['data', '数据管理']];
   const panel = id => tabPanel('workspace-settings', id, section);
   useEffect(() => () => { owner.current = null; }, []);
   const acquire = kind => {
@@ -159,6 +160,9 @@ export default function WorkspaceSettingsDialog({ workspace, windowNames, sideDi
     </section>
     {showHooks && <section {...panel('hooks')}>
     {section === 'hooks' && <WorkspaceHooks client={client} workspaceId={workspace.id} deviceId={client.deviceId} onOpenFile={openFileOutside} />}
+    </section>}
+    {showMcp && <section {...panel('mcp')}>
+    {section === 'mcp' && <WorkspaceMcpTab client={client} workspace={workspace} workspaces={mcp.workspaces} disabled={disabled || !!busy || confirming} onOpenGlobalSettings={() => leave(() => { onClose(); mcp.onOpenGlobalSettings(); })} />}
     </section>}
     <section {...panel('data')}>
     {client?.bridge?.exportConversation && <div><Button disabled={disabled || !!busy || confirming} busy={busy === 'export'} onClick={exportOriginals}>导出原话</Button>{exportStatus && <p className="settings-note" role="status">{exportStatus}</p>}</div>}

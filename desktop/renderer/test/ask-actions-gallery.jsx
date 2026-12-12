@@ -6,6 +6,7 @@ import MobileDashboard from '../mobile/MobileDashboard.jsx';
 import { useSubmitEach } from '../src/useSubmit.js';
 import { createAskReplyDraft } from '../src/board/useAskReply.js';
 import { api as baseApi, noop, projects, asks, detail, agents, workspaces } from './board-frame-fixture.mjs';
+const boardKept = { tops: new WeakMap(), maps: new WeakMap() };
 
 const query = new URLSearchParams(location.search), kind = query.get('case'), mobile = query.get('platform') === 'mobile';
 let pending = asks.slice(0, 2).map((ask, index) => ({ ...ask, asker: { window: 'frontend', name: '前端鼠' },
@@ -45,7 +46,7 @@ function Gallery() {
     setBoardData(current => ({ ...current, revision: current.revision + 1, undelivered: { ...current.undelivered, [ask.id]: missed } }));
   };
   let content;
-  if (mobile) content = <MobileDashboard view="work" active client={{ api }} crew={{ agents, workspaces }} connected boardTop={boardTop} boardAsk={boardAsk} boardTab={tab} onBoardTab={setTab} boardData={boardData} onOpenThread={name => setTop({ kind: 'thread', name })} onReply={setAsk} onDraftChange={onDraftChange} replySubmit={replySubmit} onBack={() => setAsk(null)} onSent={onSent} onConflict={refresh} />;
+  if (mobile) content = <MobileDashboard view="work" active boardKept={boardKept} client={{ api }} crew={{ agents, workspaces }} connected boardTop={boardTop} boardAsk={boardAsk} boardTab={tab} onBoardTab={setTab} boardData={boardData} onOpenThread={name => setTop({ kind: 'thread', name })} onReply={setAsk} onDraftChange={onDraftChange} replySubmit={replySubmit} onBack={() => setAsk(null)} onSent={onSent} onConflict={refresh} />;
   else if (kind === 'inspector') content = <aside style={{ width: 360, height: '100%' }}><InspectorThreads api={api} agents={agents} workspaces={workspaces} sideWindows={[]} avatars={{}} onOpenBoard={noop} /></aside>;
   else content = <div className="conversation-pane" style={{ width: kind === 'narrow' ? 370 : '100%', height: '100%', minHeight: 0 }}><BoardPage api={api} active route={route} onRoute={setRoute} workspaces={workspaces} agents={agents} sideWindows={[]} queued={[]} sideWindowWorkspaces={[]} refreshSideWindows={noop} onOpenWindow={noop} onNotice={noop} onShowWorkspace={noop} orders={[]} isLocal /></div>;
   return <main className={mobile ? 'mobile-shell' : ''} style={{ height: '100dvh', padding: mobile || kind === 'narrow' ? 0 : 24, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>{content}</main>;

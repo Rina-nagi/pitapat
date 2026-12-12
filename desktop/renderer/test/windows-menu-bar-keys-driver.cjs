@@ -12,6 +12,7 @@ const buildMenu = require(path.join(MAIN, 'buildMenu.js'));
 const createMainWindow = require(path.join(MAIN, 'createMainWindow.js'));
 const BrowserPopout = require(path.join(MAIN, 'BrowserPopout.js'));
 const BrowserController = require(path.join(MAIN, 'BrowserController.js'));
+const CallWindow = require(path.join(MAIN, 'CallWindow.js'));
 const config = JSON.parse(process.argv[2]);
 
 function line(tag, value) {
@@ -140,7 +141,7 @@ async function run() {
   // 菜单栏那次点击是在 Electron 原生那层接的，页面上、驱动里都看不见它到底有没有被调到。
   // 把「关闭窗口」那一条的 click 包一层只记一下，看 Ctrl+W 红的时候是根本没走到菜单，
   // 还是走了、传进来的窗不对（或者传对了但没关成）。
-  const applicationMenu = buildMenu(server);
+  const applicationMenu = buildMenu(server, new CallWindow({ mini: { onPress() {}, start() {}, update() {}, avatar() {}, stop() {} } }));
   const closeItem = applicationMenu.items.find(item => item.label === '窗口')?.submenu?.items.find(item => item.label === '关闭窗口');
   const menuClicks = [];
   if (closeItem) {

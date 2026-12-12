@@ -7,7 +7,8 @@ export const PROVIDER_RUNNERS = Object.freeze({ claude: 'claude', ...Object.from
 export function providerRunner(provider) { return Object.hasOwn(PROVIDER_RUNNERS, provider) ? PROVIDER_RUNNERS[provider] : 'pi'; }
 export function providerUsesPoints(provider) { return Object.hasOwn(ACP_PROVIDERS, provider) && ACP_PROVIDERS[provider].billing === 'points'; }
 export function providerWakeItems(provider) { return providerRunner(provider) !== 'acp'; }
-export function effortLevels(provider) { return Object.hasOwn(ACP_PROVIDERS, provider) ? [...ACP_PROVIDERS[provider].efforts] : provider === 'claude' ? CLAUDE_EFFORTS : PI_EFFORTS; }
+export function effortLevels(provider, model) { return Object.hasOwn(ACP_PROVIDERS, provider) ? [...(model?.thinkingLevels || [])] : provider === 'claude' ? CLAUDE_EFFORTS : PI_EFFORTS; }
+export function validEffort(effort, runner) { return runner === 'acp' ? effort === '' || typeof effort === 'string' && /^[a-z][a-z0-9_-]{0,31}$/.test(effort) : EFFORTS.includes(effort); }
 export function parseExtraArgs(value = '') {
   if (Array.isArray(value)) {
     if (value.some(v => typeof v !== 'string' || v.includes('\0'))) throw new TypeError('Extra arguments must contain strings without NUL characters.');
@@ -72,7 +73,7 @@ export function launchOptions(input = {}) {
     out.model = input.model.trim();
   }
   if (input.effort !== undefined) {
-    if (!EFFORTS.includes(input.effort)) throw new TypeError('Choose a supported effort level.');
+    if (!validEffort(input.effort, input.runner || providerRunner(input.provider))) throw new TypeError('Choose a supported effort level.');
     out.effort = input.effort;
   }
   if (input.extraArgs !== undefined) out.extraArgs = validateExtraArgs(input.extraArgs);
@@ -88,7 +89,7 @@ export function launchPreview(input) {
   const args = acp ? [acp.command, ...acp.args] : input.provider === 'claude' ? ['claude'] : ['pi', '--provider', input.provider];
   const model = options.model || (input.provider === 'claude' ? '' : input.selectedModel);
   if (model && (!acp || acp.modelAtSpawn)) args.push('--model', model);
-  if (options.effort) args.push(input.provider === 'claude' ? '--effort' : '--thinking', options.effort);
+  if (options.effort && (!acp || acp.effortArg)) args.push(acp?.effortArg || (input.provider === 'claude' ? '--effort' : '--thinking'), options.effort);
   if (input.provider === 'claude' && options.permissions === 'never') args.push('--dangerously-skip-permissions');
   if (acp && options.permissions === 'never') args.push(...acp.neverArgs);
   args.push(...(options.extraArgs || []));

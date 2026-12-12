@@ -1,6 +1,7 @@
 'use strict';
 
 const { todoReminder } = require('./todo-state');
+const { externalTurnStarted } = require('./auto-wash-pause');
 
 const heldFlows = new WeakMap();
 
@@ -71,6 +72,8 @@ function consumePrefixes(runtime, job, snapshot) {
 function write(runtime, job) {
   if (!job._restartReplay) job._restartReplay = snapshotPrompt(runtime, job);
   const snapshot = job._restartReplay;
+  runtime.runner.setPromptSource?.(job.opts);
+  externalTurnStarted(runtime);
   runtime._writeMessage(snapshot.prompt, snapshot.attachments,
     (...args) => notifyWritten(job, snapshot, args));
 }
@@ -126,6 +129,29 @@ function recover(runtime, outcome, detail, partialDetail = detail) {
 function beforeExit(runtime, detail) {
   if (eligible(runtime, runtime.currentJob)) recover(runtime, 'process-lost', `${detail} mid-turn`);
   runtime._requeueInterjections(detail);
+}
+
+function abort(runtime, origin) {
+  const event = { agent: runtime.name, origin };
+  if (!runtime._activeTurn() || !['busy', 'waiting_approval'].includes(runtime.state)) {
+    runtime.emit('abort', { ...event, pendingOnly: true });
+    return { ok: false, reason: 'idle' };
+  }
+  if (typeof runtime.runner.abort !== 'function') return { ok: false, reason: 'unsupported' };
+  if (!runtime.proc) return { ok: false, reason: 'idle' };
+  const turn = runtime._activeTurn();
+  if (turn) Object.assign(turn, { _interrupted: true, _interruptedBy: origin });
+  runtime.emit('abort', event);
+  runtime._cancelApprovals();
+  runtime._setState('busy');
+  runtime.runner.abort(runtime.proc);
+  return { ok: true };
+}
+
+function releaseWashStop(runtime) {
+  const released = runtime._sessionChangeLock.releaseWashStop();
+  if (released) runtime._drainQueue();
+  return released;
 }
 
 function stop(runtime) {
@@ -224,6 +250,7 @@ function settleFailedTurn(runtime, job, signal) {
     && runtime._loginFailureRecovery?.matches?.(signal.message) === true;
   const message = loginFailure ? job._loginRecoveryMessage : signal.message;
   const error = new Error(message);
+  if (signal.code) error.code = signal.code;
   if (signal.reported) error.reported = true;
   runtime._attachTurnError(error, job);
   runtime._logTurnEnd(job, 'failed', message,
@@ -234,5 +261,5 @@ function settleFailedTurn(runtime, job, signal) {
 
 module.exports = {
   enqueue, withInterjections, observe, write, accept, consumePrefixes, recover,
-  beforeExit, settle, stop, recoverLoginFailure, settleFailedTurn, emitFlow,
+  beforeExit, settle, stop, abort, releaseWashStop, recoverLoginFailure, settleFailedTurn, emitFlow,
 };

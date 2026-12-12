@@ -42,7 +42,7 @@ function envControls(scope) {
     edit: (kind, value, n = 1) => type(controls.input(kind, n), value),
     inputs: () => scope().querySelectorAll('input').length,
     controls: () => [...scope().querySelectorAll('input, button')],
-    async add(name = 'EXAMPLE', value = 'sample') { await click(controls.button('加一项')); await controls.edit('name', name, rowCount('name')); await controls.edit('value', value, rowCount('value')); },
+    async add(name = 'EXAMPLE', value = 'sample') { await click(controls.button('添加环境变量')); await controls.edit('name', name, rowCount('name')); await controls.edit('value', value, rowCount('value')); },
     async save() { await click(controls.button('保存环境变量')); await settled(); },
   };
   return controls;
@@ -115,7 +115,7 @@ test('read once, show scope, empty list, dirty comparison, full replacement and 
   assert.match(e.root.textContent, /已保存。/); assert.equal(e.button('保存环境变量').disabled, true);
   await e.edit('value', 'two'); assert.equal(e.button('保存环境变量').disabled, false); await e.edit('value', 'one'); assert.equal(e.button('保存环境变量').disabled, true);
   await e.edit('name', 'BETA'); assert.equal(e.button('保存环境变量').disabled, false); await e.edit('name', 'ALPHA'); assert.equal(e.button('保存环境变量').disabled, true);
-  await click(e.button('删掉')); await e.save(); assert.deepEqual(e.calls.at(-1)[1].body, { env: {} }); assert.equal(e.button('保存环境变量').disabled, true);
+  await click(e.button('删除第 1 项')); await e.save(); assert.deepEqual(e.calls.at(-1)[1].body, { env: {} }); assert.equal(e.button('保存环境变量').disabled, true);
 });
 
 test('secret gate: hidden by default, only selected input reveals, remount hides, no text/storage/console/error leaks', async t => {
@@ -144,7 +144,7 @@ test('rules come only from response: names, prefix, pattern and all three limits
   const e = await ready(t, { readRules: { ...rules, reservedNames: ['NEW_BLOCK'], reservedPrefixes: ['PRIVATE_'], maxEntries: 2 } });
   await e.add('HOME'); assert.equal(e.button('保存环境变量').disabled, false);
   await e.edit('name', 'NEW_BLOCK'); assert.match(e.root.textContent, /NEW_BLOCK 是 Pitapat /); await e.edit('name', 'PRIVATE_X'); assert.match(e.root.textContent, /PRIVATE_X 是 Pitapat /);
-  await e.edit('name', 'HOME'); await e.add('SECOND'); assert.equal(e.button('加一项').disabled, true); assert.match(e.root.textContent, /最多 2 项/); await click(e.button('加一项')); assert.equal(e.inputs(), 4); await e.unmount();
+  await e.edit('name', 'HOME'); await e.add('SECOND'); assert.equal(e.button('添加环境变量').disabled, true); assert.match(e.root.textContent, /最多 2 项/); await click(e.button('添加环境变量')); assert.equal(e.inputs(), 4); await e.unmount();
   const alternate = await ready(t, { readRules: { ...rules, namePattern: '^[a-z]+$', nameMaxLength: 3, valueMaxLength: 2 } });
   await alternate.add('abc', 'ok'); assert.equal(alternate.button('保存环境变量').disabled, false);
   await alternate.edit('name', 'ABC'); assert.match(alternate.root.textContent, /格式不合规/); await alternate.edit('name', 'abcd'); assert.match(alternate.root.textContent, /名字最多 3/);
@@ -153,8 +153,8 @@ test('rules come only from response: names, prefix, pattern and all three limits
 
 test('too many returned entries are editable but cannot save until reduced', async t => {
   const e = await ready(t, { env: { A: 'a', B: 'b', C: 'c' }, readRules: { ...rules, maxEntries: 2 } });
-  assert.match(e.root.textContent, /最多 2 项，请删掉多出的项/); await e.edit('value', 'changed'); assert.equal(e.button('保存环境变量').disabled, true);
-  await click(e.button('删掉')); assert.equal(e.button('保存环境变量').disabled, false);
+  assert.match(e.root.textContent, /最多 2 项，请删除多出的项/); await e.edit('value', 'changed'); assert.equal(e.button('保存环境变量').disabled, true);
+  await click(e.button('删除第 1 项')); assert.equal(e.button('保存环境变量').disabled, false);
 });
 
 for (const [label, broken] of [
@@ -178,7 +178,7 @@ for (const [label, error, expected] of [
 ]) test(`read failure stays closed without retry: ${label}`, async t => {
   const e = await ready(t, { get: async () => { throw error; } }); assert.deepEqual([...e.root.querySelectorAll('[role="alert"]')].map(node => node.textContent), [expected]);
   if (typeof error.status !== 'number') assert.doesNotMatch(e.root.textContent, /[A-Za-z]/);
-  assert.ok(!e.button('加一项'), 'no row can be added'); assert.ok(!e.button('保存环境变量'), 'nothing to save');
+  assert.ok(!e.button('添加环境变量'), 'no row can be added'); assert.ok(!e.button('保存环境变量'), 'nothing to save');
   await e.render({ disabled: true }); await e.render({ disabled: false }); assert.equal(e.calls.length, 1);
 });
 
@@ -222,7 +222,7 @@ test('shared acquisition rejects double click before rerender; local controls ar
   await act(async () => { stale.click(); stale.click(); });
   assert.equal(e.calls.filter(([, options]) => options?.method === 'PUT').length, 1);
   assert.ok(e.controls().every(node => node.disabled));
-  await e.edit('value', 'ignored'); await click(e.button('删掉')); await click(e.button('显示')); await click(e.button('加一项'));
+  await e.edit('value', 'ignored'); await click(e.button('删除第 1 项')); await click(e.button('显示')); await click(e.button('添加环境变量'));
   assert.equal(e.input('value').value, 'sample'); assert.equal(e.input('value').type, 'password');
   await settled(() => write.resolve({ env: { EXAMPLE: 'sample' }, restart: [] })); assert.equal(e.button('保存环境变量').disabled, true);
 });
@@ -316,7 +316,7 @@ for (const kind of ['local', 'ssh']) test(`workspace local handle on ${kind} dev
   const d = await dialogView(t, { ...parentProps, client, hasNonLocalWindows: true });
   assert.ok(d.envRoot(), 'the workspace dialog mounts the environment editor');
   assert.deepEqual(reads, [route], 'the editor reads this window through the dialog client');
-  assert.equal(d.env.button('加一项').disabled, false);
+  assert.equal(d.env.button('添加环境变量').disabled, false);
   assert.match(d.root.textContent, /不在这台电脑上的窗口不带/);
   await d.render({ windowId: 'replacement' });
   assert.deepEqual(reads, [route, '/api/agents/replacement/env']);
@@ -337,7 +337,7 @@ test('parent shared lock: env save locks close/Escape/cancel/name/avatar/archive
   assert.equal(button(w.root, '保存名字').disabled, true);
   await w.submitName(); await click(button(editor, '保存头像')); await settled(); assert.match(editor.textContent, /正在保存，请稍后再试/); assert.equal(saves, 0);
   await settled(() => write.resolve({ env: { EXAMPLE: 'sample' }, restart: [] })); assert.equal(w.closeButton().disabled, false); await click(w.closeButton()); assert.equal(closed, 1);
-  assert.equal(w.env.button('加一项').disabled, false); assert.equal(w.parentAlerts().length, 0, 'the dialog itself raises no alert');
+  assert.equal(w.env.button('添加环境变量').disabled, false); assert.equal(w.parentAlerts().length, 0, 'the dialog itself raises no alert');
 });
 
 for (const action of ['name', 'avatar', 'side-limit']) test(`parent ${action} save disables env and retains draft`, async t => {
@@ -352,7 +352,7 @@ for (const action of ['name', 'avatar', 'side-limit']) test(`parent ${action} sa
   assert.ok(w.env.controls().every(node => node.disabled), 'the parent save disables every environment control');
   await click(envSave); assert.equal(w.calls.length, 1);
   await settled(() => request.resolve({ workspace: 'desk', limit: 3, awake: 1 }));
-  assert.equal(w.env.button('加一项').disabled, false); assert.equal(w.envRoot().querySelector('p[role="status"]').textContent, ''); assert.equal(w.env.input('value').value, 'unchanged');
+  assert.equal(w.env.button('添加环境变量').disabled, false); assert.equal(w.envRoot().querySelector('p[role="status"]').textContent, ''); assert.equal(w.env.input('value').value, 'unchanged');
 });
 
 for (const phase of ['reading', 'failed', 'clean', 'dirty']) test(`parent and child close safely in ${phase}`, async t => {

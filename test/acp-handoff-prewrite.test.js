@@ -22,7 +22,8 @@ const AcpHandoffPrewrite = require('../src/lib/acp-handoff-prewrite');
 const washSession = require('../src/lib/session-wash');
 const readChatTail = require('../src/lib/chat-tail');
 const washDirectories = require('../kit/core/wash-dirs/washDirectories');
-const { createWindowsCommand, createWindowsProcessTracker, normalCommandTimeoutMs } = require('./windows-fake-command');
+const { createWindowsProcessTracker, normalCommandTimeoutMs } = require('./windows-fake-command');
+const createFixtureCommand = require('./fixture-command.cjs');
 const { temporaryRoot } = require('./server-cli-fixture.cjs');
 const acpHomeEnv = require('./fixtures/acp-home-env.cjs');
 
@@ -50,10 +51,7 @@ function fixture(t, { provider = 'kiro', control = {}, compactKind } = {}) {
   fs.mkdirSync(work);
   const controlFile = path.join(dir, 'control.json'), wire = path.join(dir, 'wire.jsonl');
   const fake = FAKES[provider];
-  const command = process.platform === 'win32'
-    ? createWindowsCommand(dir, fake.name, `require(${JSON.stringify(fake.file)});\n`)
-    : path.join(dir, fake.name);
-  if (process.platform !== 'win32') { fs.copyFileSync(fake.file, command); fs.chmodSync(command, 0o700); }
+  const command = createFixtureCommand(dir, fake.name, fake.file);
   const tracking = createWindowsProcessTracker(t, command);
   fs.writeFileSync(controlFile, JSON.stringify({ model: 'fixture-current', window: 200000, percentage: 8.17,
     marker: 'PREWRITTEN-MARKER', handoffCarriesTurns: true, ...control }));
@@ -125,9 +123,9 @@ function fixture(t, { provider = 'kiro', control = {}, compactKind } = {}) {
       const names = provider === 'kiro' ? [`${id}.json`, `${id}.jsonl`] : [path.join('conversations', `${id}.db`)];
       return Object.fromEntries(names.map(name => [name, hash(path.join(r.dataRoot, name))]));
     },
-    say(role, content, ts) {
+    say(role, content, ts, metadata = {}) {
       r.store.msg.insert.run('dm-k1', role, content, new Date(ts).toISOString(),
-        JSON.stringify({ localSessionId: r.rt.localSessionId }));
+        JSON.stringify({ ...metadata, localSessionId: r.rt.localSessionId }));
     },
     async warm() {
       await r.rt.send('warm-up');
@@ -155,8 +153,10 @@ for (const provider of ['kiro', 'antigravity']) {
     const original = r.rt.sessionId;
     const before = r.originalFiles(original);
     r.say('user', '复制之前那句', Date.now() - 1000);
+    const asked = Date.now();
     r.enableAuto();
     const copyId = await until(() => r.loadedCopy(), () => r.logs);
+    const copied = Date.now();
     assert.notEqual(copyId, original);
     assert.match(copyId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     let washing;
@@ -180,7 +180,9 @@ for (const provider of ['kiro', 'antigravity']) {
     assert.ok(head.includes('PREWRITTEN-MARKER'), 'the opening handoff is the prewritten one');
     assert.ok(!head.includes('FOREGROUND-MARKER'));
     assert.ok(head.includes('上文：warm-up'), 'written inside the copy, which carried the earlier turns');
-    assert.ok(head.includes(readChatTail.HEADER));
+    assert.ok([asked, copied].some(at => head.includes(readChatTail.headerAfter(at))),
+      'the last words say they are newer than the handoff, and from what minute');
+    assert.ok(!head.includes(readChatTail.HEADER), 'not marked as reference only');
     assert.ok(head.includes('复制之后那句'), 'the last words said after the copy follow the handoff');
     assert.ok(!head.includes('复制之前那句'), 'what the copy already held is not carried twice');
     const handoffPrompts = r.prompts().filter(prompt => prompt.text.includes('存到'));
@@ -536,8 +538,32 @@ test('kiro: more said after the copy than a wash carries drops the prewrite; the
   const head = r.head();
   assert.ok(head.includes('FOREGROUND-MARKER'), 'the stale prewrite is not used; the window writes the handoff');
   assert.ok(!head.includes('PREWRITTEN-MARKER'));
-  assert.ok(r.logs.some(message => /交接预写已作废：预写之后的原话超过/.test(message)), r.logs.join('\n'));
+  assert.ok(r.logs.some(message => /交接预写已作废：预写之后的原话和工具活一共超过/.test(message)), r.logs.join('\n'));
   assert.ok(head.includes(tail), 'the newest words still follow the handoff');
+  await until(() => r.copyLeft(copyId).length === 0 && r.ledger().length === 0,
+    () => ({ left: r.copyLeft(copyId), ledger: r.ledger() }));
+});
+
+test('kiro: a short reply after the copy with a long tool result drops the prewrite; the window writes the handoff and carries only the talk', async t => {
+  const r = fixture(t);
+  await r.warm();
+  r.enableAuto();
+  await until(() => r.ready(), () => ({ logs: r.logs, failures: r.failures }));
+  const copyId = r.loadedCopy();
+  r.say('user', '复制以后只说了一句', Date.now());
+  const tool = { type: 'tool', id: 'tool-1', name: 'shell', input: { command: 'cat big.log' },
+    output: '出'.repeat(readChatTail.DEFAULT_KEEP_RECENT_TOKENS * 4), status: 'done' };
+  r.say('assistant', '看完了', Date.now(), { turn: { items: [tool] } });
+  r.configure({ marker: 'FOREGROUND-MARKER' });
+  const result = await r.wash();
+  assert.equal(result.status, 'done', JSON.stringify(result));
+  const head = r.head();
+  assert.ok(head.includes('FOREGROUND-MARKER'), 'the tool work after the copy makes the prewrite stale; the window writes the handoff');
+  assert.ok(!head.includes('PREWRITTEN-MARKER'));
+  assert.ok(r.logs.some(message => /交接预写已作废：预写之后的原话和工具活一共超过/.test(message)), r.logs.join('\n'));
+  assert.ok(head.includes('复制以后只说了一句') && head.includes('看完了'), 'the talk still follows the handoff');
+  assert.ok(!head.includes('出出出'), 'the tool result is not carried');
+  assert.ok(head.includes(readChatTail.HEADER), 'a handoff written on the spot: the stretch is reference only');
   await until(() => r.copyLeft(copyId).length === 0 && r.ledger().length === 0,
     () => ({ left: r.copyLeft(copyId), ledger: r.ledger() }));
 });

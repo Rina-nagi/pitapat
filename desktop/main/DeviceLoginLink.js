@@ -1,6 +1,11 @@
 const LoginCallbackForward = require('./LoginCallbackForward');
 
 const INSTALL_URL = 'https://docs.anthropic.com/en/docs/claude-code/setup';
+const LOCAL = 'local';
+
+function stringList(value) {
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
 
 function callbackPort(url) {
   const target = new URL(url);
@@ -68,45 +73,34 @@ class DeviceLoginLink {
     return connection;
   }
 
-  async open(event, deviceId, url) {
+  _listed(event, deviceId) {
     const listed = this.devices.listDevices(event);
     if (typeof deviceId !== 'string' || !deviceId.trim()
         || !Array.isArray(listed) || !listed.some(device => device?.id === deviceId)) {
       throw linkError('unknown_device', '找不到这台设备');
     }
-    this._target(url);
-    if (url === INSTALL_URL) return this.shell.openExternal(url);
+  }
 
-    const connection = this._connection(event, deviceId);
+  async _read(connection, path, { what, unsupported }) {
     let response;
     try {
-      response = await this.fetch(`${connection.baseUrl}/api/login/state`, {
+      response = await this.fetch(`${connection.baseUrl}${path}`, {
         headers: { Authorization: `Bearer ${connection.token}` },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch {
       throw linkError('device_offline', '无法连接这台设备');
     }
-    if (response.status === 404) {
-      throw linkError('login_unsupported', '这台设备的后台还不支持登录');
-    }
-    if (!response.ok) throw linkError('device_offline', '无法读取这台设备的登录状态');
-
-    let state;
+    if (response.status === 404) throw linkError(...unsupported);
+    if (!response.ok) throw linkError('device_offline', `无法读取这台设备的${what}`);
     try {
-      state = await response.json();
+      return await response.json();
     } catch {
-      throw linkError('device_offline', '这台设备返回了无效的登录状态');
+      throw linkError('device_offline', `这台设备返回了无效的${what}`);
     }
-    if (!state || typeof state !== 'object' || Array.isArray(state)
-        || !Object.hasOwn(state, 'active') || !Object.hasOwn(state, 'last')
-        || !Array.isArray(state.links) || !state.links.every(link => typeof link === 'string')) {
-      throw linkError('device_offline', '这台设备返回了无效的登录状态');
-    }
-    if (!state.links.includes(url)) {
-      throw linkError('unknown_login_link', '这条链接不是该设备当前登录发出的');
-    }
+  }
 
+  _unchanged(event, deviceId, connection) {
     const current = this._connection(event, deviceId);
     if (current.baseUrl !== connection.baseUrl || current.token !== connection.token) {
       throw linkError('device_offline', '这台设备的连接已经变化');
@@ -115,7 +109,35 @@ class DeviceLoginLink {
     if (currentDevice?.state !== 'ready') {
       throw linkError('device_offline', '这台设备当前不可用');
     }
-    const port = deviceId === 'local' ? null : callbackPort(url);
+  }
+
+  async _openExternal(url) {
+    try {
+      return await this.shell.openExternal(url);
+    } catch {
+      throw linkError('open_failed', '没能打开浏览器');
+    }
+  }
+
+  async open(event, deviceId, url) {
+    this._listed(event, deviceId);
+    this._target(url);
+    if (url === INSTALL_URL) return this.shell.openExternal(url);
+
+    const connection = this._connection(event, deviceId);
+    const state = await this._read(connection, '/api/login/state',
+      { what: '登录状态', unsupported: ['login_unsupported', '这台设备的后台还不支持登录'] });
+    if (!state || typeof state !== 'object' || Array.isArray(state)
+        || !Object.hasOwn(state, 'active') || !Object.hasOwn(state, 'last')
+        || !stringList(state.links)) {
+      throw linkError('device_offline', '这台设备返回了无效的登录状态');
+    }
+    if (!state.links.includes(url)) {
+      throw linkError('unknown_login_link', '这条链接不是该设备当前登录发出的');
+    }
+
+    this._unchanged(event, deviceId, connection);
+    const port = deviceId === LOCAL ? null : callbackPort(url);
     if (port) {
       if (typeof state.active?.loginId !== 'string') {
         throw linkError('device_offline', '这台设备当前没有登录');
@@ -127,11 +149,22 @@ class DeviceLoginLink {
         throw linkError('forward_failed', `无法转发端口 ${port}`);
       }
     }
-    try {
-      return await this.shell.openExternal(url);
-    } catch {
-      throw linkError('open_failed', '没能打开浏览器');
+    return this._openExternal(url);
+  }
+
+  async openMcpAuthorization(event, mcpId, url) {
+    this._listed(event, LOCAL);
+    if (typeof mcpId !== 'string' || !mcpId) throw linkError('unknown_mcp', '找不到这个 MCP');
+    this._target(url);
+    const connection = this._connection(event, LOCAL);
+    const reply = await this._read(connection, `/api/mcp/external/${encodeURIComponent(mcpId)}/authorization`,
+      { what: '授权链接', unsupported: ['authorization_unsupported', '这台电脑的后台还不支持 MCP 授权'] });
+    if (!stringList(reply?.links)) throw linkError('device_offline', '这台设备返回了无效的授权链接');
+    if (!reply.links.includes(url)) {
+      throw linkError('unknown_authorization_link', '这条链接不是这个 MCP 当前授权发出的');
     }
+    this._unchanged(event, LOCAL, connection);
+    return this._openExternal(url);
   }
 }
 

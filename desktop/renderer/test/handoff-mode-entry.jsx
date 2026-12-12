@@ -45,7 +45,7 @@ function Sample() {
   });
   const mobile = scene === 'mobile-settings';
   return <main className={mobile ? 'mobile-shell' : 'desktop'}>
-    {scene === 'onboarding' ? <Onboarding record={record} client={client} devices={[device]} source={{ retry() {} }} login={login} save={onboardingProgress.save} onReady={() => { window.handoffSample.ready = true; }} onHome={() => {}} /> : scene === 'new-window' ? <LoginDialog flow={flow} workspaces={workspaces} windows={windows} skipDevice onClose={() => {}} /> : <WindowSettings mobile={mobile} name="Companion" runner="claude" transport="local" provider="claude" capabilities={{ modelRequired: false }} launchReady client={client} windowId="sample-main" permissions="ask" localMcp compactKind={compactKind} onSave={async body => { calls.push(body); setCompactKind(body.compactKind); return body; }} onClose={() => {}} />}
+    {scene === 'onboarding' ? <Onboarding record={record} client={client} devices={[device]} source={{ retry() {} }} login={login} save={onboardingProgress.save} onReady={() => { window.handoffSample.ready = true; }} onHome={() => {}} /> : scene === 'new-window' ? <LoginDialog flow={flow} workspaces={workspaces} windows={windows} skipDevice onClose={() => {}} /> : <WindowSettings mobile={mobile} name="Companion" runner="claude" transport="local" provider="claude" capabilities={{ modelRequired: false }} launchReady client={client} windowId="sample-main" permissions="ask" compactKind={compactKind} onSave={async body => { calls.push(body); setCompactKind(body.compactKind); return body; }} onClose={() => {}} />}
     {login.dialog && <LoginDialog {...login.dialog} onClose={login.dialog.onClose} />}
   </main>;
 }

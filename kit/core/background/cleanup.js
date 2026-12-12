@@ -4,13 +4,14 @@ const stopProcessGroup = require('./process-group');
 const WindowsProcessIdentity = require('./WindowsProcessIdentity');
 const stopWindowsProcessGroupSync = require('./stopWindowsProcessGroupSync');
 
-function cleanupBackgroundLedger(file, onWarning) {
+function cleanupBackgroundLedger(file, onWarning, waitForGroup) {
   const ledger = new BackgroundLedger(file);
   const tasks = ledger.claim();
   let count = 0;
   for (const task of tasks) {
     if (process.platform !== 'win32') {
-      stopProcessGroup(task.pid);
+      const closing = stopProcessGroup(task.pid);
+      waitForGroup?.(closing);
       count += 1;
       continue;
     }

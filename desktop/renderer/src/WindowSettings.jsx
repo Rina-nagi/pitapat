@@ -61,7 +61,11 @@ function modelLine(brain, labels) {
   return `${brain.runner === brain.provider ? '' : `${brain.runner || '—'} · `}${[parts.provider, knownAccountName(labels, brain), parts.model].filter(Boolean).join(' · ')}`;
 }
 
-export default function WindowSettings({ mobile = false, name, runner, transport, provider, account, capabilities, model, launchReady, client, windowId, workspaceId, isMainWindow, onChangeBrain, permissions, localMcp, kimiCu, compactKind = 'work', lifetick = false, wakeMessage = null, idleShutdown, washRule = null, autoWash = null, autoWashActive, autoCompact, autoCompactAvailable = false, context = null, compactions, quota, speed, onSave, onReadKimiCu, onInstallKimiCu, onClose, disabled = false, workspaceLink }) {
+function formatWashLimit(value, mode) {
+  return Number.isFinite(value) ? String(mode === 'tokens' ? value / 1000 : value) : '';
+}
+
+export default function WindowSettings({ mobile = false, name, runner, transport, provider, account, capabilities, model, launchReady, client, windowId, workspaceId, isMainWindow, onChangeBrain, permissions, kimiCu, compactKind = 'work', lifetick = false, wakeMessage = null, idleShutdown, washRule = null, autoWash = null, autoWashActive, autoCompact, autoCompactAvailable = false, context = null, compactions, quota, speed, onSave, onReadKimiCu, onInstallKimiCu, onClose, disabled = false, workspaceLink }) {
   const closeButton = useRef(null), wakeFiles = useRef(null);
   const [notice, setNotice] = useState('');
   const { pending: saving, error, run } = useSubmit({ errorText: ({ current, failure, fallback }) => current?.() === false ? null : failure?.message || fallback });
@@ -104,15 +108,19 @@ export default function WindowSettings({ mobile = false, name, runner, transport
   const savedMode = modes.includes(autoWash?.by) ? autoWash.by : modes[0] || '';
   const fixedLimit = Number.isFinite(washRule?.fixedLimit) ? washRule.fixedLimit : null;
   const savedLimit = fixedLimit ?? autoWash?.limit;
-  const formatLimit = (value, mode) => Number.isFinite(value) ? String(mode === 'tokens' ? value / 1000 : value) : '';
   const [washMode, setWashMode] = useState(savedMode);
-  const [washLimit, setWashLimit] = useState(formatLimit(savedLimit, savedMode));
-  useEffect(() => { setWashMode(savedMode); setWashLimit(formatLimit(savedLimit, savedMode)); }, [savedMode, savedLimit, modes.join(',')]);
+  const [washLimit, setWashLimit] = useState(formatWashLimit(savedLimit, savedMode)), [washSetup, setWashSetup] = useState(false);
+  useEffect(() => { setWashMode(savedMode); setWashLimit(formatWashLimit(savedLimit, savedMode)); setWashSetup(false); }, [savedMode, savedLimit, autoWash?.enabled, modes.join(',')]);
   const limit = fixedLimit ?? (washLimit.trim() ? Number(washLimit) * (washMode === 'tokens' ? 1000 : 1) : NaN);
   const validLimit = Number.isSafeInteger(limit) && limit > 0 && modes.includes(washMode);
-  const washInactive = autoWash?.enabled === true && autoWashActive === false;
+  const washInactive = autoWash?.enabled === true && autoWashActive === false, washOpen = autoWash?.enabled === true || washSetup;
   const washReady = typeof autoWash?.enabled === 'boolean';
   const saveWash = enabled => validLimit && washReady && change({ autoWash: { enabled, by: washMode, limit } });
+  const toggleWash = () => {
+    if (washSetup) { setWashMode(savedMode); setWashLimit(formatWashLimit(savedLimit, savedMode)); setWashSetup(false); return; }
+    if (!autoWash?.enabled && !validLimit) { setWashSetup(true); return; }
+    return validLimit ? saveWash(!autoWash.enabled) : change({ autoWash: { ...autoWash, enabled: false } });
+  };
   const wakeTooLong = wakeText.length > 2000;
   const change = settings => {
     if (disabled) return;
@@ -153,7 +161,6 @@ export default function WindowSettings({ mobile = false, name, runner, transport
     <div className="window-setting-row"><div><span id="permission-label">用工具前先问我</span><p>需要确认时，在对话里问你。</p><p id="permission-consequence" className={permissions === 'never' ? 'permissions-warning' : undefined}>关闭后，鼠会不经确认直接执行，包括发消息、改文件。</p></div><Switch aria-labelledby="permission-label" aria-describedby="permission-consequence" aria-checked={permissions !== 'never'} disabled={locked || !permissions} onClick={() => { if (!permissions || locked) return; if (phoneSettings && permissions !== 'never') setPermissionConfirmation(true); else return change({ permissions: permissions === 'never' ? 'ask' : 'never' }); }} /></div>
     {permissionConfirmation && <div className="mobile-setting-confirm" role="alertdialog" aria-label="确认关闭工具确认"><p>关掉以后它可能不问你就直接动手，确定吗？</p><Button onClick={() => setPermissionConfirmation(false)}>取消</Button><Button variant="danger" disabled={disabled || saving} onClick={() => { if (!permissionConfirmation || disabled || saving) return; setPermissionConfirmation(false); return change({ permissions: 'never' }); }}>确定关闭</Button></div>}
     {!phoneSettings && <>
-      <div className="window-setting-row"><div><span id="local-mcp-label">带上本机 MCP</span><p>使用这台电脑上已配置的工具服务。</p></div><Switch aria-labelledby="local-mcp-label" aria-checked={localMcp !== false} disabled={locked || typeof localMcp !== 'boolean'} onClick={() => typeof localMcp === 'boolean' && change({ localMcp: !localMcp })} /></div>
       {remoteDevice && <div className="window-setting-row"><div><span id="kimi-cu-label">KimiCU</span><p>只在这台电脑的工位上有</p></div><span aria-labelledby="kimi-cu-label">这台没有</span></div>}
       {!phoneSettings && !remoteDevice && onReadKimiCu && <><div className="window-setting-row"><div><span id="kimi-cu-label">KimiCU</span><p>月之暗面的软件，让鼠看屏幕、操作 App。</p></div>{checking ? <LoadingState as="span">正在检测…</LoadingState> : installed === true ? <Switch aria-labelledby="kimi-cu-label" aria-checked={kimiCu !== false} disabled={locked || typeof kimiCu !== 'boolean'} onClick={() => typeof kimiCu === 'boolean' && change({ kimiCu: !kimiCu })} /> : installed === false ? <Button variant="ghost" className="settings-install-link" disabled={locked} onClick={() => setInstallInfo(!installInfo)} aria-expanded={installInfo}>未安装 · 安装</Button> : <Button variant="ghost" className="settings-install-link" onClick={readInstallation}>重新检测</Button>}</div>
       {checkError && <ErrorState>{checkError}</ErrorState>}
@@ -169,14 +176,14 @@ export default function WindowSettings({ mobile = false, name, runner, transport
       {capabilities?.idleShutdown === true && <div className="window-setting-row"><div><span id="idle-shutdown-label">闲置休眠</span><p>闲满一小时让小机的进程歇下，下一条消息来了自动叫醒，会话不丢。关掉后进程一直开着，多占一些内存。</p></div><Switch aria-labelledby="idle-shutdown-label" aria-checked={idleShutdown === true} disabled={locked || typeof idleShutdown !== 'boolean'} onClick={() => typeof idleShutdown === 'boolean' && change({ idleShutdown: !idleShutdown })} /></div>}
       {!phoneSettings && (context || Number.isSafeInteger(compactions)) && <p className="settings-measurements">当前上下文：{Number.isFinite(context?.tokens) ? `${(context.tokens / 1000).toLocaleString('en-US')}k` : '—'}{Number.isSafeInteger(compactions) && compactions >= 0 ? ` · 本会话已压缩：${compactions} 次` : ''}</p>}
       {(modes.length > 0 || washInactive) && <div className="auto-wash-setting">
-        <div className="window-setting-row"><div><span id="auto-wash-label">自动洗脸</span><p>达到设定的数后，自动留下交接并换窗。</p></div><Switch aria-labelledby="auto-wash-label" aria-checked={autoWash?.enabled === true} disabled={locked || !modes.length || !washReady || (!autoWash.enabled && !validLimit)} onClick={() => autoWash?.enabled ? (validLimit ? saveWash(false) : change({ autoWash: { ...autoWash, enabled: false } })) : saveWash(true)} /></div>
+        <div className="window-setting-row"><div><span id="auto-wash-label">自动洗脸</span><p>达到设定的数后，自动留下交接并换窗。</p></div><Switch aria-labelledby="auto-wash-label" aria-checked={washOpen} disabled={locked || !modes.length || !washReady} onClick={toggleWash} /></div>
         {washInactive && <p className="auto-wash-inactive" role="status">已停用：当前型号不适用，请重新设置</p>}
-        {modes.length > 0 && <div className="auto-wash-controls">
-          {modes.length > 1 && <label htmlFor="auto-wash-mode">按什么洗脸<Field as="select" id="auto-wash-mode" value={washMode} disabled={locked} onChange={event => { setWashMode(event.target.value); setWashLimit(event.target.value === savedMode ? formatLimit(savedLimit, savedMode) : ''); }}>{modes.map(mode => <option key={mode} value={mode}>{mode === 'tokens' ? '上下文用量' : '压缩次数'}</option>)}</Field></label>}
+        {washOpen && modes.length > 0 && <div className="auto-wash-controls">
+          {modes.length > 1 && <label htmlFor="auto-wash-mode">按什么洗脸<Field as="select" id="auto-wash-mode" value={washMode} disabled={locked} onChange={event => { setWashMode(event.target.value); setWashLimit(event.target.value === savedMode ? formatWashLimit(savedLimit, savedMode) : ''); }}>{modes.map(mode => <option key={mode} value={mode}>{mode === 'tokens' ? '上下文用量' : '压缩次数'}</option>)}</Field></label>}
           {(!phoneSettings || fixedLimit === null) && <label htmlFor="auto-wash-limit">{washMode === 'tokens' ? '上下文多少 k 时洗脸' : '压缩几次时洗脸'}<Field id="auto-wash-limit" type="number" inputMode={washMode === 'tokens' ? 'decimal' : 'numeric'} min={washMode === 'tokens' ? '0.001' : '1'} step={washMode === 'tokens' ? '0.001' : '1'} value={washLimit} disabled={locked || fixedLimit !== null} onChange={event => setWashLimit(event.target.value)} /></label>}
-          {(fixedLimit === null || washInactive) && <Button variant="ghost" className="settings-install-link" disabled={locked || !washReady || !validLimit} onClick={() => saveWash(autoWash.enabled)}>{phoneSettings ? '保存' : '保存洗脸阈值'}</Button>}
+          {(fixedLimit === null || washInactive) && <Button variant="ghost" className="settings-install-link" disabled={locked || !washReady || !validLimit} onClick={() => saveWash(true)}>{phoneSettings ? '保存' : '保存洗脸阈值'}</Button>}
         </div>}
-        {fixedLimit !== null && <p className="settings-measurements">当前固定为 {fixedLimit / 1000}k。型号末尾加上 [1m] 后，可以自己填写阈值。</p>}
+        {washOpen && fixedLimit !== null && <p className="settings-measurements">当前固定为 {fixedLimit / 1000}k。型号末尾加上 [1m] 后，可以自己填写阈值。</p>}
       </div>}
       {autoCompactAvailable === true && <div className="window-setting-row"><div><span id="auto-compact-label">自动压缩</span><p>开启后，上下文大约到 24.5 万时压缩，和 256k 型号一样。</p></div><Switch aria-labelledby="auto-compact-label" aria-checked={autoCompact === true} disabled={locked || typeof autoCompact !== 'boolean'} onClick={() => typeof autoCompact === 'boolean' && change({ autoCompact: !autoCompact })} /></div>}
 

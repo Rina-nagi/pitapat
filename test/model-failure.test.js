@@ -14,6 +14,7 @@ const { buildIdentity } = require('../src/lib/identity');
 const { createMainAgent } = require('../src/lib/main-agent');
 const { open } = require('../src/db');
 const createModelFailure = require('../src/lib/model-failure');
+const { failureForRuntime } = createModelFailure;
 const { LogBook } = require('../src/lib/logbook');
 const { WorkspaceRules } = require('../src/lib/workspace');
 const { fakeProcess } = require('./fixtures/runtime-contract-harness');
@@ -100,6 +101,7 @@ async function harness(t, runner = 'pi') {
 }
 
 test('real status route and reporter retain the first failure, clear only on success, and report a later failure again', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const h = await harness(t);
   assert.equal((await h.status()).modelFailure, null);
   const raw = '400: InferHub.APIG.0101.404 The API does not exist or has not been published';
@@ -112,6 +114,7 @@ test('real status route and reporter retain the first failure, clear only on suc
   h.end('failed', 'Internal server error'); h.end('failed', 'fetch failed'); await flush();
   assert.equal(h.posts.length, 1); assert.deepEqual((await h.status()).modelFailure, first);
   h.end('finished'); assert.equal((await h.status()).modelFailure, null);
+  t.mock.timers.tick(30 * 60_000);
   h.end('failed', 'API Error: Server error mid-response'); await flush();
   assert.equal(h.posts.length, 2);
   assert.equal((await h.status()).modelFailure.message, 'API Error: Server error mid-response');
@@ -162,6 +165,7 @@ test('all declared safety failures stop through the original hold and report onc
 });
 
 test('watchdog, truncation, partial failure, risk controls and service errors remain reportable', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const h = await harness(t);
   for (const [outcome, message, extra] of [
     ['process-lost', 'no output for 4min'],
@@ -175,6 +179,7 @@ test('watchdog, truncation, partial failure, risk controls and service errors re
     h.end(outcome, message, extra); await flush();
     assert.ok((await h.status()).modelFailure);
     h.end('finished');
+    t.mock.timers.tick(30 * 60_000);
   }
   assert.equal(h.posts.length, 7);
   for (const message of ['process stopped mid-turn', 'process exited (1) mid-turn']) h.end('process-lost', message);
@@ -200,6 +205,7 @@ test('status and reports redact keys before clipping; session, collection and re
 });
 
 for (const runner of ['pi', 'claude']) test(`${runner} settings model changes clear the old failure on the same runtime and re-arm its first report`, async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   const h = await harness(t, runner);
   h.end('failed', '400 old model failure'); await flush();
   const original = (await h.status()).modelFailure;
@@ -217,6 +223,7 @@ for (const runner of ['pi', 'claude']) test(`${runner} settings model changes cl
   await patch({ model: oldModel });
   assert.equal(h.manager.runtime('worker'), h.runtime);
   assert.equal((await h.status()).modelFailure, null);
+  t.mock.timers.tick(30 * 60_000);
   h.end('failed', '500 first failure after changing model'); await flush();
   assert.equal(h.posts.length, 2);
   assert.equal((await h.status()).modelFailure.message, '500 first failure after changing model');
@@ -256,6 +263,39 @@ test('a local Claude command cannot clear a model failure but a real model slash
   await flush(); await flush();
   assert.equal((await h.status()).modelFailure, null);
   assert.equal(h.posts.length, 1);
+});
+
+test('one model failing in several windows reaches the main agent once per 30 minutes; login failures are their own kind', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-10T00:00:00Z') });
+  const { createHomeFailureReporter } = require('../src/lib/wash-failure');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'model-report-once-'));
+  const pi = model => ({ provider: 'fixture', model, command: ['fixture-pi'] });
+  const cfgs = [['a', 'shared'], ['b', 'shared'], ['c', 'other'], ['d', 'shared']]
+    .map(([id, model]) => normalizeAgent({ id, transport: 'local', runner: 'pi', workDir: root, pi: pi(model) }));
+  const manager = new AgentManager(cfgs, { dataDir: root });
+  const delivered = [];
+  const report = createHomeFailureReporter({ manager, mainAgent: { resolve: () => ({ window: 'main', workspace: 'main-seat' }) },
+    dispatcher: { deliverDirect: async (window, message) => { delivered.push(message); } } });
+  const service = createModelFailure({ manager, report });
+  t.after(() => { service.stop(); manager.destroyAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const end = (agent, outcome, extra = {}) => manager.emit('log', { kind: 'turn-end', agent, outcome, message: '400 bad request', ...extra });
+  const settle = async () => { await flush(); await flush(); };
+  end('a', 'failed'); end('b', 'failed'); await settle();
+  assert.equal(delivered.length, 1);
+  assert.match(delivered[0], /30 分钟内同一个模型别的窗口再失败，不再一条条报。$/);
+  for (const id of ['a', 'b']) assert.equal(failureForRuntime(manager.runtime(id)).message, '400 bad request');
+  end('c', 'failed'); await settle();
+  assert.equal(delivered.length, 2, 'another model is another report');
+  end('d', 'failed', { loginRecovery: 'failed', message: 'Login expired. Run /login again.' }); await settle();
+  assert.equal(delivered.length, 3, 'a login failure on the same model is not swallowed by the request failure');
+  end('a', 'finished');
+  t.mock.timers.tick(30 * 60_000 - 1);
+  end('a', 'failed'); await settle();
+  assert.equal(delivered.length, 3, 'the same model inside 30 minutes stays quiet');
+  end('a', 'finished');
+  t.mock.timers.tick(1);
+  end('a', 'failed'); await settle();
+  assert.equal(delivered.length, 4, 'after 30 minutes the same model is reported again');
 });
 
 test('failed report delivery is logged once without leaking credentials', async t => {

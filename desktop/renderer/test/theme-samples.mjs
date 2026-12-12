@@ -5,6 +5,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { localSourceModule } from './device-fixture.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const [repo, output, label] = process.argv.slice(2);
 if (!path.isAbsolute(repo || '') || !path.isAbsolute(output || '') || !['before', 'after'].includes(label)) throw Error('Usage: theme-samples.mjs ABS_REPO ABS_OUTPUT before|after');
@@ -34,7 +35,7 @@ const data = {
 const fixture = `Date.now=()=>1793030411000;const crew=${JSON.stringify(data)};for(const name of ['saveProfileAvatar','saveProfileName','saveAvatar','saveName','refreshOrders','setNotice','send','answerApproval','abort','saveSettings','noteKeep','noteKeepGroup'])crew[name]=()=>{};crew.listCommands=async()=>[];export default()=>crew;`;
 for (const platform of ['desktop', 'mobile']) {
   const dir = path.join(scene, platform); mkdirSync(dir);
-  await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'readability-fixtures', setup(builder) {
+  await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'readability-fixtures', setup(builder) {
     builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
     builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

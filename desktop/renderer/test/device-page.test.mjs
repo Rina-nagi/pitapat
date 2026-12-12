@@ -203,6 +203,20 @@ test('desktop navigation opens the matching tab; recovery log navigation follows
   await act(async () => observer.resize()); assert.equal(scrolled.length, 2); assert.equal(page.scrollTop, 350);
 });
 
+test('recovery log navigation also lets go when the person touches the page', async t => {
+  const observers = resizeLedger(t), scrolled = [];
+  t.mock.method(HTMLElement.prototype, 'scrollIntoView', function (options) { scrolled.push([this.className, options?.block]); });
+  const client = clientFixture(), h = await mountPage(t, { client, agents: {}, workspaces: [], active: true });
+  const page = h.page();
+  await client.change('backend_down');
+  await h.render({ navigation: { serial: 1, section: 'logs' } });
+  assert.deepEqual(scrolled, [['device-section device-recovery-tail', 'start']]);
+  const observer = observers.find(item => item.targets.includes(page.firstElementChild));
+  await dispatch(page.querySelector('.device-recovery-tail'), new Event('touchstart', { bubbles: true }));
+  assert.equal(observer.stopped, true, 'a touch on a phone-sized screen ends the follow like a wheel or a click does');
+  await act(async () => observer.resize()); assert.equal(scrolled.length, 1);
+});
+
 const usageGroup = { key: 'a', calls: 2, input: 100, cacheWrite: 50, cacheRead: 150, output: 20, reasoning: 7, listPriceUsd: 0.5, withoutListPrice: 0, providers: ['openai-codex'] };
 test('inactive, hidden and mobile device pages never consume desktop navigation; usage detail closes on a new request', async t => {
   replaceGlobal(t, 'IntersectionObserver', undefined); // happy-dom ships an IntersectionObserver that never reports.

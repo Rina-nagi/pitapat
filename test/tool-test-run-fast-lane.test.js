@@ -309,6 +309,128 @@ test('快车道到点：退 124、打提示行、下回认成大份', { timeout:
   assert.equal(code2, 0, again.output);
 });
 
+// 同一条命令（脚本一字不差，标记文件走 --env 不进钥匙）：写下自己的 pid 当「起来了」，等 REL（或 abort）再退
+const STOPPABLE = [
+  'import os,time',
+  "open(os.environ['MARK'],'w').write(str(os.getpid()))",
+  's=time.time()',
+  "while not os.path.exists(os.environ['REL']) and not os.path.exists(os.environ['ABORTF']) and time.time()-s<300: time.sleep(0.01)",
+].join('\n');
+
+function stoppableRun(t, scene, index, tag) {
+  const repo = scene.repos[index];
+  return scriptRun(t, scene, index, STOPPABLE, {
+    marker: `mark${tag}`, release: `rel${tag}`,
+    args: ['--env', `MARK=${path.join(repo, `mark${tag}`)}`, '--env', `REL=${path.join(repo, `rel${tag}`)}`,
+      '--env', `ABORTF=${scene.abort}`],
+  });
+}
+
+const historyFiles = scene => fs.readdirSync(scene.env.MOUSECREW_TEST_RUN_SLOT_DIR).filter(name => name.startsWith('duration-'));
+
+// 两个普通名额占满时跑同一条命令：该在普通队等，⛔ 拿快车道；放掉一个名额后它照 expected 那行起
+async function expectNormalLane(t, scene, index, tag, expected) {
+  const holders = [holdRun(t, scene, 0), holdRun(t, scene, 1)];
+  await waitFor(() => started(holders[0]) && started(holders[1]), '两个占名额的没起来');
+  const next = stoppableRun(t, scene, index, tag);
+  await waitFor(() => started(next) || next.output.includes('排队'), '同一命令下一趟没动静', 200);
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  assert.ok(!started(next) && !fastSlotHeld(scene), `被信号停掉的那趟留下的用时不该让它走快车道：${next.output}`);
+  releaseRun(holders[0]);
+  await waitFor(() => started(next), '放掉一个普通名额后它没起来');
+  assert.match(next.output, expected, next.output);
+  releaseRun(next);
+  const [code] = await next.closed;
+  assert.equal(code, 0, next.output);
+}
+
+test('历史：test-run 收到 TERM 停掉的那趟不记用时，同一命令下回照旧是大份', { timeout: 90_000 }, async (t) => {
+  if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
+  if (process.platform === 'win32') return t.skip('flock 探测是 POSIX 的');
+  const scene = makeScene(t, 3);
+  const first = stoppableRun(t, scene, 2, '-1');
+  await waitFor(() => started(first), '第一趟没起来');
+  first.child.kill('SIGTERM');
+  const [code] = await first.closed;
+  assert.equal(code, 143, first.output);
+  await expectNormalLane(t, scene, 2, '-2', /普通道：大份/);
+});
+
+test('历史：命令自己被外面的信号杀掉的那趟不记用时，同一命令下回照旧是大份', { timeout: 90_000 }, async (t) => {
+  if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
+  if (process.platform === 'win32') return t.skip('flock 探测是 POSIX 的');
+  const scene = makeScene(t, 3);
+  const first = stoppableRun(t, scene, 2, '-1');
+  await waitFor(() => started(first) && fs.readFileSync(first.marker, 'utf8') !== '', '第一趟没起来');
+  process.kill(Number(fs.readFileSync(first.marker, 'utf8')), 'SIGKILL');
+  const [code] = await first.closed;
+  assert.equal(code, 137, first.output);
+  await expectNormalLane(t, scene, 2, '-2', /普通道：大份/);
+});
+
+test('历史：被 TERM 停掉的那趟不覆盖旧记录，下回照旧按上次跑完的用时认大份', { timeout: 90_000 }, async (t) => {
+  if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
+  if (process.platform === 'win32') return t.skip('flock 探测是 POSIX 的');
+  // 小份阈值调到 4 秒：第一趟自己跑满 5 秒以上（大份），第二趟一起来就停（远在阈值以内）
+  const scene = makeScene(t, 3, { MOUSECREW_TEST_RUN_SMALL_SECONDS: '4' });
+  const first = stoppableRun(t, scene, 2, '-1');
+  await waitFor(() => started(first), '第一趟没起来');
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  releaseRun(first);
+  const [code] = await first.closed;
+  assert.equal(code, 0, first.output);
+  const [record] = historyFiles(scene);
+  const recordPath = path.join(scene.env.MOUSECREW_TEST_RUN_SLOT_DIR, record);
+  const before = { text: fs.readFileSync(recordPath, 'utf8'), mtime: fs.statSync(recordPath).mtimeMs };
+  const seconds = Number(before.text);
+  assert.ok(seconds > 4, before.text);
+
+  const stopped = stoppableRun(t, scene, 2, '-2');
+  await waitFor(() => started(stopped), '第二趟没起来');
+  stopped.child.kill('SIGTERM');
+  const [code2] = await stopped.closed;
+  assert.equal(code2, 143, stopped.output);
+  const after = { text: fs.readFileSync(recordPath, 'utf8'), mtime: fs.statSync(recordPath).mtimeMs };
+
+  await expectNormalLane(t, scene, 2, '-3', new RegExp(`普通道：上回 ${String(seconds).replace('.', '\\.')} 秒`));
+  assert.deepEqual(after, before, '被停掉的那趟不该改旧记录（内容和修改时间）');
+});
+
+// 第一下 TERM（test-run 到点收它）写 FIRED、不退；第二下 TERM（test-run 把手停转给它）才退
+const TERM_TWICE = [
+  'import os,signal,time',
+  'hits=[]',
+  'def on_term(number, frame):',
+  '  hits.append(number)',
+  "  if len(hits) == 1: open(os.environ['FIRED'],'w').write('1')",
+  '  else: os._exit(0)',
+  'signal.signal(signal.SIGTERM, on_term)',
+  "open(os.environ['MARK'],'w').write(str(os.getpid()))",
+  's=time.time()',
+  "while not os.path.exists(os.environ['ABORTF']) and time.time()-s<300: time.sleep(0.01)",
+].join('\n');
+
+test('历史：已经到点收命令、收尾时才收到 TERM 的那趟照样记用时', { timeout: 90_000 }, async (t) => {
+  if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
+  if (process.platform === 'win32') return t.skip('命令自己接 TERM 是 POSIX 的');
+  const scene = makeScene(t, 1);
+  const repo = scene.repos[0];
+  const fired = path.join(repo, 'fired');
+  const run = scriptRun(t, scene, 0, TERM_TWICE, {
+    marker: 'mark',
+    args: ['--secs', '1.5', '--env', `MARK=${path.join(repo, 'mark')}`, '--env', `FIRED=${fired}`,
+      '--env', `ABORTF=${scene.abort}`],
+  });
+  await waitFor(() => fs.existsSync(fired), '到点以后命令没收到 test-run 的 TERM', 1000);
+  run.child.kill('SIGTERM');
+  const [code] = await run.closed;
+  assert.equal(code, 143, run.output);
+  const records = historyFiles(scene);
+  assert.equal(records.length, 1, `已经到点、收尾时才收到手停的那趟该记用时：${run.output}`);
+  const seconds = Number(fs.readFileSync(path.join(scene.env.MOUSECREW_TEST_RUN_SLOT_DIR, records[0]), 'utf8'));
+  assert.ok(seconds >= 1.5, `记下的用时该不少于限时 1.5 秒：${seconds}`);
+});
+
 test('布尔参数不吞文件：node --test --trace-warnings 12 份走快车道（正对照）', { timeout: 90_000 }, async (t) => {
   if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
   if (process.platform === 'win32') return t.skip('flock 探测是 POSIX 的');
@@ -523,4 +645,62 @@ test('快车道上那份 kill -9 以后后面的小份接上', { timeout: 90_000
   releaseRun(second);
   const [code] = await second.closed;
   assert.equal(code, 0, second.output);
+});
+
+// 一棵真 git 树（带 sub/ 子目录）；给了 from 就是那棵的克隆：同一个项目的另一棵树
+function gitTree(scene, name, from) {
+  const dir = path.join(scene.tmp, name);
+  const git = (...args) => {
+    const out = spawnSync('git', args, { encoding: 'utf8', env: scene.env });
+    assert.equal(out.status, 0, `git ${args.join(' ')}：${out.stderr}`);
+  };
+  if (from) {
+    git('clone', '-q', from, dir);
+  } else {
+    fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'sub', 'keep'), '');
+    git('-C', dir, 'init', '-q');
+    git('-C', dir, 'add', '.');
+    git('-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'init');
+  }
+  return dir;
+}
+
+// 同一条 STOPPABLE 命令一起来就退：REL 先写好
+async function quickRun(t, scene, index, tag) {
+  fs.writeFileSync(path.join(scene.repos[index], `rel${tag}`), '');
+  const run = stoppableRun(t, scene, index, tag);
+  const [code] = await run.closed;
+  assert.equal(code, 0, run.output);
+  return run;
+}
+
+test('历史：仓库根目录跑的那趟用时，不算到子目录里同一句命令头上', { timeout: 90_000 }, async (t) => {
+  if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
+  if (process.platform === 'win32') return t.skip('这个平台没有文件锁，不排队、不记历史');
+  const scene = makeScene(t, 0);
+  const top = gitTree(scene, 'tree');
+  const index = scene.repos.push(top, path.join(top, 'sub')) - 2;
+  const atRoot = await quickRun(t, scene, index, '-root');
+  assert.match(atRoot.output, /普通道：大份/, atRoot.output);
+  assert.equal(historyFiles(scene).length, 1, '根目录那趟该记下用时');
+
+  const inSub = await quickRun(t, scene, index + 1, '-sub');
+  assert.doesNotMatch(inSub.output, /快车道：上回 [\d.]+ 秒/, '子目录那句不该吃根目录那趟的用时：' + inSub.output);
+  assert.match(inSub.output, /普通道：大份/, inSub.output);
+});
+
+test('历史：同一项目两棵树的同一个子目录、同一句命令，用时记在同一份上', { timeout: 90_000 }, async (t) => {
+  if (PYTHON_SKIP) return t.skip(PYTHON_SKIP);
+  if (process.platform === 'win32') return t.skip('这个平台没有文件锁，不排队、不记历史');
+  const scene = makeScene(t, 0);
+  const first = gitTree(scene, 'tree-a');
+  const second = gitTree(scene, 'tree-b', first);
+  const index = scene.repos.push(path.join(first, 'sub'), path.join(second, 'sub')) - 2;
+  await quickRun(t, scene, index, '-1');
+  const [record] = historyFiles(scene);
+  const seconds = Number(fs.readFileSync(path.join(scene.env.MOUSECREW_TEST_RUN_SLOT_DIR, record), 'utf8'));
+
+  const again = await quickRun(t, scene, index + 1, '-2');
+  assert.match(again.output, new RegExp(`上回 ${String(seconds).replace('.', '\\.')} 秒`), again.output);
 });

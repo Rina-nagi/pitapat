@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 // ⑧c-2 真排版验收：翻到顶读更早、插入不跳、回来停在上次读到的地方、under 层不读不写。
 // 管线照 ⑧b mobile-nav-swipe：真 MobileApp + 真组件 + 假 useCrew/useHomeGroup（支持翻页的假口子）。
@@ -354,8 +355,8 @@ async function buildBundle(dir) {
   await build({
     stdin: { contents: ENTRY, loader: 'jsx', resolveDir: renderer },
     bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent',
-    loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file' },
-    plugins: [{ name: 'fixtures', setup(builder) {
+    loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file', '.webp': 'file' },
+    plugins: [viteFileUrl, { name: 'fixtures', setup(builder) {
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

@@ -8,6 +8,7 @@ import { playTransition, transitionParams, canAnimate, slideIn, slideOutFrom, sl
 export default function useNavTransition({ shellRef, stack, baseKey, baseView, applyBack, hideFiles }) {
   const [transition, setTransition] = useState(null);   // {dir:'in',from} | {dir:'out',top,fromX}
   const [filesLeaving, setFilesLeaving] = useState(false);
+  const [scrollTops] = useState(() => new Map());
   const transitionLock = useRef(false), skipEnter = useRef(false), outActive = useRef(false);
   const filesLeavingRef = useRef(false), filesLeaveTimer = useRef(0);
   useEffect(() => () => clearTimeout(filesLeaveTimer.current), []);   // 卸载时把退场那下短 timer 也清掉
@@ -108,5 +109,5 @@ export default function useNavTransition({ shellRef, stack, baseKey, baseView, a
 
   const canBack = () => stackRef.current.length > 0 && !transitionLock.current && !filesLeavingRef.current;
 
-  return { transition, filesLeaving, pageEl, backOne, closeFiles, guard, pendingRef, canBack, followFinger, swipeBaton, snapBack };
+  return { transition, filesLeaving, pageEl, scrollTops, backOne, closeFiles, guard, pendingRef, canBack, followFinger, swipeBaton, snapBack };
 }

@@ -28,8 +28,8 @@ function setup(overrides = {}) {
   const window = { mousecrew: {
     onImportEvent: callback => { listeners.add(callback); return () => listeners.delete(callback); },
     cancelImportCompression: async () => true,
-    pickImportFile: async () => '/local/export/conversations.json',
-    listWebConversations: async (file, cursor) => { calls.push(['web', file, cursor]); const start = cursor ?? 0; return { items: Array.from({ length: cursor ? 2 : 10 }, (_, i) => item(i + start)), total: 12, nextCursor: cursor ? null : 10 }; },
+    pickImportFiles: async () => ['/local/export/conversations.json'],
+    listWebConversations: async (files, cursor) => { calls.push(['web', files, cursor]); const start = cursor ?? 0; return { items: Array.from({ length: cursor ? 2 : 10 }, (_, i) => ({ ...item(i + start), filePath: files[0] })), total: 12, nextCursor: cursor ? null : 10 }; },
     listCliSessions: async (source, window, cursor) => { calls.push(['cli', source, window, cursor]); return { items: [{ ...item(0), uuid: undefined, messageCount: null, path: '/sessions/session-0.jsonl' }], skippedFiles: 2, nextCursor: null }; },
     planImport: async (...args) => { calls.push(['plan', ...args]); return { fits: true }; },
     importConversation: async args => { calls.push(['import', args]); return { ok: true, sessionId: 'actual-session' }; },
@@ -62,12 +62,16 @@ test('a collected side the default workspace list leaves out is still listed and
 
 test('web file picker hides the path, pages from the start then the next cursor, and refreshes real sessions', async () => {
   const { flow, calls } = setup();
-  flow.chooseWindow('writer'); await flow.next(); await flow.next(); await flow.pickFile();
+  flow.chooseWindow('writer'); await flow.next(); await flow.next();
+  const emptyPage = markup(flow);
+  assert.match(emptyPage, /还没选文件/); assert.doesNotMatch(emptyPage, /conversations\.json/);
+  await flow.pickFile();
   const filePage = markup(flow);
-  assert.match(filePage, /conversations.json/); assert.doesNotMatch(filePage, /\/local\/export|type="file"/);
+  assert.match(filePage, /conversations.json/); assert.doesNotMatch(filePage, /\/local\/export|type="file"|还没选文件/);
   await flow.next(); await flow.toggle(flow.state.items[0]); await flow.loadPage(true);
   assert.equal(flow.state.items.length, 12); assert.equal(flow.state.selected.length, 1);
   assert.deepEqual(calls.filter(c => c[0] === 'web').map(c => c[2]), [null, 10]);
+  assert.deepEqual(calls.filter(c => c[0] === 'web').map(c => c[1]), [['/local/export/conversations.json'], ['/local/export/conversations.json']]);
   await flow.importSelected();
   assert.equal(calls.find(c => c[0] === 'import')[1].filePath, '/local/export/conversations.json');
   assert.equal(flow.state.results[0].kind, 'success');
@@ -76,11 +80,40 @@ test('web file picker hides the path, pages from the start then the next cursor,
   assert.deepEqual(calls.at(-1), ['sessions', 'writer']);
 });
 
+test('several picked files show one label, list together, and plan and import each row from its own file', async () => {
+  const files = ['/local/export/conversations.json', '/local/export/notes.md', '/local/export/chat.jsonl'];
+  const { flow, calls } = setup({
+    pickImportFiles: async () => files,
+    listWebConversations: async (picked, cursor) => { calls.push(['web', picked, cursor]); return { items: [{ ...item(0), filePath: files[0] }, { ...item(1), uuid: `${files[1]}#0`, filePath: files[1] }], total: 2, nextCursor: null }; },
+  });
+  flow.chooseWindow('writer'); await flow.next(); await flow.next(); await flow.pickFile();
+  assert.equal(flow.state.filename, 'conversations.json 等 3 个文件');
+  const filePage = markup(flow);
+  assert.match(filePage, /conversations.json 等 3 个文件/); assert.match(filePage, /网页版聊天记录/); assert.doesNotMatch(filePage, /\/local\/export/);
+  await flow.next();
+  assert.deepEqual(calls.find(c => c[0] === 'web').slice(1), [files, null]);
+  await flow.toggle(flow.state.items[1]);
+  assert.deepEqual(calls.find(c => c[0] === 'plan')[1], { source: 'web', windowId: 'writer', filePath: files[1], uuid: `${files[1]}#0` });
+  await flow.importSelected();
+  assert.deepEqual(calls.find(c => c[0] === 'import')[1], { source: 'web', windowId: 'writer', filePath: files[1], uuid: `${files[1]}#0` });
+});
+
+test('cancelling the file picker keeps the files already chosen', async () => {
+  let answer = ['/local/export/a.json', '/local/export/b.json'];
+  const { flow } = setup({ pickImportFiles: async () => answer });
+  flow.chooseWindow('writer'); await flow.next(); await flow.next(); await flow.pickFile();
+  answer = null; await flow.pickFile();
+  assert.deepEqual(flow.state.filePaths, ['/local/export/a.json', '/local/export/b.json']); assert.equal(flow.state.filename, 'a.json 等 2 个文件');
+  answer = []; await flow.pickFile();
+  assert.equal(flow.state.filename, 'a.json 等 2 个文件');
+});
+
 test('the source page offers all four sources in order and describes new local copies honestly', async () => {
   const { flow } = setup(); flow.chooseWindow('writer'); await flow.next();
-  const html = markup(flow), names = ['Claude 网页版导出', '这台电脑上的 Claude Code', '这台电脑上的 Codex', '这台电脑上的 pi'];
+  const html = markup(flow), names = ['网页版聊天记录', 'Claude Code', 'Codex', 'pi'];
   for (const [index, name] of names.entries()) { assert.ok(html.includes(name)); if (index) assert.ok(html.indexOf(names[index - 1]) < html.indexOf(name)); }
-  assert.equal((html.match(/导入时洗成纯文本并新建会话，原会话不变。/g) || []).length, 3);
+  assert.doesNotMatch(html, /这台电脑上的|导入时洗成纯文本|选择网页版导出的文件/);
+  assert.match(html, /部分来源可能不兼容。/);
   assert.doesNotMatch(html, /暂不支持导入|选中 Claude 窗口能读取/);
   for (const [source, name] of [['claude-code', 'Claude Code'], ['codex', 'Codex'], ['pi', 'pi']]) {
     flow.chooseSource(source); await flow.next();
@@ -233,7 +266,7 @@ window.runCancellation=async()=>{
   let caught;
   const bridge={...window.mousecrew,importConversation:async args=>{try{return await window.mousecrew.importConversation(args);}catch(error){caught={message:error.message,code:error.code??null};throw error;}}};
   const flow=new ImportFlow({bridge,windows:{seat:{runner:'claude'}},workspaces:[{id:'desk',windows:['seat']}],windowId:'seat',readSessions:async()=>{throw Error('unexpected session read');}});
-  flow.patch({filePath:'synthetic.json',items:[{uuid:'one'},{uuid:'two'}],selected:['one','two']});
+  flow.patch({items:[{uuid:'one',filePath:'synthetic.json'},{uuid:'two',filePath:'synthetic.json'}],selected:['one','two']});
   const until=async predicate=>{for(let i=0;i<500;i++){if(predicate())return;await new Promise(resolve=>setTimeout(resolve,20));}throw Error('IPC compression state not ready');};
   const pending=flow.importSelected();await until(()=>flow.state.compression?.phase==='consent');
   flow.setCompressionConsent(true);flow.agreeCompression();await until(()=>flow.state.compression?.chunk===1);

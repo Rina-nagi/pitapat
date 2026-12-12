@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { controlBridgeModule } from './control-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,7 +22,7 @@ export async function renderControlSamples(repo, output, label, screenshots = tr
     writeFileSync(probe, `import ${JSON.stringify(path.join(here, 'control-sample-entry.jsx'))};`);
     const entries = { app: main, probe };
     if (label === 'after') entries.gallery = path.join(renderer, 'src/component-library-entry.jsx');
-    await build({ entryPoints: entries, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'control-samples', setup(builder) {
+    await build({ entryPoints: entries, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'control-samples', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /^\.\.\/src\// }, args => args.importer === path.join(here, 'control-sample-entry.jsx') ? { path: path.join(renderer, args.path.slice(3)) } : null);
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));

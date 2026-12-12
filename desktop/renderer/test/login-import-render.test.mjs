@@ -26,16 +26,13 @@ export function checkLoginImportReport(report) {
       expectedButtons = expectedButtons.filter(button => button !== 'Mobile setup · preview').flatMap(button => button === 'User guideGuides and original tutorials.' ? ['用户指南使用指南 · 常见问题 · 搬家'] : button.startsWith('手机扫码配对') ? ['记忆库导入、记忆条目与召回监控。', '手机配对选设备、扫码配对或管理已配对的手机。'] : [button]);
     }
     if (original.kind === 'import-source') {
-      const descriptions = [['Claude Code', '查找选中 Claude 窗口能读取的会话。'], ['Codex', '查看本机会话，暂不支持导入。']];
-      for (const [name, old] of descriptions) {
-        const description = `查找本机 ${name} 会话；导入时洗成纯文本并新建会话，原会话不变。`;
-        expectedText = expectedText.replace(old, description);
-        expectedButtons = expectedButtons.map(button => button.replace(old, description));
-      }
-      const pi = '这台电脑上的 pi查找本机 pi 会话；导入时洗成纯文本并新建会话，原会话不变。';
-      expectedText = expectedText.replace('暂不支持其他来源。', pi + '暂不支持其他来源。');
-      expectedButtons = [...expectedButtons.slice(0, 4), pi, ...expectedButtons.slice(4)];
+      const renamed = [['Claude 网页版导出选择导出的会话 JSON 文件。', '网页版聊天记录'], ['这台电脑上的 Claude Code查找选中 Claude 窗口能读取的会话。', 'Claude Code'], ['这台电脑上的 Codex查看本机会话，暂不支持导入。', 'Codex']];
+      for (const [old, name] of renamed) expectedText = expectedText.replace(old, name);
+      expectedText = expectedText.replace('暂不支持其他来源。导入格式由选中的窗口决定。', 'pi部分来源可能不兼容。');
+      expectedButtons = expectedButtons.map(button => renamed.find(([old]) => old === button)?.[1] ?? button);
+      expectedButtons = [...expectedButtons.slice(0, 4), 'pi', ...expectedButtons.slice(4)];
     }
+    if (original.kind === 'import-file') expectedText = expectedText.replace('Claude 网页版导出 · JSON', '网页版聊天记录');
     if (original.kind === 'import-radio') expectedText = expectedText.replace('已显示 1 / 6 条会话 · 已选 1 条', '已显示 2 / 6 条会话 · 已选 2 条').replace('2 KB显示更多', '2 KB另一条合成会话2026/10/27 00:00:00 · 2 KB显示更多');
     if (original.kind === 'import-consent') expectedText = expectedText.replaceAll('这个 Claude 账号', '这扇窗口所用模型');
     if (original.kind === 'swap') expectedText = expectedText.replaceAll('更换脑子', '更换模型').replace('只更换 runner、服务商和型号。', '只更换连接方式、服务商和型号。');

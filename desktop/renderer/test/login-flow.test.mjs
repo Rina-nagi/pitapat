@@ -639,7 +639,7 @@ test('launch fields restore on selection, survive polling and model changes, and
   assert.equal(flow.state.effort, 'high'); assert.equal(flow.state.permissions, 'never');
   flow.setLaunch('extraArgs', '--mode rpc'); assert.equal(flow.canNext(), false); assert.match(markup(flow), /由应用管理/);
   flow.setLaunch('extraArgs', ''); assert.match(markup(flow), /工作目录/);
-  flow.chooseWindow(''); assert.deepEqual(flow.launchInput(), { ...launchDefaults, extraArgs: '' }); flow.dispose();
+  flow.chooseWindow(''); assert.deepEqual(flow.launchInput(), { ...launchDefaults, provider: 'kimi-coding', extraArgs: '' }); flow.dispose();
 });
 
 for (const workDirOverride of ['', '/tmp/custom']) test(`launch directory preserves override ${workDirOverride || 'inheritance'} without persisting the effective path`, async () => {

@@ -9,13 +9,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { themeEnvironment } from './theme-environment.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const text = node => typeof node === 'string' || typeof node === 'number' ? String(node) : React.Children.toArray(node?.props?.children).map(text).join('');
 const plain = value => JSON.parse(JSON.stringify(value));
 const codes = new Map();
 
 async function component(file, environment = {}) {
-  if (!codes.has(file)) codes.set(file, (await build({ entryPoints: [fileURLToPath(new URL(file, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom'], loader: { '.md': 'text', '.css': 'empty' }, plugins: [{ name: 'mobile-fixtures', setup(builder) {
+  if (!codes.has(file)) codes.set(file, (await build({ entryPoints: [fileURLToPath(new URL(file, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom'], loader: { '.md': 'text', '.css': 'empty' }, plugins: [viteFileUrl, { name: 'mobile-fixtures', setup(builder) {
     builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));
@@ -70,6 +71,8 @@ test('protected mobile files stay readable in place but leave the persisted rece
   assert.deepEqual(JSON.parse(storage.values.get('mousecrew:mobile-recent-files:v1')), []);
 });
 
+const shellClass = tree => nodes(tree).find(node => node.type === 'main').props.className;
+
 test('mobile App wires the four file surfaces and keeps the conversation mounted under the file page', async t => {
   const app = await mobileApp(); t.after(app.h.close);
   let tree = app.render(), all = nodes(tree), conversation = all.find(node => node.type?.name === 'MobileConversation');
@@ -79,8 +82,8 @@ test('mobile App wires the four file surfaces and keeps the conversation mounted
   conversation.props.onOpenFile({ deviceId: 'home', location: 'workspace:desk', path: 'docs/readme.md', line: 12 });
   tree = app.render(); all = nodes(tree);
   const page = all.find(node => node.type?.name === 'MobileFilePage'), mountedConversation = all.find(node => node.type?.name === 'MobileConversation');
-  assert.match(tree.props.className, /mobile-file-open/); assert.equal(mountedConversation.key, conversationKey); assert.equal(page.props.tab.line, 12); assert.equal(page.props.connected, true); assert.equal(page.props.deviceName, 'Test Device');
-  page.props.onBack(); tree = app.render(); assert.doesNotMatch(tree.props.className, /mobile-file-open/); assert.ok(nodes(tree).find(node => node.type?.name === 'MobileConversation'));
+  assert.match(shellClass(tree), /mobile-file-open/); assert.equal(mountedConversation.key, conversationKey); assert.equal(page.props.tab.line, 12); assert.equal(page.props.connected, true); assert.equal(page.props.deviceName, 'Test Device');
+  page.props.onBack(); tree = app.render(); assert.doesNotMatch(shellClass(tree), /mobile-file-open/); assert.ok(nodes(tree).find(node => node.type?.name === 'MobileConversation'));
 
   all = nodes(tree); all.find(node => node.type?.name === 'MobileWindowMenu').props.onToggleTerminal();
   const board = nodes(app.render()).find(node => node.type?.name === 'TerminalBoard');

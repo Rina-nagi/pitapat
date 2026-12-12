@@ -102,16 +102,19 @@ class HandoffPrewrite {
   }
 
   reconcile(runtime) {
-    if (!this.record) return true;
-    const reason = this.invalidReason(runtime, this.record);
-    if (reason) {
-      this.discard(reason);
-      return false;
-    }
-    return true;
+    return !this.record || !this.drop(this.invalidReason(runtime, this.record));
+  }
+
+  drop(reason) {
+    return Boolean(reason) && this.discard(reason);
   }
 
   canPrepare() { return true; }
+
+  // Whether more happened in the window after the copy was taken than a plain wash carries, so
+  // the prewrite no longer stands in for it. Asked only when a prewrite is handed out: it reads
+  // the whole stretch since the copy, too much for every scheduling pass that asks isReady.
+  staleReason() { return null; }
 
   failureDiagnostic() { return null; }
 
@@ -128,7 +131,7 @@ class HandoffPrewrite {
   }
 
   startForQuota(runtime) {
-    this.reconcile(runtime);
+    if (this.reconcile(runtime) && this.record) this.drop(this.staleReason(runtime, this.record));
     if (!this.record) {
       this.attempted.delete(runtime.status().sessionId);
       if (!this.start(runtime)) return null;
@@ -160,7 +163,7 @@ class HandoffPrewrite {
     }
     try {
       await record.completion;
-      if (this.record !== record || !this.reconcile(runtime)) return null;
+      if (this.record !== record || !this.reconcile(runtime) || this.drop(this.staleReason(runtime, record))) return null;
       return record;
     } catch { return null; }
     finally { if (timer !== undefined) this.clearTimer(timer); }

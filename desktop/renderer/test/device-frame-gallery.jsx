@@ -39,8 +39,8 @@ function Scene() {
   if (kind === 'welcome') return <MobileWelcome session={{ phase: 'welcome', standalone: true }} onPair={noop} />;
   if (kind === 'dashboard') return <MobileDashboard view="home" client={client} crew={crew} connected active onSelect={noop} />;
   if (kind === 'settings') return <MobileSettings client={client} connected profile={crew.profile} crew={crew} />;
-  if (kind === 'window-settings') return <WindowSettings mobile name="样鼠" runner="pi" transport="local" model="sample-model" launchReady permissions="ask" localMcp kimiCu compactKind="work" lifetick={false} idleShutdown={false} wakeMessage="看看今天的计划" washRule={{ modes: ['tokens', 'compactions'] }} autoWash={{ enabled: true, by: 'tokens', limit: 300000 }} autoWashActive onSave={noop} onClose={noop} />;
-  if (kind === 'device') return <MobileDashboard view="device" client={client} crew={crew} connected active onSelect={noop} />;
+  if (kind === 'window-settings') return <WindowSettings mobile name="样鼠" runner="pi" transport="local" model="sample-model" launchReady permissions="ask" kimiCu compactKind="work" lifetick={false} idleShutdown={false} wakeMessage="看看今天的计划" washRule={{ modes: ['tokens', 'compactions'] }} autoWash={{ enabled: true, by: 'tokens', limit: 300000 }} autoWashActive onSave={noop} onClose={noop} />;
+  if (kind === 'device') return <MobileDashboard view="device" scrollTops={new Map()} client={client} crew={crew} connected active onSelect={noop} />;
   if (kind === 'usage' || kind === 'upgrade') return <div className="device-page"><DeviceUsage client={client} agents={crew.agents} connected visible mobile={mobile} revision={1} health={{ capabilities: kind === 'upgrade' ? [] : ['usage'] }} detail={false} onDetail={noop} /></div>;
   if (kind === 'calls') return <div className="device-page"><section className="device-usage"><h2>API · 按次详情</h2><UsageDetails data={calls} agents={crew.agents} enabled={false} summary={<UsageSummary total={calls.total} />} /></section></div>;
   if (kind === 'balances') return <div className="device-page"><UsageBalances state={balances} connected enabled onRefresh={noop} /></div>;

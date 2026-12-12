@@ -19,11 +19,10 @@ export function boardTotals(projects, counts) {
   };
 }
 
-export function ungroupedItems(projects, counts, blankThreads, orders) {
+export function ungroupedItems(projects, counts, orders) {
   const known = new Set(projects.map(project => project.id));
   return {
     lineCount: boardTotals(projects, counts).ungroupedLines,
-    blankThreads,
     strayProjects: (Array.isArray(counts) ? counts : []).filter(entry => entry?.project && !known.has(entry.project) && entry.lines > 0).map(entry => entry.project),
     orders: orders.filter(order => !known.has(order.project_id)),
   };

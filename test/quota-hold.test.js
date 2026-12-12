@@ -61,7 +61,9 @@ test('a retry stops immediately from the fresh weekly snapshot, exposes the hold
   assert.match(ctx.reports[0][1], /排着的话都留着，到点自己接着跑；等不了就找人/);
   assert.match(ctx.reports[0][1], /\d{4}.*\d{2}.*\d{2}.*\d{2}:\d{2}/);
   assert.equal(ctx.reports[0][1].includes('@'), false);
-  assert.deepEqual(ctx.reports[0][2], { caller: 'quota-hold', eventName: '额度用完停到重置' });
+  assert.match(ctx.reports[0][1], /等不了就找人。同一个号上别的窗口也一起停到这个时刻，不再一条条报。$/);
+  assert.deepEqual(ctx.reports[0][2], { caller: 'quota-hold', eventName: '额度用完停到重置',
+    once: { key: `quota:kimi/:${releaseAt}`, until: Date.parse(releaseAt) } });
   for (let i = 0; i < 10; i++) {
     ctx.runtime.releaseHumanReviewHold();
     await ctx.flow(i % 2 ? 'retry' : 'error');
@@ -444,6 +446,46 @@ test('a Claude quota stop is judged per account: only the windows of the account
   assert.equal(manager.runtime('plain').humanReviewHeld(), false, 'the other account running out does not stop the default one');
   await flow('named');
   assert.equal(manager.runtime('named').humanReviewHeld(), true);
+});
+
+test('windows on one account that run out together all stop, but the main agent hears it once per reset', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date('2026-11-09T00:00:00Z') });
+  const { createHomeFailureReporter } = require('../src/lib/wash-failure');
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const otherHome = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'quota-hold-once-')), 'account-y');
+  fs.mkdirSync(otherHome, { recursive: true });
+  t.after(() => fs.rmSync(path.dirname(otherHome), { recursive: true, force: true }));
+  const made = ['one', 'two', 'three'].map(id => makeRuntime({ config: { id } }))
+    .concat(makeRuntime({ config: { id: 'other', claudeHome: otherHome } }));
+  const quotaStore = new QuotaStore(made[0].dir);
+  const manager = new AgentManager(made.map(item => item.cfg), { dataDir: made[0].dir, quotaStore, spawn: made[0].spawn });
+  const delivered = [], logs = [];
+  manager.on('log', row => { if (row.kind === 'log') logs.push(row.message); });
+  const report = createHomeFailureReporter({ manager, mainAgent: { resolve: () => ({ window: 'main', workspace: 'main-seat' }) },
+    dispatcher: { deliverDirect: async (window, message) => { delivered.push({ window, message }); } } });
+  const subject = createQuotaHold({ manager, report });
+  t.after(async () => { subject.stop(); await manager.destroyAll(); for (const item of made) await cleanup(item); });
+  for (const item of made) manager.runtime(item.cfg.id).runner.billing = 'subscription';
+  const record = (resetsAt, account) => quotaStore.record({ provider: 'claude', ...(account ? { account } : {}),
+    windows: [{ minutes: 10080, usedPercent: 100, resetsAt }] });
+  const flow = async id => { manager.emit('flow', { agent: id, kind: 'retry', turn: true }); await flush(); };
+  record(iso(Date.now() + 3 * DAY));
+  await flow('one'); await flow('two');
+  assert.equal(manager.runtime('one').humanReviewHeld(), true);
+  assert.equal(manager.runtime('two').humanReviewHeld(), true);
+  assert.equal(delivered.length, 1);
+  assert.equal(delivered[0].window, 'main');
+  assert.match(delivered[0].message, /同一个号上别的窗口也一起停到这个时刻，不再一条条报。/);
+  assert.equal(logs.filter(message => message.startsWith('same report already delivered, not again: quota:claude/:')).length, 1);
+  record(iso(Date.now() + 3 * DAY), 'account-y');
+  await flow('other');
+  assert.equal(manager.runtime('other').humanReviewHeld(), true);
+  assert.equal(delivered.length, 2, 'another account is another report');
+  t.mock.timers.tick(1000);
+  record(iso(Date.now() + 4 * DAY));
+  await flow('three');
+  assert.equal(manager.runtime('three').humanReviewHeld(), true);
+  assert.equal(delivered.length, 3, 'a different reset time on the same account is reported again');
 });
 
 test('a full Fable window does not stop a Claude window whose shared windows have room', async t => {

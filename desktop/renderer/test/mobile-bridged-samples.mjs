@@ -7,6 +7,7 @@ import http from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { testElectron } from './test-electron.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 const renderer = fileURLToPath(new URL('..', import.meta.url));
 const [output, sceneFile] = process.argv.slice(2);
@@ -76,7 +77,7 @@ assert.deepEqual(errors,[]);checks.push('no captured JavaScript console errors; 
 fs.writeFileSync(out+'/phone-report.json',JSON.stringify({checks,errors,paths:{home:app.getPath('home'),userData:app.getPath('userData')},viewport:{width:390,height:844}},null,2));
 }catch(error){fs.writeFileSync(out+'/phone-report.json',JSON.stringify({checks,errors,error:error.stack},null,2));process.exitCode=1}finally{app.quit()}});`;
 try {
-  await build({ stdin: { contents: entry, loader: 'jsx', resolveDir: renderer }, bundle: true, format: 'esm', outdir: bundle, entryNames: 'app', loader: { '.ttf': 'file', '.otf': 'file' }, plugins: [{ name: 'assets', setup(builder) { builder.onResolve({ filter: /^\/assets\// }, args => ({ path: path.join(renderer, 'public', args.path) })); } }] });
+  await build({ stdin: { contents: entry, loader: 'jsx', resolveDir: renderer }, bundle: true, format: 'esm', outdir: bundle, entryNames: 'app', loader: { '.ttf': 'file', '.otf': 'file', '.webp': 'file' }, plugins: [viteFileUrl, { name: 'assets', setup(builder) { builder.onResolve({ filter: /^\/assets\// }, args => ({ path: path.join(renderer, 'public', args.path) })); } }] });
   writeFileSync(path.join(bundle, 'index.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="app.css"><div id="root"></div><script>window.initialStorage={local:localStorage.length,session:sessionStorage.length};</script><script type="module" src="app.js"></script>');
   writeFileSync(path.join(run, 'driver.cjs'), driver);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

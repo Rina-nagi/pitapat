@@ -12,6 +12,7 @@ import { overlayFixture } from './overlay-fixture.mjs';
 import { overlayDocument } from './overlay-dom-fixture.mjs';
 import { brainLabel } from '../src/brainLabel.js';
 import { themeEnvironment } from './theme-environment.mjs';
+import { viteFileUrlExternal, requireViteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { buildSync } = require('esbuild'), codes = new Map();
 const flush = async () => { for (let i = 0; i < 100; i++) await Promise.resolve(); };
 const text = tree => typeof tree === 'string' ? tree : React.Children.toArray(tree?.props?.children).map(text).join('');
@@ -22,7 +23,7 @@ function harness(mobile, initialSeat) {
     let source = readFileSync(new URL(mobile ? 'MobileApp.jsx' : 'main.jsx', directory), 'utf8');
     source = mobile ? source.replace('function ConnectedApp(', 'export function ConnectedApp(') : source.replace("createRoot(document.getElementById('root')).render(<DeviceHost Component={App} />);", 'export default App;');
     source += `\nexport { default as MobileAgentControls } from '${mobile ? './' : '../mobile/'}MobileAgentControls.jsx';`;
-    codes.set(mobile, buildSync({ stdin: { contents: source, resolveDir: fileURLToPath(directory), loader: 'jsx' }, bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom', 'react-dom/client', '*sse.js', '*deviceClient.js', '*deviceSource.js'], loader: { '.css': 'empty', '.md': 'text' } }).outputFiles[0].text);
+    codes.set(mobile, buildSync({ stdin: { contents: source, resolveDir: fileURLToPath(directory), loader: 'jsx' }, bundle: true, platform: 'node', format: 'cjs', write: false, external: [viteFileUrlExternal, 'react', 'react-dom', 'react-dom/client', '*sse.js', '*deviceClient.js', '*deviceSource.js'], loader: { '.css': 'empty', '.md': 'text' } }).outputFiles[0].text);
   }
   let seat = initialSeat, frame, cursor = 0, effects = [], overlay;
   const frames = new Map(), overlays = new Map(), intervals = new Set(), calls = [], failures = [];
@@ -66,7 +67,7 @@ function harness(mobile, initialSeat) {
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     document: overlayDocument(),
     window: { innerWidth: mobile ? 390 : 1400, location: { hash: '', pathname: '/m/', search: '' }, matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} },
-    require: name => name === 'react' ? react : name.endsWith('deviceClient.js') ? { createDeviceClient: () => client } : name.endsWith('deviceSource.js') ? { deviceSource: source } : name.endsWith('sse.js') ? { subscribeSSE(options) { queueMicrotask(() => { options.onState('connected'); options.onEvent({ type: 'connected' }); }); return { close() {} }; } } : require(name),
+    require: requireViteFileUrl(name => name === 'react' ? react : name.endsWith('deviceClient.js') ? { createDeviceClient: () => client } : name.endsWith('deviceSource.js') ? { deviceSource: source } : name.endsWith('sse.js') ? { subscribeSSE(options) { queueMicrotask(() => { options.onState('connected'); options.onEvent({ type: 'connected' }); }); return { close() {} }; } } : require(name)),
   };
   vm.runInNewContext(codes.get(mobile), context);
   const renderComponent = (Component, props, key) => {

@@ -4,6 +4,14 @@ const { buildAcpSystemPrompt } = require('./system-prompt');
 
 module.exports = Object.freeze({
   prepare: () => ({ args: [], tailArgs: [] }),
+  effortOptions(result) {
+    const thought = result?.configOptions?.find(option => option.category === 'thought_level');
+    return thought ? { id: thought.id, levels: (thought.options || []).map(option => option.value) } : null;
+  },
+  effortRequest(value, sessionId, options) {
+    return { method: 'session/set_config_option', params: { sessionId, configId: options.id, value } };
+  },
+  readEffort: result => result?.configOptions?.find(option => option.category === 'thought_level')?.currentValue,
   sessionParams(cfg) {
     return { _meta: { antigravity: { systemPrompt: { append: buildAcpSystemPrompt(cfg) } } } };
   },

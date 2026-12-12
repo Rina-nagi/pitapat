@@ -326,6 +326,23 @@ test('the single open-file entry opens the device panel and adds one visible fil
   assert.equal(text(labelled(h.container, 'note.txt')).trim(), 'note.txt');
 });
 
+test('a folder path lists its entries and a tile opens as its own tab', async t => {
+  const reads = [], notFile = () => Object.assign(Error('path is not a file'), { code: 'not_file' });
+  const client = { deviceId: 'A', revision: () => 1, device: () => ({ id: 'A', state: 'ready', enabled: true, capabilities: ['files-anywhere'] }), projectService: {}, fileService: {
+    file: async (location, path) => { reads.push(['file', location, path]); if (path === 'tmp/notes/') throw notFile(); return { name: path.split('/').at(-1), type: 'text', content: 'inside body' }; },
+    directory: async (location, path) => { reads.push(['directory', location, path]); return { entries: [{ name: 'a.txt', kind: 'file', size: 11 }, { name: 'sub', kind: 'directory' }], total: 2, returned: 2 }; },
+  } };
+  const h = await sidePanel(t, { room: { current: null }, client, bridge: { navigateBrowser() {} }, active: true, narrow: false, agents: {}, avatars: {}, onOpenChange() {}, onActivate() {}, layoutKey: 'folder' });
+  await h.run(() => window.openFileInSidePanel({ deviceId: 'A', location: 'disk', path: 'tmp/notes/' }));
+  const content = () => h.container.querySelector('.side-panel-content');
+  assert.doesNotMatch(text(content()), /不是文件/);
+  assert.deepEqual(all(content(), '.file-tile .file-name').map(text), ['sub', 'a.txt']);
+  await h.run(() => click(content().querySelector('.file-tile[aria-label="a.txt"]')));
+  assert.equal(all(h.container, '.side-panel-file-tab').length, 2);
+  assert.match(text(content()), /inside body/);
+  assert.deepEqual(reads, [['file', 'disk', 'tmp/notes/'], ['directory', 'disk', 'tmp/notes/'], ['file', 'disk', 'tmp/notes/a.txt']]);
+});
+
 test('SSH browser tab is explicitly unavailable, disabled and has no activation handler', async t => {
   for (const bridge of [undefined, { navigateBrowser() {} }]) {
     let activations = 0;

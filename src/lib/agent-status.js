@@ -72,4 +72,10 @@ function unspawnedStatus(cfg) {
   };
 }
 
-module.exports = { runtimeStatus, unspawnedStatus };
+const CALL_UNAVAILABLE = '这扇窗口还不能打电话';
+
+function callAvailability(cfg) {
+  return cfg?.transport === 'local' ? { canCall: true } : { canCall: false, callUnavailable: CALL_UNAVAILABLE };
+}
+
+module.exports = { runtimeStatus, unspawnedStatus, callAvailability };

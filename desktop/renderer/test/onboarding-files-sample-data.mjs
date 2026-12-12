@@ -26,7 +26,7 @@ const active = scene.startsWith('build') || ['intro', 'receipt'].includes(scene)
 const record = { ...initialOnboarding(), state: active ? 'active' : 'done', step: scene.startsWith('build') ? 'build' : 'guide', guide: scene === 'intro' ? 'intro' : 'receipt',
   deviceId: targetId, workspaceId: 'companion', mainWindowId: scene === 'build-new' ? '' : 'main', model: { provider: 'claude', authType: 'oauth', claudeAccountId: '', metered: false }, sessionRefresh: scene.startsWith('build') && scene !== 'build-new' ? 'pending' : 'none' };
 if (scene !== 'replay-none') localStorage.setItem(onboardingKey, JSON.stringify(record));
-const bridge = { hideBrowser: async () => {}, showBrowser: async () => {}, setBrowserBounds: async () => {}, onBrowserState: () => () => {}, getBrowserState: async () => ({ url: 'about:blank', title: '', canGoBack: false }), kimiCuStatus: async () => ({ installed: false }) };
+const bridge = { onOpenVoiceSettings: () => () => {}, hideBrowser: async () => {}, showBrowser: async () => {}, setBrowserBounds: async () => {}, onBrowserState: () => () => {}, getBrowserState: async () => ({ url: 'about:blank', title: '', canGoBack: false }), kimiCuStatus: async () => ({ installed: false }) };
 export const deviceSource = { devices: () => devices, error: () => null, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }, localBridge: () => bridge };
 const docs = { baseSource: 'app', mainAgentSource: 'app', mainAgentInclude: true, mainAgent: scene === 'build-new' ? null : { workspace: 'companion', name: 'Companion' }, docs: Object.fromEntries(['system', 'user', 'base', 'mainAgent', 'claude', 'agents'].map(key => [key, { key, state: 'missing', bytes: 0 }])) };
 let posted = false, created = 'main';

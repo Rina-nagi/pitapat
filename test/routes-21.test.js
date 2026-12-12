@@ -362,8 +362,9 @@ test('threads: archiving without a snapshot needs a reason; with one it does not
   assert.equal(withWhy.body.data.archived, true);
 
   // Soft delete: it is out of the default list but its history is still readable.
-  assert.equal((await call('GET', '/api/threads')).body.find((x) => x.name === 'abandoned'), undefined);
-  assert.equal((await call('GET', '/api/threads?archived=all')).body.find((x) => x.name === 'abandoned').name, 'abandoned');
+  assert.equal((await call('GET', '/api/threads')).status, 400);
+  assert.equal((await call('GET', '/api/threads?thread=abandoned')).body.threads.length, 0);
+  assert.equal((await call('GET', '/api/threads?archived=all&thread=abandoned')).body.threads[0].name, 'abandoned');
   assert.equal((await call('GET', '/api/threads/abandoned')).status, 200);
 
   const undone = await call('POST', '/api/threads/abandoned/archive', { undo: true });

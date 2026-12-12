@@ -13,6 +13,8 @@ const { getKimiQuota } = require('../kimi-quota');
 const { getCodexQuota } = require('../codex-quota');
 const { PiWashStopReader, signalFrom } = require('../pi-wash-stop');
 const cleanupBackgroundLedger = require('../../../kit/core/background/cleanup');
+const backgroundPaths = require('../../../kit/core/background/backgroundPaths');
+const backgroundTaskSignal = require('./background-signal');
 const washDirectories = require('../../../kit/core/wash-dirs/washDirectories');
 const { rawSignal, unknownBlockSignals, isSilent } = require('./raw-event');
 const PI_SILENT = require('./pi-silent');
@@ -83,16 +85,7 @@ function backgroundSignal(event) {
   let value;
   try { value = JSON.parse(event.message.slice(BACKGROUND_PREFIX.length)); }
   catch { return null; }
-  if (!value || !['started', 'finished', 'observed'].includes(value.type)) return null;
-  if (value.type === 'observed') return typeof value.taskId === 'string' && /^[a-f0-9-]{36}$/.test(value.taskId)
-    ? { type: 'background:observed', taskId: value.taskId } : null;
-  const task = value.task;
-  if (!task || typeof task.id !== 'string' || !/^[a-f0-9-]{36}$/.test(task.id)) return null;
-  return { type: `background:${value.type}`, taskId: task.id, taskType: 'pi',
-    description: task.label || task.command || '', startedAt: task.startedAt, endedAt: task.endedAt,
-    status: task.status === 'exited' ? (task.exitCode === 0 ? 'completed' : 'failed') : task.status,
-    exitCode: Number.isInteger(task.exitCode) ? task.exitCode : null,
-    outputFile: task.logPath };
+  return backgroundTaskSignal(value);
 }
 function selfCompactionSignal(event) {
   if (event.type !== 'extension_ui_request' || event.method !== 'notify'
@@ -183,8 +176,8 @@ class PiRunner {
     }
     const systemPrompt = buildPiSystemPrompt(this.cfg);
     const mcp = this.createMcpConfig(this.cfg, { processAccess }).pi(handoffPrewrite);
-    const backgroundDirectory = path.join(this.cfg.workDir, '.mousecrew', 'background', this.cfg.id);
-    this.backgroundLedger = path.join(backgroundDirectory, 'tasks.json');
+    const background = backgroundPaths(this.cfg.workDir, this.cfg.id);
+    this.backgroundLedger = background.ledgerPath;
     const args = [
       ...this.cfg.pi.command.slice(1),
       '--mode', 'rpc',
@@ -217,7 +210,7 @@ class PiRunner {
     args.push(
       '-e', EXTENSIONS.background,
       '--mousecrew-background-ledger', this.backgroundLedger,
-      '--mousecrew-background-log-dir', path.join(backgroundDirectory, 'logs'),
+      '--mousecrew-background-log-dir', background.logDirectory,
     );
     args.push('-e', EXTENSIONS.web);
     // Duplicate check must mirror the loader: pi resolves extension paths against its
@@ -659,8 +652,7 @@ class PiRunner {
 
   cleanupBackground(onWarning) {
     if (!this.backgroundLedger) {
-      const directory = path.join(this.cfg.workDir, '.mousecrew', 'background', this.cfg.id);
-      this.backgroundLedger = path.join(directory, 'tasks.json');
+      this.backgroundLedger = backgroundPaths(this.cfg.workDir, this.cfg.id).ledgerPath;
     }
     return cleanupBackgroundLedger(this.backgroundLedger, onWarning);
   }

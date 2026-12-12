@@ -187,23 +187,21 @@ test('the initial active-window snapshot cannot enable answers before its SSE co
 });
 
 
-test('MCP settings read from seat, save through PATCH, and partial SSE preserves the other switches', async t => {
+test('KimiCU setting reads from seat, saves through PATCH, and partial SSE preserves the other switches', async t => {
   const h = await harness(t);
-  assert.equal(h.crew().agents.one.localMcp, true); assert.equal(h.crew().agents.one.kimiCu, true);
-  for (const key of ['localMcp', 'kimiCu']) {
-    const reread = h.holdStatus(); await h.call(crew => crew.saveSettings('one', { [key]: false }));
-    assert.equal(h.crew().agents.one[key], false, 'the PATCH reply lands before the seat re-read');
-    const call = writes(h, 'PATCH').at(-1);
-    assert.equal(call.route, '/api/agents/one/settings'); assert.equal(call.url.search, '');
-    assert.deepEqual(JSON.parse(call.options.body), { [key]: false }); await h.resolve(reread, { one: row(), two: row() });
-  }
+  assert.equal(h.crew().agents.one.kimiCu, true);
+  const reread = h.holdStatus(); await h.call(crew => crew.saveSettings('one', { kimiCu: false }));
+  assert.equal(h.crew().agents.one.kimiCu, false, 'the PATCH reply lands before the seat re-read');
+  const call = writes(h, 'PATCH').at(-1);
+  assert.equal(call.route, '/api/agents/one/settings'); assert.equal(call.url.search, '');
+  assert.deepEqual(JSON.parse(call.options.body), { kimiCu: false }); await h.resolve(reread, { one: row(), two: row() });
   h.failSettings(new Error('Cannot write'));
   await assert.rejects(h.call(crew => crew.saveSettings('one', { kimiCu: true })), /Cannot write/);
   assert.equal(h.crew().agents.one.kimiCu, false);
   const held = h.holdStatus();
-  await h.event({ type: 'settings', localMcp: true });
-  assert.equal(h.crew().agents.one.localMcp, true);
-  assert.equal(h.crew().agents.one.permissions, 'ask'); assert.equal(h.crew().agents.one.kimiCu, false);
+  await h.event({ type: 'settings', kimiCu: true });
+  assert.equal(h.crew().agents.one.kimiCu, true);
+  assert.equal(h.crew().agents.one.permissions, 'ask');
   await h.resolve(held, { one: row(), two: row() });
 });
 

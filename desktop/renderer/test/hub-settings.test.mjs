@@ -29,7 +29,7 @@ const choose = async (root, id) => {
   await act(async () => { setter.call(node, id); node.dispatchEvent(new Event('change', { bubbles: true })); });
 };
 const press = async (root, name) => { await click(button(root, name)); await settled(); };
-const api = async route => route === '/api/main-agent' ? { workspace: null } : route === '/api/delivery-flow' ? { default: null, projects: {} } : route === '/api/projects' ? [] : {};
+const api = async route => route === '/api/main-agent' ? { workspace: null } : route === '/api/delivery-flow' ? { default: null, projects: {} } : route === '/api/projects' ? [] : route.startsWith('/api/voice/') ? Promise.reject(Object.assign(new Error('not found'), { status: 404 })) : {};
 const crew = { profile: { name: '测试用户' }, readWorkspaceArchives: async () => ({ archives: [], nextCursor: null }) };
 
 async function page(t, props) {

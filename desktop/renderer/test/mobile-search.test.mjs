@@ -77,7 +77,7 @@ test('没搜到的那台连回来以后只补读那一台，别的不动', async
 });
 
 const searchProps = (state, extra = {}) => ({
-  search: { search() {}, only() {}, more() {} }, state, memory: { current: { scope: '', top: 0, expanded: false } },
+  search: { search() {}, only() {}, more() {} }, state, memory: { current: { scope: '', expanded: false, tops: new Map() } },
   devices: [{ id: 'home', name: '家', state: 'ready' }], groups: [], homeCrew: { workspaces: [], agents: {}, sideWindows: [], avatars: {} }, states: {},
   groupName: '工单群', meetings: [], under: false, onCancel() {}, onRetry() {}, onOpenHit() { return null; }, onOpenWindow() {}, ...extra,
 });
@@ -299,7 +299,7 @@ test('从窗口退回搜索页：词、选的设备、滚到哪都还在，也�
   replaceGlobal(t, 'IntersectionObserver', class { observe() {} disconnect() {} });
   const hits = page('h', 20).hits.map(hit => ({ ...hit, deviceId: 'home' }));
   const state = searched({ only: 'home', total: 20, hits, lanes: [{ deviceId: 'home', name: '家', status: 'ok', hits }] });
-  const memory = { current: { scope: '', top: 0, expanded: false } };
+  const memory = { current: { scope: '', expanded: false, tops: new Map() } };
   const first = await mount(React.createElement(MobileSearch, searchProps(state, { memory })));
   const scroller = first.container.querySelector('.mobile-search');
   scroller.scrollTop = 480;
@@ -310,6 +310,10 @@ test('从窗口退回搜索页：词、选的设备、滚到哪都还在，也�
   assert.equal(back.container.querySelector('.mobile-search').scrollTop, 480);
   assert.equal(back.container.querySelector('input').value, '猫');
   assert.notEqual(document.activeElement, back.container.querySelector('input'));
-  await back.rerender(React.createElement(MobileSearch, searchProps({ ...state, text: '狗', query: '狗' }, { memory })));
-  assert.equal(memory.current.top, 0);
+  const dog = { ...state, text: '狗', query: '狗' };
+  await back.rerender(React.createElement(MobileSearch, searchProps(dog, { memory })));
+  await back.unmount();
+  const fresh = await mount(React.createElement(MobileSearch, searchProps(dog, { memory })));
+  t.after(fresh.unmount);
+  assert.equal(fresh.container.querySelector('.mobile-search').scrollTop, 0);
 });

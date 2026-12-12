@@ -164,7 +164,7 @@ test('a Pi window stopped at its line runs the notice turn whole, then switches 
     'the finished task is announced in the new session too');
   runtime.destroy();
 });
-test('a wash stopped by hand hands the attempt back and the window switches again on its own', async t => {
+test('a wash stopped by hand stays paused until an outside turn ends', async t => {
   const w = await bootWindow(t);
   const runtime = w.ctx.manager.runtime('w');
   t.after(() => { runtime.destroy(); for (const proc of w.procs) proc.closeNow(0); });
@@ -193,9 +193,21 @@ test('a wash stopped by hand hands the attempt back and the window switches agai
   assert.equal(skipped.reason, 'wash_interrupted');
   assert.equal(skipped.locked, undefined, 'a stopped turn is not a failure');
 
-  // 没有新消息、也没有新用量：锁放开那一刻就该自己再起一轮
+  await until(() => !runtime.sessionChangeActive, 'the stopped wash releases the lock');
+  await flushEventLoop();
+  assert.equal(w.washes.filter(event => event.phase === 'start').length, 1,
+    'releasing the lock cannot restart a wash stopped by hand');
+  assert.equal(w.prompts(proc).filter(row => /存到 (\S+\.md)/.test(row.message)).length, 1);
+  const outside = runtime.send('outside group ping', { source: 'background', caller: 'group:bridge' });
+  await until(() => w.prompts(proc).some(row => row.message.includes('outside group ping')),
+    'the outside turn reaches the original session');
+  assert.equal(w.washes.filter(event => event.phase === 'start').length, 1,
+    'the outside turn must finish before washing again');
+  proc.say(piRpc.messageEnd('outside answered'));
+  proc.say(piRpc.agentSettled());
+  await outside;
   await until(() => w.washes.filter(event => event.phase === 'start').length === 2,
-    'the switch starts again once the lock is released');
+    'the switch starts again after the outside turn ends');
   await until(() => w.prompts(proc).filter(row => /存到 (\S+\.md)/.test(row.message)).length === 2,
     'the second handoff turn');
   await new Promise(resolve => setTimeout(resolve, 10));

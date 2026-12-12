@@ -8,7 +8,7 @@ const scene=new URLSearchParams(location.search).get('scene');
 window.vectorFixture={calls:[]};
 if(scene==='onboarding')onboardingProgress.save({...initialOnboarding(),deviceId:'local',workspaceId:'companion',mainWindowId:'sample',step:'vector',compactKind:'companion',mainAgent:'set'});
 export const devices=[{id:'local',kind:'local',name:'这台电脑',state:'ready',enabled:true,capabilities:['login']}];
-export const bridge={};
+export const bridge={onOpenVoiceSettings:()=>()=>{},};
 export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge};
 let configured=['processing','done','delete'].includes(scene);
 const switches={library:true,recall:true};

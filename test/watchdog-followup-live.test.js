@@ -94,7 +94,7 @@ test('real Pi resumes the timed-out tool call before the recovery note', { timeo
     assert.equal(watchdog.value.tool, true);
     await work;
     assert.ok(!events.some(event => event.name === 'flow'
-      && /process killed and restarted/.test(event.value.text || '')), 'pi 没有被杀');
+      && /窗口已停掉重起/.test(event.value.text || '')), 'pi 没有被杀');
     assert.equal(runtime.proc?.pid, piPid, 'pi 还是同一个进程');
     assert.equal(runtime.backgroundTaskCount(), backgroundBefore, '后台任务一个不少');
     assert.equal(runtime.backgroundTaskCount(), 1);

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { sidebarDevicesModule } from './sidebar-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export async function renderMessageSamples(repo, output, label) {
   if (!path.isAbsolute(repo) || !path.isAbsolute(output) || !['before', 'after'].includes(label)) throw Error('Expected absolute paths and before|after');
@@ -15,7 +16,7 @@ export async function renderMessageSamples(repo, output, label) {
   const home = `import{homeMessages}from ${JSON.stringify(path.join(here, 'message-interaction-data.mjs'))};export default()=>({enabled:true,connected:true,name:'样张家群',unread:0,members:['样张鼠'],messages:homeMessages,outbox:[],draft:'',setDraft(){},send(){},retry(){}});`;
   for (const platform of ['desktop', 'mobile']) {
     const dir = path.join(scene, platform); mkdirSync(dir);
-    await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], entryNames: 'app', bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'message-samples', setup(builder) {
+    await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], entryNames: 'app', bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'message-samples', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

@@ -40,7 +40,6 @@ function createMouseReplacement({ rosterStore, manager, config, mouseConfigError
     const next = { ...withoutMouseConfig(source), runner: body.runner };
     if (!lockedWorkspace) {
       if (body.permissions !== undefined) next.permissions = body.permissions;
-      if (body.localMcp !== undefined) next.localMcp = body.localMcp;
       if (body.kimiCu !== undefined) next.kimiCu = body.kimiCu;
     }
     for (const key of ['model', 'effort', 'contextLimit']) {

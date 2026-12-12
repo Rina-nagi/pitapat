@@ -316,11 +316,12 @@ test('map excludes archived threads and project progress counts leaves only', as
   const root = (await call('POST', '/api/maps', { project:'app', text:'root' })).body.data;
   const leaf = (await call('POST', '/api/maps', { project:'app', parent_id:root.id, text:'leaf' })).body.data;
   await call('POST', '/api/threads', { name:'map-main', owner:'shu', project:'app', kind:'main', map_item:leaf.id });
-  assert.equal((await call('GET', '/api/maps/app')).body.items[0].children[0].threads.length, 1);
+  assert.equal((await call('GET', '/api/maps/app')).body.code, 'map_needs_view');
+  assert.equal((await call('GET', `/api/maps/app?parent=${leaf.id}`)).body.threads.length, 1);
   await call('POST', '/api/threads/map-main/archive', { why:'done elsewhere' });
-  const tree = (await call('GET', '/api/maps/app')).body;
+  const tree = (await call('GET', '/api/maps/app?root=1')).body;
   assert.equal(tree.progress.total, 1);
-  assert.deepEqual(tree.items[0].children[0].threads, []);
+  assert.deepEqual((await call('GET', `/api/maps/app?parent=${leaf.id}`)).body.threads, []);
 });
 
 test('map input, mixed completion, names, and deletion guards follow the data contract', async (t) => {
@@ -340,17 +341,18 @@ test('map input, mixed completion, names, and deletion guards follow the data co
   await call('POST', '/api/threads', {
     name: 'mixed-map-main', owner: 'shu', project: 'app', kind: 'main', map_item: root.id,
   });
-  let tree = (await call('GET', '/api/maps/app')).body;
-  assert.equal(tree.items[0].children[0].done, true, 'an unattached leaf reads legacy_done');
-  assert.equal(tree.items[0].done, false, 'a done child cannot hide an unfinished attached main');
-  assert.deepEqual(tree.items[0].threads[0], {
-    name: 'mixed-map-main', status: 'discussing', holder: '',
+  assert.equal((await call('GET', '/api/maps/app')).status, 400);
+  let tree = (await call('GET', `/api/maps/app?parent=${root.id}`)).body;
+  assert.equal(tree.items[0].done, true, 'an unattached leaf reads legacy_done');
+  assert.equal(tree.item.done, false, 'a done child cannot hide an unfinished attached main');
+  assert.deepEqual(tree.threads[0], {
+    name: 'mixed-map-main', status: 'discussing', holder: '', kind: 'main', next: '', blocked_by: '',
     progress: { done: 0, total: 0, current_idx: null },
   });
-  assert.equal(Object.hasOwn(tree.items[0].threads[0], 'thread'), false);
+  assert.equal(Object.hasOwn(tree.threads[0], 'thread'), false);
   await call('POST', '/api/threads/mixed-map-main/finish', { snapshot: 'done' });
-  tree = (await call('GET', '/api/maps/app')).body;
-  assert.equal(tree.items[0].done, true);
+  tree = (await call('GET', `/api/maps/app?parent=${root.id}`)).body;
+  assert.equal(tree.item.done, true);
   const archivedItem = (await call('POST', '/api/maps', {
     project: 'app', text: 'archived reference',
   })).body.data;
@@ -434,18 +436,24 @@ for (const runner of ['claude', 'pi']) test(`window model settings persist ${run
   }
 });
 
-test('window effort is checked against the provider: a Kiro window takes no effort level', async t => {
+test('window effort for ACP accepts well-formed levels and rejects malformed values without a write', async t => {
   const roster = [{ id: 'kiro-settings', runner: 'acp', transport: 'local', workDir: '/tmp/kiro-settings', acp: { provider: 'kiro' } }];
-  const { call, agentsFile } = await boot(t, roster.map(normalizeAgent), {}, roster);
+  const { call, agentsFile, ctx } = await boot(t, roster.map(normalizeAgent), {}, roster);
   const route = '/api/agents/kiro-settings/settings';
+  for (const effort of ['high', 'none', 'minimal', 'off']) {
+    assert.equal((await call('PATCH', route, { effort })).status, 200, effort);
+    assert.equal(ctx.manager.get('kiro-settings').effort, effort);
+    assert.equal(JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents.find(row => row.id === 'kiro-settings').effort, effort);
+  }
   const before = fs.readFileSync(agentsFile, 'utf8');
-  for (const effort of ['high', 'minimal', 'off']) {
+  for (const effort of ['-x', ' low', 'high value', 'a'.repeat(33), null]) {
     const rejected = await call('PATCH', route, { effort });
     assert.equal(rejected.status, 400, effort);
-    assert.equal(rejected.body.error, '请选择这个窗口支持的推理档位。');
+    assert.equal(rejected.body.error, 'Choose a supported effort level.');
     assert.equal(fs.readFileSync(agentsFile, 'utf8'), before);
   }
   assert.equal((await call('PATCH', route, { effort: '' })).status, 200);
+  assert.equal(ctx.manager.get('kiro-settings').effort, null);
 });
 
 test('creating an empty workspace persists it, creates no runtime, and makes it available for later windows', async t => {

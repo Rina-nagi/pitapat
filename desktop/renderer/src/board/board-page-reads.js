@@ -1,4 +1,4 @@
-import { countOf, isOfflineError } from './board-data.js';
+import { isOfflineError } from './board-data.js';
 import { useBoardPoll, useBoardRead, useBoardReader } from './board-read-store.js';
 import useProjectDiscovery from './useProjectDiscovery.js';
 
@@ -6,7 +6,7 @@ const pendingAsks = { state: 'loading', items: [] };
 const pendingThread = { state: 'loading', detail: null, message: '' };
 const ready = { loading: false, offline: false, error: '' };
 const loading = { ...ready, loading: true };
-const empty = { ...loading, projects: [], counts: [], blankThreads: [], maps: {}, asks: pendingAsks, thread: pendingThread };
+const empty = { ...loading, projects: [], counts: [], maps: {}, asks: pendingAsks, thread: pendingThread };
 
 async function readAsks(get, patch, primary) {
   try {
@@ -35,19 +35,10 @@ export async function readRoots(get, projects) {
   return Object.fromEntries(entries);
 }
 
-// 止血 2026-12-06 到期 2027-01-05 批 主 agent 真因未修：两种家都没有「只读没挂项目的线」的筛法（空的 project= 等于不筛），第 17 项加筛法 → thread「壳子 · 读接口不整份读：例外要卡严」
-async function readBlankThreads(get, counts) {
-  if (!(countOf(counts, '')?.lines > 0)) return [];
-  return (await get('/api/threads')).filter(thread => thread.project === '');
-}
-
 async function readProjectLayer(get, patch, { layer, mode, projectListPath }) {
   const [projects, counts] = await Promise.all([get(projectListPath), get('/api/threads?counts=project').then(readCounts)]);
-  const [maps, blankThreads] = await Promise.all([
-    layer === 'projects' ? readRoots(get, projects) : {},
-    layer === 'ungrouped' ? readBlankThreads(get, counts) : [],
-  ]);
-  patch({ ...ready, projects, counts, blankThreads, registryMode: mode, maps });
+  const maps = layer === 'projects' ? await readRoots(get, projects) : {};
+  patch({ ...ready, projects, counts, registryMode: mode, maps });
 }
 
 async function readMain(get, patch, snapshot, { layer, name, mode, projectListPath }) {

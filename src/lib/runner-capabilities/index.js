@@ -8,6 +8,9 @@
 //   interjectMode           what a message sent mid-turn does: 'steer' into the running turn,
 //                           'followup' as its own turn after this one, 'none' not offered
 //   interjectOnSlashCommand a command sent mid-turn still gets in while the turn runs
+//   appBackgroundTasks      the App owns and exposes background-command MCP tools for this process
+//   backgroundRunTool       the runner's tool for long commands, empty when not supported
+//   backgroundStopTool      the runner's tool for stopping its background tasks, empty when absent
 //   backgroundTasks         background work reports back on its own (subagents, background runs)
 //   backgroundWake          who starts the turn that a finished background task wakes: 'queue' the
 //                           shell queues it like any other message (so a session change holds it),

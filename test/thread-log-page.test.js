@@ -62,14 +62,23 @@ test('a list request reads no thread_log and finds branches by parent, not by sc
   store.thread.all = { all: (...args) => { scans.all += 1; return all.all(...args); } };
   store.thread.byParent = { all: (...args) => { scans.byParent += 1; return byParent.all(...args); } };
 
-  const listed = await call('GET', '/api/threads');
-  assert.equal(listed.status, 200);
-  assert.equal(listed.body.length, THREADS);
+  const whole = await call('GET', '/api/threads');
+  assert.equal(whole.status, 400);
+  assert.equal(whole.body.code, 'list_needs_page');
+  const rows = [];
+  let cursor;
+  do {
+    const listed = await call('GET', `/api/threads?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    assert.equal(listed.status, 200);
+    rows.push(...listed.body.threads);
+    cursor = listed.body.nextCursor;
+  } while (cursor);
+  assert.equal(rows.length, THREADS);
   assert.deepEqual(reads, { all: 0, get: 0, run: 0 }, 'one list request reads zero thread_log lines');
-  assert.equal(scans.all, 1, 'the list query itself is the only full-table read');
+  assert.equal(scans.all, 0, 'paged lists no longer use the full-table statement');
   assert.equal(scans.byParent, 0, 'the list asks for no branch lists at all');
 
-  const row = listed.body.find((item) => item.name === 'line-000');
+  const row = rows.find((item) => item.name === 'line-000');
   for (const field of ['log', 'plan', 'branches', 'orders', 'asks', 'discussion_log_count']) {
     assert.equal(Object.hasOwn(row, field), false, `list row carries no ${field}`);
   }

@@ -96,6 +96,7 @@ class DeviceService {
       reason,
       detail: status.detail ?? null,
       retryAt: null,
+      startingSince: status.startingSince ?? null,
       version: typeof status.version === 'string' ? status.version : null,
       capabilities,
       missing: assessment.missing,
@@ -308,8 +309,7 @@ class DeviceService {
     if (record.kind === 'link') {
       const stored = this.memberKeyStore.read()[record.deviceKeyId];
       if (!stored || stored.address !== record.address) throw deviceError('device_offline', '关联钥匙不可用');
-      const viewKey = stored.viewKey;
-      const connection = new LinkConnection({ id: record.id, name: record.name, address: record.address, viewKey,
+      const connection = new LinkConnection({ id: record.id, name: record.name, address: record.address, viewKey: stored.viewKey,
         onChange: () => { if (this.connections.get(record.id) === connection) this._emit(); } });
       this.connections.set(record.id, connection);
       return connection;
@@ -444,14 +444,17 @@ class DeviceService {
 
   connection(event, deviceId) {
     this._assertMain(event);
+    return this.deviceConnection(deviceId);
+  }
+
+  deviceConnection(deviceId) {
     if (deviceId === undefined || deviceId === null || deviceId === 'local') {
       return this.server.connection();
     }
     if (this.link?.id === deviceId) return this.link.connection();
     if (this.registry.list().some(record => record.id === deviceId && record.kind === 'link')) {
-      const connection = this.connections.get(deviceId);
-      if (!connection) throw deviceError('device_offline', '这台设备还没有连接好');
-      return connection.connection();
+      if (!this.connections.has(deviceId)) throw deviceError('device_offline', '这台设备还没有连接好');
+      return this.connections.get(deviceId).connection();
     }
     return this._remoteConnection(deviceId).connection();
   }

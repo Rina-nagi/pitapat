@@ -185,7 +185,7 @@ test('a reported process timeout closes the same turn without a second incomplet
   room = applyAgentEvent(room, { type: 'activity', phase: 'waiting_model' });
   room = applyAgentEvent(room, {
     type: 'flow', id: 'process-timeout', kind: 'process-error', turn: true,
-    text: 'no output for 10min · process killed and restarted', ts: '2026-01-01T00:00:01Z',
+    text: '10 分钟没等到模型回话，窗口已停掉重起', ts: '2026-01-01T00:00:01Z',
   });
   room = applyAgentEvent(room, { type: 'state', state: 'error' });
   room = applyAgentEvent(room, { type: 'error', reported: true });

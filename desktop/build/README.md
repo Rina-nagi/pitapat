@@ -25,7 +25,7 @@ Linux 后台包同时在本机出（发版目录下 `server-<第几次>`）：`p
 
 接着：把 `HEAD` 推到私有仓分支 `windows-package/v<版本>`，`.github/workflows/windows-package.yml` 由这次 push 触发，在 GitHub 的 Windows 机器上跑现成的 `npm run package:win`，把 exe、exe 的 blockmap、`latest.yml` 和 `evidence/` 当 artifact 传回；同时在本机跑现成的 `npm run package:mac`（输出在发版目录下 `mac-<第几次>`）。三样到齐才在公开仓建草稿 `v<版本>`，标题先写「Pitapat <版本>（没传完，别点发布）」，正文是 CHANGELOG 那一节；传完读回每个文件的名字、字节数、sha256 都和本地对上，才把标题改成「Pitapat <版本>」。最后打出草稿网址——**去那里点发布**。命令自己不发布。
 
-断了重跑同一条命令：Mac 已出好的不重出、Linux 包已出好的不重出、Windows 已下到的不重下、草稿里已传对的不重传、传错的删了重传；推过的 `windows-package/v<版本>` 分支远端不是这次的 `HEAD` ⇒ 停下，不强推。工作流红了或没起来（额度）⇒ 停下，不建草稿。
+断了重跑同一条命令：Mac 已出好的不重出、Linux 包已出好的不重出、Windows 已下到的不重下、草稿里已传对的不重传、传错的删了重传；推过的 `windows-package/v<版本>` 分支远端不是这次的 `HEAD` ⇒ 停下，不强推。推完分支每 10 秒找一次这次的工作流运行（GitHub 推完几秒后才建出来），5 分钟还没有算没起来（额度）；工作流红了或没起来 ⇒ 停下，不建草稿。每个文件上传、读回下载最多等一小时；哪条命令被时限掐掉，都报「超过 N 秒没跑完，被掐掉了」，读回被掐的也照这样报、不报成摘要对不上。
 
 令牌只在这台 Mac 的 `gh` 登录里：不进工作流（不用任何 secret、`permissions: contents: read`）、不进三道出包子进程的环境（`package:mac` / `package:win` / `package:server` 自己会删 `GH_TOKEN` / `GITHUB_TOKEN`）。
 

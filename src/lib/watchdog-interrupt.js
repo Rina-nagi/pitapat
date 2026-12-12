@@ -11,7 +11,7 @@
 const SETTLE_MS = 30_000;
 
 // runtime 要的东西：name、cfg、state、proc、_destroyed、_activeTurn()、_activeTools、
-// abort()、_killAndRestart(reason, { watchdog })、backgroundTaskCount()、emit / on / off。
+// abortForWatchdog()、_emitFlow()、_killAndRestart(reason, { watchdog, said })、backgroundTaskCount()、emit / on / off。
 function createWatchdogInterrupt(runtime, { settleMs = SETTLE_MS } = {}) {
   let armed = null;
 
@@ -27,8 +27,10 @@ function createWatchdogInterrupt(runtime, { settleMs = SETTLE_MS } = {}) {
 
   // 老路：整窗杀重起。清后台任务、重起、补话（带清掉几个）都走这一条。
   function terminate(tool, caller, extra = {}) {
-    runtime._killAndRestart(`no output for ${minutes()}min`,
-      { watchdog: { minutes: minutes(), tool, caller, backgroundTasks: runtime.backgroundTaskCount(), ...extra } });
+    runtime._killAndRestart(`no output for ${minutes()}min`, {
+      watchdog: { minutes: minutes(), tool, caller, backgroundTasks: runtime.backgroundTaskCount(), ...extra },
+      said: tool ? `最后那条命令 ${minutes()} 分钟没输出` : `${minutes()} 分钟没等到模型回话`,
+    });
   }
 
   function arm(turn, caller) {
@@ -67,11 +69,13 @@ function createWatchdogInterrupt(runtime, { settleMs = SETTLE_MS } = {}) {
       terminate(false, caller);
       return;
     }
-    const result = runtime.abort();
+    const result = runtime.abortForWatchdog();
     if (!result?.ok) {
       terminate(true, caller);
       return;
     }
+    runtime._emitFlow({ kind: 'process-error', level: 'error',
+      text: `这一轮被打断：最后那条命令 ${minutes()} 分钟没输出，已停掉` });
     runtime.emit('watchdog', {
       agent: runtime.name, minutes: minutes(), tool: true, caller, interrupted: true,
       backgroundTasks: runtime.backgroundTaskCount(),

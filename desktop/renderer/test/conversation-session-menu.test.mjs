@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { button, click, dispatch, failOnConsoleErrors, load, mountHook, settled } from './dom-harness.mjs';
+import { act, button, click, dispatch, failOnConsoleErrors, load, mountHook, settled } from './dom-harness.mjs';
 import { appHarness } from './app-harness.mjs';
 
 failOnConsoleErrors();
@@ -26,6 +26,27 @@ test('私聊「⋯」会话菜单：Esc 关并把焦点还给按钮，点外面�
   await click(trigger()); await settled();
   await click(button(popup(), '会话记录')); await h.settle();
   assert.equal(popup(), null, 'choosing an item closes the menu');
+});
+
+test('从会话菜单开的新会话确认框，Esc、取消、写交接再开关掉以后焦点都回会话菜单键', async t => {
+  const h = await appHarness(t, { statuses: { local: { capabilities: { resume: true }, compactKind: 'work' } } });
+  const app = h.app('local');
+  await h.chooseWindow('local');
+  const trigger = () => app.querySelector('[aria-label="会话菜单"]');
+  const ask = async () => {
+    await click(trigger()); await settled();
+    const item = button(app.querySelector('.menu-anchor .popup'), '新会话');
+    await act(async () => item.focus()); await click(item); await settled();
+    const dialog = document.querySelector('dialog[aria-labelledby="new-session-title"]');
+    assert.ok(dialog, 'the choice dialog opens');
+    return dialog;
+  };
+  await dispatch(await ask(), new Event('cancel', { cancelable: true })); await settled();
+  assert.equal(document.activeElement, trigger(), 'Esc');
+  await click(button(await ask(), '取消')); await settled();
+  assert.equal(document.activeElement, trigger(), '取消');
+  await click((await ask()).querySelector('[aria-labelledby="new-session-handoff"]')); await h.settle();
+  assert.equal(document.activeElement, trigger(), '写交接再开');
 });
 
 test('切走的设备上开着的会话菜单退场：不接这台的 Esc、不抢焦点，切回去也不再冒出来', async t => {

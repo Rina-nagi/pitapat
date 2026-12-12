@@ -232,7 +232,7 @@ test('seat configuration returns normalized import inputs without Pi launch deta
   assert.deepEqual((await call('GET', '/api/agents/claude-seat/seat')).body, {
     id: 'claude-seat', displayName: 'Claude seat', runner: 'claude',
     ...autoWashSettings({ runner: 'claude' }),
-    permissions: 'ask', localMcp: true, kimiCu: true, compactKind: 'work', lifetick: false, idleShutdown: true,
+    permissions: 'ask', kimiCu: true, compactKind: 'work', lifetick: false, idleShutdown: true,
     autoCompact: false, autoCompactAvailable: false,
     wakeMessage: null, wakeItems: [], workspace: null, model: null, effort: null, extraArgs: [],
     workDir: path.join(os.tmpdir(), 'mousecrew-seat-claude'), workDirOverride: path.join(os.tmpdir(), 'mousecrew-seat-claude'),
@@ -242,7 +242,7 @@ test('seat configuration returns normalized import inputs without Pi launch deta
   assert.deepEqual((await call('GET', '/api/agents/explicit-claude-seat/seat')).body, {
     id: 'explicit-claude-seat', displayName: 'Dedicated seat', runner: 'claude',
     ...autoWashSettings({ runner: 'claude' }),
-    permissions: 'ask', localMcp: true, kimiCu: true, compactKind: 'work', lifetick: false, idleShutdown: true,
+    permissions: 'ask', kimiCu: true, compactKind: 'work', lifetick: false, idleShutdown: true,
     autoCompact: false, autoCompactAvailable: false,
     wakeMessage: null, wakeItems: [], workspace: null, model: null, effort: null, extraArgs: [],
     workDir: path.join(os.tmpdir(), 'mousecrew-seat-explicit-claude'), workDirOverride: path.join(os.tmpdir(), 'mousecrew-seat-explicit-claude'),
@@ -256,7 +256,7 @@ test('seat configuration returns normalized import inputs without Pi launch deta
   assert.deepEqual(pi.body, {
     id: 'pi-seat', displayName: 'Pi seat', runner: 'pi',
     ...autoWashSettings({ runner: 'pi', pi: { provider: 'provider-a' } }),
-    permissions: 'ask', localMcp: true, kimiCu: true, compactKind: 'work', lifetick: false, idleShutdown: true,
+    permissions: 'ask', kimiCu: true, compactKind: 'work', lifetick: false, idleShutdown: true,
     autoCompact: false, autoCompactAvailable: false,
     wakeMessage: null, wakeItems: [], workspace: null, model: null, effort: null, extraArgs: [],
     workDir: path.join(os.tmpdir(), 'mousecrew-seat-pi'), workDirOverride: path.join(os.tmpdir(), 'mousecrew-seat-pi'), contextLimit: 1_000_000,
@@ -281,32 +281,33 @@ test('window settings validate, persist, and broadcast process changes', async (
   const { call, ctx, base, agentsFile } = await boot(t, roster.map(normalizeAgent), {}, roster);
   const events = await captureAgentEvents(base, 'settings', 1, async () => {
     const changed = await call('PATCH', '/api/agents/settings/settings', {
-      permissions: 'never', localMcp: false, kimiCu: false,
+      permissions: 'never', kimiCu: false,
     });
     assert.deepEqual(changed, {
       status: 200,
-      body: { permissions: 'never', localMcp: false, kimiCu: false, restart: { queued: false } },
+      body: { permissions: 'never', kimiCu: false, restart: { queued: false } },
     });
   });
   assert.deepEqual(events, [{
-    type: 'settings', permissions: 'never', localMcp: false, kimiCu: false, ts: events[0].ts,
+    type: 'settings', permissions: 'never', kimiCu: false, ts: events[0].ts,
   }]);
   assert.equal(ctx.manager.get('settings').permissions, 'never');
-  assert.equal(ctx.manager.get('settings').localMcp, false);
   assert.equal(ctx.manager.get('settings').kimiCu, false);
   assert.equal(ctx.manager.status().settings.state, 'unspawned');
   const persisted = JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0];
   assert.deepEqual({
-    permissions: persisted.permissions, localMcp: persisted.localMcp, kimiCu: persisted.kimiCu,
-  }, { permissions: 'never', localMcp: false, kimiCu: false });
+    permissions: persisted.permissions, kimiCu: persisted.kimiCu, localMcp: Object.hasOwn(persisted, 'localMcp'),
+  }, { permissions: 'never', kimiCu: false, localMcp: false });
   const seat = (await call('GET', '/api/agents/settings/seat')).body;
   assert.deepEqual({
-    permissions: seat.permissions, localMcp: seat.localMcp, kimiCu: seat.kimiCu,
-  }, { permissions: 'never', localMcp: false, kimiCu: false });
+    permissions: seat.permissions, kimiCu: seat.kimiCu, localMcp: Object.hasOwn(seat, 'localMcp'),
+  }, { permissions: 'never', kimiCu: false, localMcp: false });
 
   for (const body of [
     { permissions: 'sometimes' },
-    { localMcp: 'yes' },
+    { localMcp: false },
+    { localMcp: true },
+    { permissions: 'never', localMcp: false },
     { kimiCu: null },
     { compactKind: 'other' },
     { lifetick: 'yes' },

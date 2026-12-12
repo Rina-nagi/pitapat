@@ -81,3 +81,4 @@ class ConversationExportPages {
 }
 
 module.exports = ConversationExportPages;
+module.exports.sessionIndex = sessionIndex;

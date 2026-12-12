@@ -21,7 +21,7 @@ if (projectApi) {
 }
 if (kind === 'file-preview') data.rooms.primary.messages.push({ id: 'file', role: 'assistant', name: '示例助手', date: sampleTime, text: '[查看合成文件](/sample/说明.md)' });
 export default function useCrew(client, selected) { return { ...data, approvalStream: selected }; }
-export const bridge = { navigateBrowser: async url => { window.whiteSurfacesFixture.openedLink = url; }, getBrowserState: async () => ({ url: 'about:blank', title: '' }), onBrowserState: () => () => {}, showBrowser: async () => {}, hideBrowser: async () => {}, setBrowserBounds: async () => {}, goBackBrowser: async () => {}, reloadBrowser: async () => {}, stopBrowser: async () => {} };
+export const bridge = { onOpenVoiceSettings: () => () => {}, navigateBrowser: async url => { window.whiteSurfacesFixture.openedLink = url; }, getBrowserState: async () => ({ url: 'about:blank', title: '' }), onBrowserState: () => () => {}, showBrowser: async () => {}, hideBrowser: async () => {}, setBrowserBounds: async () => {}, goBackBrowser: async () => {}, reloadBrowser: async () => {}, stopBrowser: async () => {} };
 export const devices = [{ id: 'local', kind: 'local', name: '样张电脑', state: 'ready', enabled: true, capabilities: ['login'] }];
 export const deviceSource = { devices: () => devices, subscribe: () => () => {}, localBridge: () => bridge, retry: async () => {} };
 export function createDeviceClient(source, id = 'local') {

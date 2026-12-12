@@ -227,7 +227,7 @@ async function boot(t, crew = CREW, configOverrides = {}, rawRoster = crew, deps
     return { status: res.status, body: json };
   };
 
-  return { call, ctx, base, dir, agentsFile, spawned, close: release };
+  return { call, ctx, base, dir, agentsFile, spawned, server, close: release };
 }
 
 

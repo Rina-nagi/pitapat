@@ -1128,12 +1128,16 @@ The desktop main process discovers Claude Code only for local import compression
 where the discovered command is a script with additional runtime requirements have not been
 verified.
 
-The same boundary also exposes JSON file selection, cursor-paged web and CLI session lists,
-local import planning, and conversation import. `listCliSessions(source, windowId, cursor)` and
-`listWebConversations(filePath, cursor)` take `null` for the first page and return `items` with
-`nextCursor`; planning and import all target a real window id. Local Claude Code listing requires a
-selected window that already has a Claude mouse, because the source must be discoverable in
-that window's normalized Claude home. Web exports can be written for Pi or Claude and then
+The same boundary also exposes multi-file export selection (`.json`, `.jsonl`, `.md`,
+`.markdown`, `.txt`), cursor-paged web and CLI session lists, local import planning, and
+conversation import. `listCliSessions(source, windowId, cursor)` and
+`listWebConversations(filePaths, cursor)` take `null` for the first page and return `items` with
+`nextCursor`; each web item carries the `filePath` it came from, and planning and import read that
+file. When any selected file is in no recognized format the whole list is refused with
+`code: 'unsupported'`. Planning and import all target a real window id. The chosen window is only
+the import target: local Claude Code listing reads every Claude home configured on this device's
+Claude windows plus the default one, local Pi listing every Pi session directory plus the terminal
+default, and Codex listing the Codex home. Web exports can be written for Pi or Claude and then
 adopted by the local server. Oversized Claude plans and imports without `compress: true`
 return the compressed/retained message counts and `compressCalls` without running a model
 or writing a file. With explicit consent, the main process groups the compressed prefix into
@@ -1362,10 +1366,13 @@ live fragments for that id. Leaving or losing the stream before the server finis
 still retain only the locally observed partial until history is available.
 
 The Dashboard import dialog uses the real preload import service. Choose an occupied
-room (Pi or Claude), then a Claude web JSON export or a local CLI source. File selection
-uses the native dialog and displays only the filename. Lists load ten entries at a time;
-CLI entries show file size rather than an unavailable message count. Unreadable files
-are reported separately. Other providers are not supported yet.
+room (Pi or Claude), then web chat exports or a local CLI source. Web exports are recognized
+by content (ChatGPT, Claude, DeepSeek, Grok, or a generic JSONL / JSON-array / Markdown or
+plain-text dialogue); several files can be chosen at once in the native dialog, which shows
+the first filename and the file count. If any chosen file is not recognized, nothing is listed
+and the dialog names that file as unsupported. Lists load ten entries at a time; CLI entries
+show file size rather than an unavailable message count. Unreadable CLI files are reported
+separately.
 
 Web conversations can be selected together and are imported serially in displayed order;
 each result is independent and a failure does not stop later selections. The last successful
@@ -1715,12 +1722,14 @@ windows, and reports those seats' presence. Put `home-bridge.json` beside the ba
 These three fields and optional `senderNames` / `orderPrefixes` / `group` / `replyHints` are accepted. `replyHints` can provide `dm` (private-message reply instructions), `group` (side-window group reply instructions), and `notGroupTurn` (off-turn recipient-selection guidance); each is an optional non-empty single-line string of at most 300 characters. In `dm` and `group`, every `{name}` is replaced with the mouse's home name and every `{as}` with its speaking identity (the private-message recipient or the side-window name); other braces stay literal. Without a hint, no reply instructions are added. These hints apply only to external homes. `senderNames` maps sender ids
 to display-name strings; malformed maps are rejected without echoing their contents. On
 DM intake, a configured name wins over the event's display name, then the raw sender id;
-missing names become `?`, never an assumed person. `orderPrefixes` is an array of your
-home's order prefixes (each 2–8 uppercase letters) for an external home, read at bridge
-startup. Without them, external-home orders are not recognized. With `kind: "mousecrew"`,
-prefixes are read from the home's projects on connect/reconnect and refreshed on the
-presence-report tick; no `orderPrefixes` setting is needed. Failed reads keep the last
-prefixes. Invalid configured arrays are rejected without echoing their contents.
+missing names become `?`, never an assumed person. Order prefixes are read from the home's
+projects (`GET /api/projects`, each row's `prefix`) on connect/reconnect and refreshed on the
+presence-report tick; a notice naming an order whose prefix is not known yet asks for the
+list once more before it is routed. For an external home, `orderPrefixes` (each 2–8
+uppercase letters, read at bridge startup) adds prefixes that are not projects, such as an
+order track; they are recognized beside the read ones and stay when a read fails. With
+`kind: "mousecrew"`, `orderPrefixes` is ignored. Failed reads keep the last prefixes.
+Invalid configured arrays are rejected without echoing their contents.
 Addresses must be HTTP(S) origins without credentials,
 paths, queries, or fragments. Relative token paths resolve against this data directory; the
 owner-only (0600) token file contains `{ "token": "..." }`. The bridge reads the token for
@@ -2125,34 +2134,60 @@ Phone and window-process tokens cannot read or write the values. `pi.env` remain
 connection environment and takes precedence over the workspace map.
 In the desktop App, edit these variables at the bottom of a local window's settings; values are hidden by default.
 
-Each local window owns `permissions: "ask" | "never"`, `localMcp: boolean`, and
-`kimiCu: boolean`; old roster entries default to `ask`, `true`, and `true`. Replacing the
+Each local window owns `permissions: "ask" | "never"` and `kimiCu: boolean`; old roster
+entries default to `ask` and `true`. Replacing the
 mouse keeps these window values unless the replacement request explicitly changes them. In
 `ask` mode Claude Code uses its stdio permission prompt. Pi automatically loads
 the host approval adapter: `read`, `grep`, `find`, and `ls` run directly, while `bash`,
 `powershell`, `edit`, `write`, and extension/MCP tools ask. `never` preserves the runners'
 unattended behavior and does not load the Pi adapter.
 
-With `localMcp` on, Claude keeps its normal user, project `.mcp.json`, and local-project MCP
-sources. With it off, the runner enumerates those server names and supplies
-`deniedMcpServers` plus `disabledMcpjsonServers`; claude.ai account connectors remain
-available. Pi always loads the exact `pi-mcp-adapter` `2.37.0` dependency from an absolute
+Windows do not read Claude Code's own MCP configuration. A local window carries the App's own
+servers, `kimi-cu` (below), and the external MCP entries that are enabled and checked for its
+workspace. Claude starts with `--strict-mcp-config` and only the App's `--mcp-config`; whether
+that also drops claude.ai account connectors and plugin servers is up to Claude Code. External
+entries live in owner-only `external-mcp.json` beside the token file and are edited under
+Global settings → MCP (`/api/mcp/external`).
+
+On the first backend start after upgrading, the backend imports once from Claude Code, before
+any window starts. Sources are local Claude and Pi windows (main, side, and collected side
+windows) whose roster entry did not set the retired `localMcp: false`. For each, it reads the
+account's `.claude.json` `mcpServers`, the workspace's `.mcp.json`, and the account's project
+entry for that workspace, later sources winning. `${VAR}` and `${VAR:-default}` are expanded
+with the window's child environment; unresolved ones are stored as written and logged by
+variable name. Each server is checked for the workspaces whose windows carried it: same name
+and identical definition becomes one entry, different definitions get `-2`, `-3`, ….
+`kimi-cu`, invalid names, unsupported transports, unusable URLs, names already in the list,
+servers beyond the list limit, and anything the list itself would refuse after expansion (an
+empty command, say) are skipped one by one and logged by name and reason only; an unreadable
+source file is skipped by path and error code. Servers the user switched off in Claude Code are
+skipped too: names in the project entry's `disabledMcpServers`, and `.mcp.json` servers named in
+`disabledMcpjsonServers` of the project entry, the workspace's `.claude/settings.local.json` or
+`.claude/settings.json`, or the account's `settings.json`. Unapproved `.mcp.json` servers are
+imported, since Claude Code already ran them for the App's non-interactive windows;
+`deniedMcpServers` and managed settings are not read. The entries and a `claudeCodeImport`
+marker are written in one atomic write, so the import never runs again, even when it found
+nothing; if the list file itself is unsafe, nothing is written and the next start retries.
+`GET /api/mcp/external` adds `imported: { count }` while a non-zero import is unacknowledged;
+`POST /api/mcp/external/import-notice/seen` acknowledges it.
+
+Pi always loads the exact `pi-mcp-adapter` `2.37.0` dependency from an absolute
 path and an App-managed, owner-only config under the backend data directory. On the first
 backend start after upgrading, files created by the old writer at
 `<workDir>/.mousecrew/mcp/<window-id>-{claude,pi}.json` and its interrupted-write temp names
 are removed; every other filename in that directory is left alone. The adapter's
 peer range for `@earendil-works/pi-ai` is `^0.84.1 || ^0.85.0 || ^0.86.0 || ^0.87.0`, which
-includes the desktop's Pi `0.87.0`. Its config runs in exclusive mode, so `localMcp: false`
-cannot be silently undone by ambient adapter config. Adapter approval is disabled; its proxy
+includes the desktop's Pi `0.87.0`. Its config runs in exclusive mode, so ambient adapter
+config cannot add servers. Adapter approval is disabled; its proxy
 and direct tools use the same host approval path described above. The adapter's batch script
 tool is disabled because one outer script approval cannot represent each server and tool it calls.
 
 When `/Applications/KimiCU.app/Contents/MacOS/kimi-cu` is executable (Windows: `kimi-cu.exe`
 under `%LOCALAPPDATA%\Kimi Computer Use`, the older `%LOCALAPPDATA%\KimiCU`, or the directories
 `KIMI_CU_WINDOWS_HOME` / `KIMI_CU_WINDOWS_EXE` point at) and `kimiCu` is on, the
-App supplies `kimi-cu` with args `["mcp"]` to both runners. An existing local definition of
-the same program — same name, same path, or the other KimiCU directory on Windows — wins
-instead of being injected twice. The closed-source binary is not bundled;
+App supplies `kimi-cu` with args `["mcp"]` to both runners, but only when the backend runs in
+the account's own home (an isolated backend does not launch the account's KimiCU). Definitions
+of it in Claude Code's configuration are not used. The closed-source binary is not bundled;
 `GET /api/integrations/kimi-cu` reports `{ installed }` for the renderer.
 
 Pi windows also own `autoCompact: boolean`, off by default. The switch is available when
@@ -2180,8 +2215,8 @@ native model window meets the shared threshold.
 
 Every Pi window also asks the working model to write its own in-session compaction block at Pi's compaction hook. The extension reuses the current session context, model, and session id, adds the shipped `mousecrew-compact` instruction as one final user message, and writes a valid response under `<workDir>/.mousecrew/compact/<window-id>/`. Only the text before `## 手上的事·详情` enters the model context; the complete file and current session remain reachable through the appended bounded-recall locations, and Pi's native cut point retains the recent suffix. An overflow, oversized request, model failure, invalid response after three attempts, or file error returns control to Pi's native compaction without cancelling it, and the App shows the fallback as a compact progress row. Windows that explicitly load the Codex server-compaction extension do not load this path.
 
-`PATCH /api/agents/:id/settings` accepts any non-empty subset of `permissions`, `localMcp`,
-`kimiCu`, `idleShutdown`, and `autoCompact`. Changing `idleShutdown` re-arms or cancels the
+`PATCH /api/agents/:id/settings` accepts any non-empty subset of `permissions`, `kimiCu`,
+`idleShutdown`, and `autoCompact`; the retired `localMcp` is rejected with 400. Changing `idleShutdown` re-arms or cancels the
 current idle deadline without restarting the process. Other process-launch settings restart a
 live idle process immediately and resume its session; a busy process finishes its current turn, then
 restarts before queued work. An unspawned window remains unspawned. Pending requests appear as
@@ -2228,9 +2263,15 @@ at call time and are never included in tool output.
 
 ### Importing web conversations
 
-`kit/import/` reads a Claude web export for a newest-first, paginated conversation list with
-an estimated token count. One shared flattener preserves text, attachments, and textual tool
-records for both writers. The selected conversation can be written as either a Pi v3 session
+`kit/import/` recognizes a web export by its content. Each provider has one descriptor (how
+to recognize one conversation, its id, title and times, and how to flatten it), and one generic
+reader lists conversations through those descriptors, keeping each one's byte range so a chosen
+conversation is re-read alone. Tree-shaped exports (ChatGPT, DeepSeek, Grok) import only the
+branch the user last kept. A file no descriptor accepts is read as one generic conversation
+(JSONL or JSON-array records with roles, otherwise labeled Markdown or plain-text turns), or
+rejected. The desktop main process merges several chosen files into one newest-first, paginated
+list with an estimated token count. The Claude flattener preserves text, attachments, and
+textual tool records. The selected conversation can be written as either a Pi v3 session
 or a Claude Code JSONL session. Both writers take their destination directories explicitly,
 preserve exported text as alternating user and assistant messages, and refuse to replace an
 existing session file. Import planning compares the estimate with a required context window;
@@ -2444,7 +2485,7 @@ environment exposes this scoped token and backend URL for the `mousecrew` CLI, b
 | `POST /api/orders/:id/unfreeze` | withdraw a frozen review version and return it for changes |
 | `POST /api/orders/:id/logs` | 追加一条工单日志；留言可带 `to: [name, ...]` 点名通知窗口 |
 | `POST /api/orders/restart-done` | assert restart completion and close named `ids`, or everything eligible; humans, the order's merger, and its finisher may close the batch, while a dispatcher may close only work it dispatched to another mouse; verify configured deployment trees first |
-| `GET/POST /api/threads` | list / open a thread |
+| `GET/POST /api/threads` | 查询 / 开线；查询须带 `limit`（每页最多 200）/ `cursor`、`thread=`（按名字，可重复）或 `counts=project`，否则 400 `list_needs_page`。翻页带回包的 `nextCursor`；`unassigned=1` 只回没挂项目的线，按页和按名字都认，不能跟 `project` 一起带，计数不认。筛法展开超过 SQLite 的 500 支 UNION 时回 400 `bad_request`，说明支数和收窄方法 |
 | `GET /api/threads/:name` | one thread with its plan and log (plus `asks`, the unclosed asks on it) |
 | `PATCH /api/threads/:name` | set one field — `plan` and `snapshot` are refused here by design |
 | `POST /api/threads/:name/log` | append a line; must declare one intent (`check` with `evidence`, `plan`, or `no_plan_change`) |
@@ -2455,9 +2496,11 @@ environment exposes this scoped token and backend URL for the `mousecrew` CLI, b
 | `POST /api/threads/:name/finish` | the only road to `done`; requires a snapshot |
 | `POST /api/threads/:name/archive` | soft delete; needs a reason if there is no snapshot |
 | `POST /api/threads/:name/asks` | (generic build only) ask her a question — machine token only; pauses the optional order in the same transaction |
-| `GET /api/asks` | list asks, `state=` (default open,replied), `project=`, `thread=`, `include_archived=1` |
+| `GET /api/asks` | 查询问话，`state=` 默认 open,replied，另认 `project=`、`thread=`、`include_archived=1`；state 含 closed 须带 `limit` / `cursor` 按页读，否则 400 `list_needs_page`。按 `id=` 读照旧，不带 state 仍只回没收口的 |
 | `POST /api/asks/:id/reply` | her reply — server/phone auth only; dms `to` (default asker) and `cc` |
 | `POST /api/asks/:id/close` | machine closes; resumes the held order if it is still paused by this ask |
+| `GET /api/maps/:project` | 带 `root=1` 看进度、`parent=<id>`（空是根）看一层、`item=<id>` 看一项；不带视图回 400 `map_needs_view`，不再整棵回地图 |
+| `GET /api/thread-watches` | `open=1` 看开着的，`ended=1&limit=<n>` 按页看结束的；翻页带 `cursor`，不带视图回 400 `watches_needs_view` |
 
 On the generic build the old `needs_human` column no longer stores anything: the first boot
 folds every non-empty line into an open ask (asked_at = that thread's updated day, marked
@@ -2505,7 +2548,7 @@ self-use/home branch and opens it. A full workspace returns 202 and a request-on
 | `POST /api/agents/:id/archive` | verify and archive one idle window, then remove its roster entry and direct-message rows |
 | `POST /api/agents/:id/session/adopt` | attach an imported session to an idle matching runner |
 | `PUT /api/agents/:id/mouse` | assign or replace a local seat's Pi or Claude brain; locked workspaces update their workspace-owned config while preserving persona settings |
-| `PATCH /api/agents/:id/settings` | change `permissions`, `localMcp`, `kimiCu`, `idleShutdown`, and/or `autoCompact` for a local window |
+| `PATCH /api/agents/:id/settings` | change `permissions`, `kimiCu`, `idleShutdown`, and/or `autoCompact` for a local window |
 | `POST /api/agents/presence` | terminal agents report themselves |
 | `POST /api/agent/:id/chat` | direct message to one agent; a busy persistent Pi or Claude window replies `{ ok: true, interjected: true }` when the App message was written into its visible private turn. Hidden background and group turns keep it queued for its own private turn. Local windows also accept `delivery: "group"` or `delivery: "lifetick"` for a visible-reply background turn; those remain queued |
 | `GET /api/agent/:id/commands` | current slash commands for a local Claude or Pi window as `{ known, commands }`; reading an unstarted Pi window does not start it |

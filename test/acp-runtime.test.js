@@ -22,6 +22,7 @@ const { sideEntry } = require('../src/lib/window-side-entry');
 const createModelFailure = require('../src/lib/model-failure');
 const { failureForRuntime } = createModelFailure;
 const { createWindowsCommand } = require('./windows-fake-command');
+const createFixtureCommand = require('./fixture-command.cjs');
 const { requestShutdown } = require('../src/lib/shutdown-request');
 const { holdersUnder, processesUnder } = require('./server-cli-fixture.cjs');
 
@@ -630,13 +631,7 @@ test('C009：独立后台无SSE正常SIGTERM，子close还没来时agent也已�
 test('真Runtime+真McpConfig+ACP runner，只有CLI与HOME假：聊/审批/停/load接回', async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'acp-child-'));
   const log = path.join(root, 'wire.jsonl');
-  let command;
-  if (process.platform === 'win32') {
-    command = createWindowsCommand(root, 'kiro-cli', `require(${JSON.stringify(path.join(__dirname, 'fixtures/fake-acp-agent.js'))});\n`);
-  } else {
-    command = path.join(root, 'kiro-cli');
-    fs.copyFileSync(path.join(__dirname, 'fixtures/fake-acp-agent.js'), command); fs.chmodSync(command, 0o700);
-  }
+  const command = createFixtureCommand(root, 'kiro-cli', path.join(__dirname, 'fixtures/fake-acp-agent.js'));
   fs.writeFileSync(path.join(root, 'SYSTEM.md'), `FAKE-PERSONALITY-7\n${'现编人格。'.repeat(8000)}`);
   const cfg = normalizeAgent({ id: 'real-runtime-fake-cli', runner: 'acp', transport: 'local', workDir: root,
     acp: { provider: 'kiro', command, env: { ...acpHomeEnv(root), ACP_FIXTURE_LOG: log } },

@@ -1,12 +1,14 @@
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const mcp = require('./settings-sample-mcp.cjs');
+const voice = require('./settings-sample-voice.cjs');
 module.exports = async function ({ scene, output, run, name }) {
   const home = path.join(run, 'home'), data = path.join(run, 'data'); fs.mkdirSync(home); fs.mkdirSync(data);
   app.setPath('home', home); app.setPath('userData', data);
   assert.equal(app.getPath('home'), home); assert.equal(app.getPath('userData'), data);
   const report = { name, paths: { home, userData: data }, console: [], checks: [] };
   await app.whenReady();
-  const mobile = name.startsWith('mobile'), width = mobile ? 390 : 1100, height = mobile ? 844 : 900;
+  const mobile = name.startsWith('mobile'), width = mobile ? 390 : mcp.width(name) ?? voice.width(name) ?? 1100, height = mobile ? 844 : 900;
   const win = new BrowserWindow({ show: false, width, height, useContentSize: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   win.webContents.on('console-message', event => report.console.push({ level: event.level, message: event.message }));
   const js = code => win.webContents.executeJavaScript(code, true);
@@ -76,6 +78,8 @@ module.exports = async function ({ scene, output, run, name }) {
       assert.equal(await js('document.querySelectorAll(".workspace-actions button").length'), 6);
       assert.equal(await js('!!document.querySelector(".sidebar-bottom [aria-label=全局设置] ~ .sidebar-add")'), true);
       report.checks.push('workspace settings before plus; global settings before bottom plus');
+      if (name.startsWith('mcp-')) await mcp.run(name, { win, js, click, waitFor, delay, report });
+      if (name.startsWith('voice-')) await voice.run(name, { win, js, click, waitFor, delay, report });
       if (['workspace', 'workspace-env', 'archive', 'behavior', 'mixed', 'nonlocal'].includes(name)) await click('[aria-label="设置杏色小桌子工作区"]');
       if (name === 'empty') {
         await click('[aria-label="设置空工作区工作区"]');

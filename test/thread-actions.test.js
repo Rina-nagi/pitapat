@@ -456,11 +456,12 @@ test('list spaces: public default, private asks for it, all lists both', async (
   const { call } = await boot(t);
   await mkPublic(call, 'pub1');
   await mkPrivate(call, 'priv1');
-  assert.deepEqual((await call('GET', '/api/threads')).body.map((x) => x.name), ['pub1']);
-  assert.deepEqual((await call('GET', '/api/threads?space=private')).body.map((x) => x.name), ['priv1']);
+  assert.equal((await call('GET', '/api/threads')).status, 400);
+  assert.deepEqual((await call('GET', '/api/threads?limit=50')).body.threads.map((x) => x.name), ['pub1']);
+  assert.deepEqual((await call('GET', '/api/threads?space=private&limit=50')).body.threads.map((x) => x.name), ['priv1']);
   // 「谁能看私有」是第 6 单的门——这张不分调用方。
-  assert.deepEqual((await call('GET', '/api/threads?space=all')).body.map((x) => x.name).sort(), ['priv1', 'pub1']);
-  assert.equal((await call('GET', '/api/threads?space=weird')).status, 400);
+  assert.deepEqual((await call('GET', '/api/threads?space=all&limit=50')).body.threads.map((x) => x.name).sort(), ['priv1', 'pub1']);
+  assert.equal((await call('GET', '/api/threads?space=weird&limit=50')).status, 400);
 });
 
 // ---------- branch order attach ----------

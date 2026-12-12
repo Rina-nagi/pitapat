@@ -25,10 +25,12 @@ function recordCredits(runner, params) {
 }
 
 module.exports = Object.freeze({
+  rateLimitReason: '多半是短时间用的点数太多',
+  queryModels: require('../acp-kiro-models'),
   prepare(cfg, sessionId, deps) {
     const workspaceHooks = deps.handoffPrewrite ? null : new AcpWorkspaceHooks(cfg, sessionId, deps);
     const agent = prepareAgent(cfg, workspaceHooks?.hooks, deps.servers, { handoffPrewrite: deps.handoffPrewrite });
-    return { args: cfg.acp.model ? ['--model', cfg.acp.model] : [], tailArgs: ['--agent', agent.name],
+    return { args: [...(cfg.acp.model ? ['--model', cfg.acp.model] : []), ...(deps.effort ? ['--effort', deps.effort] : [])], tailArgs: ['--agent', agent.name],
       workspaceHooks, agent, cleanup: agent.cleanup };
   },
   createContext: options => new KiroContext(options),
@@ -44,7 +46,7 @@ module.exports = Object.freeze({
     if (event.method !== '_kiro.dev/metadata') return null;
     recordCredits(runner, event.params);
     runner.context.update(event.params);
-    return [];
+    return runner.effort.confirm(event.params?.reasoning?.effort);
   },
   replay(event) {
     return event.params?._meta?.kiro?.replay || event.params?.update?._meta?.kiro?.replay || event._meta?.kiro?.replay;

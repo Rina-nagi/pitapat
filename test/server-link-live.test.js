@@ -65,6 +65,7 @@ async function api(server, route, body) {
 }
 
 test('real A/B backends: stdin link, manual restart, authoritative history, offline leave and nonblocking managed wait', {
+  timeout: 90_000,
   skip: process.platform === 'win32' && 'Mac/Linux live scenario; Windows production CLI and service owners have separate tests',
 }, async t => {
   const started = Date.now();

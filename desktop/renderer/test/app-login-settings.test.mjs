@@ -8,7 +8,7 @@ const h = React.createElement;
 const ok = value => ({ ok: true, value });
 const localDevice = { id: 'local', kind: 'local', state: 'ready' };
 const remote = { id: 'remote', kind: 'link', role: 'main', state: 'ready' };
-const api = async route => route === '/api/main-agent' ? { workspace: 'remote-workspace', window: 'remote-window' } : route === '/api/delivery-flow' ? { default: null, projects: {} } : route === '/api/projects' ? [] : {};
+const api = async route => route === '/api/main-agent' ? { workspace: 'remote-workspace', window: 'remote-window' } : route === '/api/delivery-flow' ? { default: null, projects: {} } : route === '/api/projects' ? [] : route.startsWith('/api/voice/') ? Promise.reject(Object.assign(new Error('not found'), { status: 404 })) : {};
 const crew = { profile: { name: '测试用户' }, readWorkspaceArchives: async () => ({ archives: [] }) };
 failOnConsoleErrors();
 

@@ -8,7 +8,7 @@ const { boot, bootMember } = require('../routes-helpers.cjs');
 const { setTimeout: realDelay } = require('node:timers/promises');
 const { temporaryRoot } = require('../server-cli-fixture.cjs');
 const { AgentManager } = require('../../src/lib/agent-manager');
-const { createFakeProcess, piRpc } = require('./pi-fixture');
+const { createFakeProcess, piRpc, readSessionTailWithRepoPi } = require('./pi-fixture');
 const toPiSession = require('../../kit/import/toPiSession');
 const findPiSessionFile = require('../../src/lib/pi-session-file');
 const homeRoster = require('../../src/lib/homeRoster');
@@ -47,6 +47,7 @@ async function rig(t, { registered = true, companion = false, homeOrigin = false
   const runtime = AgentManager.prototype.runtime;
   t.mock.method(AgentManager.prototype, 'runtime', function (id) {
     const manager = this;
+    this.deps.readSessionTail = readSessionTailWithRepoPi;
     this.deps.spawn = (_command, args) => {
       const windowId = path.basename(args[args.indexOf('--session-dir') + 1]);
       const cfg = manager.get(windowId), proc = createFakeProcess({ input: 'json' });

@@ -10,6 +10,7 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { setTimeout: delay } = require('node:timers/promises');
 const { normalizeAgent } = require('../src/config');
+const { readSessionTailWithRepoPi } = require('./fixtures/pi-fixture');
 const { AgentManager } = require('../src/lib/agent-manager');
 const { createRosterStore } = require('../src/lib/roster-store');
 const { createMouseReplacement } = require('../src/lib/mouse-replacement');
@@ -20,7 +21,8 @@ const { currentSessionFile, readLatestHandoff } = require('../src/lib/session-ha
 const { LogBook } = require('../src/lib/logbook');
 const washDirectories = require('../kit/core/wash-dirs/washDirectories');
 const { restrict, allow, errno } = require('./permission-fixture');
-const { createWindowsCommand, assertWindowsCommandExited, createWindowsProcessTracker, normalCommandTimeoutMs } = require('./windows-fake-command');
+const { assertWindowsCommandExited, createWindowsProcessTracker, normalCommandTimeoutMs } = require('./windows-fake-command');
+const createFixtureCommand = require('./fixture-command.cjs');
 const { requestShutdown } = require('../src/lib/shutdown-request');
 const { removeTempRoot } = require('./server-cli-fixture.cjs');
 const acpHomeEnv = require('./fixtures/acp-home-env.cjs');
@@ -29,21 +31,54 @@ const legacyCli = String.raw`
 const fs = require('node:fs'), path = require('node:path'), readline = require('node:readline');
 const [runner, root, markerFile, sessionId, record, phase] = process.argv.slice(2);
 const say = row => process.stdout.write(JSON.stringify(row) + '\n');
+const settings = () => JSON.parse(fs.readFileSync(markerFile, 'utf8'));
 if (runner === 'claude') say({ type: 'system', subtype: 'init', session_id: sessionId });
 readline.createInterface({ input: process.stdin }).on('line', line => {
   const message = JSON.parse(line);
+  if (message.type === 'abort' || message.request?.subtype === 'interrupt') {
+    if (runner === 'claude') say({ type: 'result', result: '', session_id: sessionId });
+    else {
+      say({ type: 'message_end', message: { role: 'assistant', stopReason: 'stop', content: [] } });
+      say({ type: 'agent_settled' });
+    }
+    return;
+  }
   if (runner === 'pi' && message.type === 'get_state') return say({ type: 'response', command: 'get_state',
     success: true, data: { sessionId, sessionFile: record, isStreaming: false,
-      contextUsage: { tokens: 120001, contextWindow: 200000 } } });
+      contextUsage: { tokens: settings().tokens ?? 120001, contextWindow: 200000 } } });
   if (runner === 'pi' && message.type === 'get_session_stats') return say({ type: 'response', id: message.id,
     command: 'get_session_stats', success: true, data: { sessionFile: record,
-      contextUsage: { tokens: 120001, contextWindow: 200000 } } });
+      contextUsage: { tokens: settings().tokens ?? 120001, contextWindow: 200000 } } });
+  if (runner === 'pi' && message.type === 'fixture:wash-stop') {
+    say({ type: 'extension_ui_request', method: 'notify',
+      message: 'mousecrew-wash-stop:' + JSON.stringify({ phase: 'stop', turnIndex: 1, session: sessionId }) });
+    say({ type: 'agent_settled' });
+    return;
+  }
+  if (runner === 'claude' && message.type === 'fixture:self-wake') {
+    say({ type: 'system', subtype: 'background_tasks_changed',
+      tasks: [{ task_id: 'fixture-task', run_id: 'fixture-run', task_type: 'local_agent' }] });
+    say({ type: 'system', subtype: 'task_notification', session_id: sessionId,
+      task_id: 'fixture-task', run_id: 'fixture-run', status: 'completed', summary: 'done' });
+    say({ type: 'system', subtype: 'background_tasks_changed', tasks: [] });
+    say({ type: 'system', subtype: 'init', session_id: sessionId });
+    say({ type: 'assistant', session_id: sessionId, message: { role: 'assistant',
+      content: [{ type: 'text', text: 'self-wake-only' }],
+      usage: { input_tokens: settings().tokens ?? 120001, output_tokens: 1 } } });
+    say({ type: 'result', result: 'self-wake-only', session_id: sessionId,
+      origin: { kind: 'task-notification', producer: 'session-task', runId: 'fixture-run' } });
+    return;
+  }
   const text = message.type === 'fixture:finish' ? 'finished'
     : message.type === 'prompt' ? message.message : message.type === 'user' ? message.message.content : null;
   if (typeof text !== 'string') return;
   fs.appendFileSync(path.join(root, 'legacy.jsonl'), JSON.stringify({ runner, text, phase, pid: process.pid }) + '\n');
-  if (text === 'hold') return;
-  if (phase === 'prewrite') {
+  if (text === 'hold') {
+    if (runner === 'claude') say({ type: 'assistant', session_id: sessionId, message: { role: 'assistant',
+      content: [], usage: { input_tokens: settings().tokens ?? 120001, output_tokens: 0 } } });
+    return;
+  }
+  if (phase === 'prewrite' && runner === 'pi') {
     const marker = JSON.parse(fs.readFileSync(markerFile, 'utf8')).marker;
     if (runner === 'pi' && message.type === 'prompt') {
       say({ type: 'response', command: 'prompt', id: message.id, success: true, data: { disposition: 'started' } });
@@ -63,11 +98,15 @@ readline.createInterface({ input: process.stdin }).on('line', line => {
       message: { role: 'user', content: text } }
     : { type: 'user', uuid: require('node:crypto').randomUUID(), parentUuid: null,
       message: { role: 'user', content: text } }) + '\n');
-  if (runner === 'claude') say({ type: 'result', result: 'legacy-ok', session_id: sessionId,
-    usage: { input_tokens: 120001, output_tokens: 1 } });
-  else {
+  if (runner === 'claude') {
+    say({ type: 'assistant', session_id: sessionId, message: { role: 'assistant',
+      content: [{ type: 'text', text: 'legacy-ok' }],
+      usage: { input_tokens: settings().tokens ?? 120001, output_tokens: 1 } } });
+    say({ type: 'result', result: 'legacy-ok', session_id: sessionId,
+      usage: { input_tokens: settings().tokens ?? 120001, output_tokens: 1 } });
+  } else {
     say({ type: 'message_end', message: { role: 'assistant', stopReason: 'stop',
-      content: [{ type: 'text', text: 'legacy-ok' }], usage: { input: 120001, output: 1 } } });
+      content: [{ type: 'text', text: 'legacy-ok' }], usage: { input: settings().tokens ?? 120001, output: 1 } } });
     say({ type: 'agent_settled' });
   }
 });
@@ -94,19 +133,13 @@ async function stopOwner(owner) {
   return closed;
 }
 
-function fixture(t, { runner = 'acp', serviceDeps = {}, turnIdleMs = 60000, turnHardMs = 120000 } = {}) {
+function fixture(t, { runner = 'acp', serviceDeps = {}, store, turnIdleMs = 60000, turnHardMs = 120000 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acp-handoff-'));
   const work = path.join(dir, 'work'), home = path.join(dir, 'home');
   fs.mkdirSync(work); fs.mkdirSync(home);
   const control = path.join(dir, 'control.json'), wire = path.join(dir, 'wire.jsonl');
   const script = path.join(dir, 'legacy.cjs');
-  let command;
-  if (process.platform === 'win32') {
-    command = createWindowsCommand(dir, 'kiro-cli', `require(${JSON.stringify(path.join(__dirname, 'fixtures/fake-acp-agent.js'))});\n`);
-  } else {
-    command = path.join(dir, 'kiro-cli');
-    fs.copyFileSync(path.join(__dirname, 'fixtures/fake-acp-agent.js'), command); fs.chmodSync(command, 0o700);
-  }
+  const command = createFixtureCommand(dir, 'kiro-cli', path.join(__dirname, 'fixtures/fake-acp-agent.js'));
   const cleanup = createWindowsProcessTracker(t, command);
   fs.writeFileSync(script, legacyCli);
   const marker = crypto.randomUUID();
@@ -145,7 +178,8 @@ function fixture(t, { runner = 'acp', serviceDeps = {}, turnIdleMs = 60000, turn
     return cleanup.track(child, 'fixture fakeSpawn');
   }
   function create(agents) {
-    manager = new AgentManager(agents.map(normalizeAgent), { dataDir: dir, spawn: fakeSpawn, logbook,
+    manager = new AgentManager(agents.map(normalizeAgent), { dataDir: dir, store, spawn: fakeSpawn, logbook,
+      readSessionTail: readSessionTailWithRepoPi,
       acpQuotas: { kiro: { get: async () => null } } });
     const config = { workspaces: [] };
     const roster = createRosterStore({ manager, config, roster: agents, agentsFile,

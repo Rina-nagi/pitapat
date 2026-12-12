@@ -11,6 +11,8 @@ const AcpRunner = require('../src/lib/runners/acp');
 
 const RUNNERS = { claude: ClaudeRunner, exec: ExecRunner, pi: PiRunner, acp: AcpRunner };
 const ENUMS = {
+  backgroundRunTool: ['background_run', 'Bash 后台', ''],
+  backgroundStopTool: ['background_stop', 'TaskStop', ''],
   backgroundWake: ['queue', 'self', 'none'],
   contextUsage: ['tokens', 'percent', 'none'],
   interjectMode: ['steer', 'followup', 'none'],
@@ -56,15 +58,16 @@ test('实例读到的 persistent 就是表里那个——现有的调用点不�
   }
 });
 
-test('三种脑子各报了什么：exec 全不会；claude 和 pi 只差在十处', () => {
+test('三种脑子各报了什么：exec 全不会；claude 和 pi 的行为与工具不同处有明确声明', () => {
   const claude = createRunner.capabilitiesFor('claude');
   const pi = createRunner.capabilitiesFor('pi');
   const exec = createRunner.capabilitiesFor('exec');
   for (const [key, value] of Object.entries(exec)) {
-    assert.strictEqual(value, ENUMS[key] ? 'none' : false, `exec.${key} 要 ${ENUMS[key] ? "'none'" : 'false'}，现在是 ${JSON.stringify(value)}`);
+    const expected = key.endsWith('Tool') ? '' : ENUMS[key] ? 'none' : false;
+    assert.strictEqual(value, expected, `exec.${key} 要 ${JSON.stringify(expected)}，现在是 ${JSON.stringify(value)}`);
   }
   const differ = Object.keys(pi).filter((key) => pi[key] !== claude[key]).sort();
-  assert.deepStrictEqual(differ, ['accountSelection', 'autoCompact', 'backgroundWake', 'claudeDocs', 'compactionCount', 'fixedContextLimit', 'interjectMode', 'interjectOnSlashCommand', 'liveCommandList', 'liveQuota', 'modelRequired']);
+  assert.deepStrictEqual(differ, ['accountSelection', 'autoCompact', 'backgroundRunTool', 'backgroundStopTool', 'backgroundWake', 'claudeDocs', 'compactionCount', 'fixedContextLimit', 'interjectMode', 'interjectOnSlashCommand', 'liveCommandList', 'liveQuota', 'modelRequired']);
   assert.strictEqual(claude.accountSelection, true);
   assert.strictEqual(pi.accountSelection, false);
   assert.strictEqual(exec.accountSelection, false);

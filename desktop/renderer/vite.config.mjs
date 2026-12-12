@@ -7,5 +7,5 @@ export default defineConfig({
   html: { cspNonce: 'mousecrew-dev-style' },
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
   plugins: [thirdPartyNotices()],
-  build: { rollupOptions: { input: ['index.html', 'component-library.html'].map(file => fileURLToPath(new URL(file, import.meta.url))) } },
+  build: { rollupOptions: { input: ['index.html', 'call.html', 'component-library.html'].map(file => fileURLToPath(new URL(file, import.meta.url))) } },
 });

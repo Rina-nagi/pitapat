@@ -63,8 +63,25 @@ function piReady(proc, sessionId) {
   });
 }
 
+for (const [runner, tool] of [['pi', 'background_run'], ['acp', 'background_run'], ['claude', 'Bash 后台'], ['exec', '']]) {
+  test(`续做提示：${runner}只点自己真有的后台工具`, () => {
+    const manager = new EventEmitter();
+    manager.get = () => ({ runner });
+    const sent = [];
+    manager.sendBackgroundMessage = (_agent, message) => { sent.push(message); return new Promise(() => {}); };
+    const followup = createWatchdogFollowup({ manager, logger: { warn() {} } });
+    manager.emit('watchdog', { agent: 'mouse', minutes: 1, tool: true, caller: 'dm' });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].includes('要长等的命令放'), !!tool);
+    if (tool) assert.equal(sent[0].includes(`要长等的命令放 ${tool}`), true);
+    assert.equal(sent[0].includes(tool === 'background_run' ? 'Bash 后台' : 'background_run'), false);
+    followup.stop();
+  });
+}
+
 test('queues exact copy once, cancels pending work, and stops a repeat loop', () => {
   const manager = new EventEmitter();
+  manager.get = () => ({ runner: 'pi' });
   const sent = [];
   const warnings = [];
   const gaveUps = [];
@@ -165,6 +182,7 @@ for (const ahead of ['queued message', 'requeued interjection']) {
 
 test('an interrupt note still waiting is rewritten by the late kill; only one note lands', () => {
   const manager = new EventEmitter();
+  manager.get = () => ({ runner: 'pi' });
   const sent = [];
   manager.sendBackgroundMessage = (agent, message, options) => {
     sent.push({ message, options });
@@ -194,6 +212,7 @@ test('an interrupt note still waiting is rewritten by the late kill; only one no
 
 test('the note says what the interrupt kept and what the kill cleaned', () => {
   const manager = new EventEmitter();
+  manager.get = () => ({ runner: 'pi' });
   const sent = [];
   manager.sendBackgroundMessage = (agent, message) => { sent.push(message); return new Promise(() => {}); };
   const followup = createWatchdogFollowup({ manager, logger: { warn() {} } });
@@ -514,6 +533,7 @@ test('a tool in flight: her stop during the settle window cancels the late kill'
 for (const ended of ['failed', 'her stop', 'session change', 'window stopped']) {
   test(`a previous follow-up that ended by ${ended} does not swallow this episode's late kill`, async () => {
     const manager = new EventEmitter();
+    manager.get = () => ({ runner: 'pi' });
     const queued = [];
     manager.sendBackgroundMessage = (agent, message, options) => new Promise((resolve, reject) => {
       queued.push({ message, options, resolve, reject });

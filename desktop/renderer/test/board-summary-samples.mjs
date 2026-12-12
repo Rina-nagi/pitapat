@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -15,7 +16,7 @@ export async function renderBoardSummary(repo, output, screenshots) {
   try {
     for (const platform of ['desktop', 'mobile']) {
       const dir = path.join(scene, platform); mkdirSync(dir);
-      await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx') }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', define: { SAMPLE_IMAGE: JSON.stringify(readFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png')).toString('base64')) }, loader: { '.md': 'text' }, plugins: [{ name: 'board-summary-boundaries', setup(builder) {
+      await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx') }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', define: { SAMPLE_IMAGE: JSON.stringify(readFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png')).toString('base64')) }, loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'board-summary-boundaries', setup(builder) {
         builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
         builder.onResolve({ filter: /^board-summary-fixture$/ }, () => ({ path: path.join(here, 'board-summary-fixture.jsx') }));
         builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));

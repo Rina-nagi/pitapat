@@ -1,8 +1,8 @@
 'use strict';
 
 // test/asks-map-watch-reads.test.js — the ask list in SQL, the map by layer,
-// and the reminder list's open/ended split. Legacy
-// behavior is pinned here too: same rows, same order, same shapes.
+// and the reminder list's open/ended split. Removed whole reads return 400;
+// supported views retain the same rows and order.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,7 +54,7 @@ test('ask list: SQL filtering matches the legacy rows, paging walks backwards wi
   for (const [label, query, check] of [
     ['by thread', '/api/asks?thread=ask-line', (a) => a.thread === 'ask-line'],
     ['by project', '/api/asks?project=proj-b', (a) => a.thread === 'other-line'],
-    ['closed state', '/api/asks?state=closed', (a) => a.state === 'closed'],
+    ['closed state', '/api/asks?state=closed&limit=20', (a) => a.state === 'closed'],
   ]) {
     const answer = await call('GET', query);
     assert.equal(answer.status, 200);
@@ -108,7 +108,10 @@ test('ask list: SQL filtering matches the legacy rows, paging walks backwards wi
   for (const state of ['closed', 'open,replied,closed']) {
     const query = `space=all&include_archived=1&state=${state}`;
     const whole = await call('GET', `/api/asks?${query}`);
-    assert.equal(whole.status, 200);
+    assert.equal(whole.status, 400);
+    assert.equal(whole.body.code, 'list_needs_page');
+    const expected = (await Promise.all(ids.map(id => call('GET', `/api/asks?${query}&id=${id}`))))
+      .flatMap(answer => answer.body.asks).sort((a, b) => b.id - a.id);
     const collected = [];
     let next = null;
     for (let page = 0; page < 10; page += 1) {
@@ -119,7 +122,7 @@ test('ask list: SQL filtering matches the legacy rows, paging walks backwards wi
       if (!next) break;
     }
     assert.equal(next, null);
-    assert.deepEqual(collected, whole.body.asks.toReversed());
+    assert.deepEqual(collected, expected);
   }
 });
 
@@ -141,12 +144,13 @@ test('map layers: root, parent and item answer the same facts as the whole tree'
   mkThread(ctx.store, 'other-project-line', { project: 'proj-b' });
 
   const whole = await call('GET', '/api/maps/proj-a');
-  assert.equal(whole.status, 200);
+  assert.equal(whole.status, 400);
+  assert.equal(whole.body.code, 'map_needs_view');
 
   const root = await call('GET', '/api/maps/proj-a?root=1');
   assert.equal(root.status, 200);
   assert.deepEqual(Object.keys(root.body).sort(), ['has_items', 'progress', 'project']);
-  assert.deepEqual(root.body.progress, whole.body.progress, 'root progress is the whole-tree progress');
+  assert.deepEqual(root.body.progress, { done: 0, total: 2 }, 'the two leaves contribute to project progress');
   assert.equal(root.body.has_items, true);
 
   const rootLevel = await call('GET', '/api/maps/proj-a?parent=');
@@ -177,7 +181,8 @@ test('map layers: root, parent and item answer the same facts as the whole tree'
 
   // a mainline of ANOTHER project never enters this project's tree even if
   // somehow pointed at it — the join goes through this project's items only
-  const leafNames = JSON.stringify(whole.body.items);
+  const leafNames = JSON.stringify([rootLevel.body, childLevel.body, leafLevel.body]);
+  assert.ok(leafNames.includes('map-line'));
   assert.ok(!leafNames.includes('other project item'));
   assert.ok(!leafNames.includes('other-project-line'));
 
@@ -215,8 +220,8 @@ test('thread-watches: open=1 answers only live ones, ended=1 pages backwards', a
   end('w5', '2026-12-01T03:00:00.000Z');
 
   const legacy = await call('GET', '/api/thread-watches');
-  assert.equal(legacy.status, 200);
-  assert.equal(legacy.body.length, 5, 'legacy read: everything, shape unchanged');
+  assert.equal(legacy.status, 400);
+  assert.equal(legacy.body.code, 'watches_needs_view');
 
   const open = await call('GET', '/api/thread-watches?open=1');
   assert.equal(open.status, 200);
@@ -232,6 +237,7 @@ test('thread-watches: open=1 answers only live ones, ended=1 pages backwards', a
   assert.equal(ended2.body.watches.length, 1);
   assert.equal(ended2.body.watches[0].thread, 'w3');
   assert.equal(ended2.body.nextCursor, null);
+  assert.deepEqual(new Set([...open.body, ...ended1.body.watches, ...ended2.body.watches].map(watch => watch.thread)), new Set(['w1', 'w2', 'w3', 'w4', 'w5']));
 
   for (const [label, url, status] of [
     ['open and ended together', '/api/thread-watches?open=1&ended=1', 400],

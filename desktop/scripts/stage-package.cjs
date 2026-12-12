@@ -9,6 +9,7 @@ const pruneNativePrebuilds = require('./prune-native-prebuilds.cjs');
 const scanNativeBinaries = require('./scan-native-binaries.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
+const NOTCH_HELPER = 'desktop/notch/dist/MousecrewNotch';
 
 function stagePackage({ destination, platform, arch, npmCli }) {
   packageDirectory(destination, root);
@@ -21,6 +22,10 @@ function stagePackage({ destination, platform, arch, npmCli }) {
     'desktop/package.json', 'desktop/package-lock.json', 'desktop/main', 'desktop/preload',
     'desktop/renderer/dist', 'desktop/renderer/dist-mobile']) {
     fs.cpSync(path.join(root, entry), path.join(destination, entry), { recursive: true });
+  }
+  if (platform === 'darwin') {
+    if (!fs.existsSync(path.join(root, NOTCH_HELPER))) throw new Error(`Missing ${NOTCH_HELPER}: run npm --prefix desktop run build on a Mac with the Xcode command line tools.`);
+    fs.cpSync(path.join(root, NOTCH_HELPER), path.join(destination, NOTCH_HELPER));
   }
   for (const cwd of [destination, path.join(destination, 'desktop')]) {
     execFileSync(process.execPath, [npmCli, 'ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund',

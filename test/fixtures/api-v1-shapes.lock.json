@@ -565,6 +565,16 @@
        "t": [
         "null"
        ]
+      },
+      "canCall": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "callUnavailable": {
+       "t": [
+        "string"
+       ]
       }
      }
     }
@@ -596,11 +606,6 @@
     "permissions": {
      "t": [
       "string"
-     ]
-    },
-    "localMcp": {
-     "t": [
-      "boolean"
      ]
     },
     "kimiCu": {
@@ -902,6 +907,21 @@
       "claudeDocs": {
        "t": [
         "boolean"
+       ]
+      },
+      "appBackgroundTasks": {
+       "t": [
+        "boolean"
+       ]
+      },
+      "backgroundRunTool": {
+       "t": [
+        "string"
+       ]
+      },
+      "backgroundStopTool": {
+       "t": [
+        "string"
        ]
       }
      }
@@ -1210,6 +1230,33 @@
         "t": [
          "number"
         ]
+       },
+       "brain": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "runner": {
+          "t": [
+           "string"
+          ]
+         },
+         "provider": {
+          "t": [
+           "string"
+          ]
+         },
+         "model": {
+          "t": [
+           "string"
+          ]
+         },
+         "effort": {
+          "t": [
+           "string"
+          ]
+         }
+        }
        }
       }
      }
@@ -1364,6 +1411,11 @@
          ]
         },
         "model": {
+         "t": [
+          "string"
+         ]
+        },
+        "effort": {
          "t": [
           "string"
          ]
@@ -2426,6 +2478,11 @@
       "null",
       "string"
      ]
+    },
+    "thread": {
+     "t": [
+      "string"
+     ]
     }
    }
   }
@@ -2434,7 +2491,6 @@
   "kind": "json",
   "shape": {
    "t": [
-    "array",
     "object"
    ],
    "f": {
@@ -2509,7 +2565,8 @@
        },
        "prev": {
         "t": [
-         "null"
+         "null",
+         "string"
         ]
        },
        "project": {
@@ -2583,6 +2640,146 @@
         "t": [
          "string"
         ]
+       },
+       "plan": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "idx": {
+           "t": [
+            "number"
+           ]
+          },
+          "done": {
+           "t": [
+            "boolean"
+           ]
+          },
+          "text": {
+           "t": [
+            "string"
+           ]
+          },
+          "order": {
+           "t": [
+            "string"
+           ]
+          },
+          "order_id": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       },
+       "log": {
+        "t": [
+         "array"
+        ]
+       },
+       "extra": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "preserved": {
+          "t": [
+           "boolean"
+          ]
+         }
+        }
+       },
+       "discussion_log": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "date": {
+           "t": [
+            "string"
+           ]
+          },
+          "who": {
+           "t": [
+            "string"
+           ]
+          },
+          "what": {
+           "t": [
+            "string"
+           ]
+          },
+          "phase": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       },
+       "source": {
+        "t": [
+         "string"
+        ]
+       },
+       "branches": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "object"
+         ],
+         "f": {
+          "status": {
+           "t": [
+            "string"
+           ]
+          },
+          "holder": {
+           "t": [
+            "string"
+           ]
+          },
+          "progress": {
+           "t": [
+            "object"
+           ],
+           "f": {
+            "done": {
+             "t": [
+              "number"
+             ]
+            },
+            "total": {
+             "t": [
+              "number"
+             ]
+            }
+           }
+          },
+          "name": {
+           "t": [
+            "string"
+           ]
+          }
+         }
+        }
+       },
+       "pending_owner": {
+        "t": [
+         "string"
+        ]
        }
       }
      }
@@ -2623,291 +2820,6 @@
         ]
        }
       }
-     }
-    }
-   },
-   "i": {
-    "t": [
-     "object"
-    ],
-    "f": {
-     "name": {
-      "t": [
-       "string"
-      ]
-     },
-     "owner": {
-      "t": [
-       "string"
-      ]
-     },
-     "space": {
-      "t": [
-       "string"
-      ]
-     },
-     "status": {
-      "t": [
-       "string"
-      ]
-     },
-     "kind": {
-      "t": [
-       "string"
-      ]
-     },
-     "goal": {
-      "t": [
-       "string"
-      ]
-     },
-     "next": {
-      "t": [
-       "string"
-      ]
-     },
-     "blocked_by": {
-      "t": [
-       "string"
-      ]
-     },
-     "needs_human": {
-      "t": [
-       "string"
-      ]
-     },
-     "snapshot": {
-      "t": [
-       "string"
-      ]
-     },
-     "design_doc": {
-      "t": [
-       "string"
-      ]
-     },
-     "settled": {
-      "t": [
-       "string"
-      ]
-     },
-     "prev": {
-      "t": [
-       "null",
-       "string"
-      ]
-     },
-     "project": {
-      "t": [
-       "string"
-      ]
-     },
-     "parent": {
-      "t": [
-       "string"
-      ]
-     },
-     "map_item": {
-      "t": [
-       "number",
-       "string"
-      ]
-     },
-     "holder": {
-      "t": [
-       "string"
-      ]
-     },
-     "archived_at": {
-      "t": [
-       "null",
-       "string"
-      ]
-     },
-     "created_at": {
-      "t": [
-       "null",
-       "string"
-      ]
-     },
-     "updated_at": {
-      "t": [
-       "null",
-       "string"
-      ]
-     },
-     "archived": {
-      "t": [
-       "boolean"
-      ]
-     },
-     "progress": {
-      "t": [
-       "object"
-      ],
-      "f": {
-       "done": {
-        "t": [
-         "number"
-        ]
-       },
-       "total": {
-        "t": [
-         "number"
-        ]
-       },
-       "current_idx": {
-        "t": [
-         "null",
-         "number"
-        ]
-       }
-      }
-     },
-     "goal_head": {
-      "t": [
-       "string"
-      ]
-     },
-     "plan": {
-      "t": [
-       "array"
-      ],
-      "i": {
-       "t": [
-        "object"
-       ],
-       "f": {
-        "idx": {
-         "t": [
-          "number"
-         ]
-        },
-        "done": {
-         "t": [
-          "boolean"
-         ]
-        },
-        "text": {
-         "t": [
-          "string"
-         ]
-        },
-        "order": {
-         "t": [
-          "string"
-         ]
-        },
-        "order_id": {
-         "t": [
-          "string"
-         ]
-        }
-       }
-      }
-     },
-     "log": {
-      "t": [
-       "array"
-      ]
-     },
-     "extra": {
-      "t": [
-       "object"
-      ],
-      "f": {
-       "preserved": {
-        "t": [
-         "boolean"
-        ]
-       }
-      }
-     },
-     "discussion_log": {
-      "t": [
-       "array"
-      ],
-      "i": {
-       "t": [
-        "object"
-       ],
-       "f": {
-        "date": {
-         "t": [
-          "string"
-         ]
-        },
-        "who": {
-         "t": [
-          "string"
-         ]
-        },
-        "what": {
-         "t": [
-          "string"
-         ]
-        },
-        "phase": {
-         "t": [
-          "string"
-         ]
-        }
-       }
-      }
-     },
-     "source": {
-      "t": [
-       "string"
-      ]
-     },
-     "branches": {
-      "t": [
-       "array"
-      ],
-      "i": {
-       "t": [
-        "object"
-       ],
-       "f": {
-        "status": {
-         "t": [
-          "string"
-         ]
-        },
-        "holder": {
-         "t": [
-          "string"
-         ]
-        },
-        "progress": {
-         "t": [
-          "object"
-         ],
-         "f": {
-          "done": {
-           "t": [
-            "number"
-           ]
-          },
-          "total": {
-           "t": [
-            "number"
-           ]
-          }
-         }
-        },
-        "name": {
-         "t": [
-          "string"
-         ]
-        }
-       }
-      }
-     },
-     "pending_owner": {
-      "t": [
-       "string"
-      ]
      }
     }
    }
@@ -3057,6 +2969,11 @@
       "null",
       "string"
      ]
+    },
+    "items": {
+     "t": [
+      "array"
+     ]
     }
    }
   }
@@ -3090,339 +3007,6 @@
       }
      }
     },
-    "items": {
-     "t": [
-      "array"
-     ],
-     "i": {
-      "t": [
-       "object"
-      ],
-      "f": {
-       "id": {
-        "t": [
-         "number"
-        ]
-       },
-       "project": {
-        "t": [
-         "string"
-        ]
-       },
-       "parent_id": {
-        "t": [
-         "number",
-         "string"
-        ]
-       },
-       "idx": {
-        "t": [
-         "number"
-        ]
-       },
-       "text": {
-        "t": [
-         "string"
-        ]
-       },
-       "legacy_done": {
-        "t": [
-         "boolean"
-        ]
-       },
-       "done": {
-        "t": [
-         "boolean"
-        ]
-       },
-       "children": {
-        "t": [
-         "array"
-        ],
-        "i": {
-         "t": [
-          "object"
-         ],
-         "f": {
-          "id": {
-           "t": [
-            "number"
-           ]
-          },
-          "project": {
-           "t": [
-            "string"
-           ]
-          },
-          "parent_id": {
-           "t": [
-            "number"
-           ]
-          },
-          "idx": {
-           "t": [
-            "number"
-           ]
-          },
-          "text": {
-           "t": [
-            "string"
-           ]
-          },
-          "legacy_done": {
-           "t": [
-            "boolean"
-           ]
-          },
-          "done": {
-           "t": [
-            "boolean"
-           ]
-          },
-          "children": {
-           "t": [
-            "array"
-           ],
-           "i": {
-            "t": [
-             "object"
-            ],
-            "f": {
-             "id": {
-              "t": [
-               "number"
-              ]
-             },
-             "project": {
-              "t": [
-               "string"
-              ]
-             },
-             "parent_id": {
-              "t": [
-               "number"
-              ]
-             },
-             "idx": {
-              "t": [
-               "number"
-              ]
-             },
-             "text": {
-              "t": [
-               "string"
-              ]
-             },
-             "legacy_done": {
-              "t": [
-               "boolean"
-              ]
-             },
-             "done": {
-              "t": [
-               "boolean"
-              ]
-             },
-             "children": {
-              "t": [
-               "array"
-              ]
-             },
-             "threads": {
-              "t": [
-               "array"
-              ],
-              "i": {
-               "t": [
-                "object"
-               ],
-               "f": {
-                "name": {
-                 "t": [
-                  "string"
-                 ]
-                },
-                "status": {
-                 "t": [
-                  "string"
-                 ]
-                },
-                "holder": {
-                 "t": [
-                  "string"
-                 ]
-                },
-                "progress": {
-                 "t": [
-                  "object"
-                 ],
-                 "f": {
-                  "done": {
-                   "t": [
-                    "number"
-                   ]
-                  },
-                  "total": {
-                   "t": [
-                    "number"
-                   ]
-                  },
-                  "current_idx": {
-                   "t": [
-                    "null"
-                   ]
-                  }
-                 }
-                }
-               }
-              }
-             }
-            }
-           }
-          },
-          "threads": {
-           "t": [
-            "array"
-           ],
-           "i": {
-            "t": [
-             "object"
-            ],
-            "f": {
-             "name": {
-              "t": [
-               "string"
-              ]
-             },
-             "status": {
-              "t": [
-               "string"
-              ]
-             },
-             "holder": {
-              "t": [
-               "string"
-              ]
-             },
-             "progress": {
-              "t": [
-               "object"
-              ],
-              "f": {
-               "done": {
-                "t": [
-                 "number"
-                ]
-               },
-               "total": {
-                "t": [
-                 "number"
-                ]
-               },
-               "current_idx": {
-                "t": [
-                 "null",
-                 "number"
-                ]
-               }
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       },
-       "threads": {
-        "t": [
-         "array"
-        ],
-        "i": {
-         "t": [
-          "object"
-         ],
-         "f": {
-          "name": {
-           "t": [
-            "string"
-           ]
-          },
-          "status": {
-           "t": [
-            "string"
-           ]
-          },
-          "holder": {
-           "t": [
-            "string"
-           ]
-          },
-          "progress": {
-           "t": [
-            "object"
-           ],
-           "f": {
-            "done": {
-             "t": [
-              "number"
-             ]
-            },
-            "total": {
-             "t": [
-              "number"
-             ]
-            },
-            "current_idx": {
-             "t": [
-              "null",
-              "number"
-             ]
-            }
-           }
-          }
-         }
-        }
-       },
-       "children_count": {
-        "t": [
-         "number"
-        ]
-       },
-       "children_done": {
-        "t": [
-         "number"
-        ]
-       },
-       "thread_count": {
-        "t": [
-         "number"
-        ]
-       },
-       "leaf_progress": {
-        "t": [
-         "object"
-        ],
-        "f": {
-         "done": {
-          "t": [
-           "number"
-          ]
-         },
-         "total": {
-          "t": [
-           "number"
-          ]
-         }
-        }
-       }
-      }
-     }
-    },
-    "generated_at": {
-     "t": [
-      "string"
-     ]
-    },
     "has_items": {
      "t": [
       "boolean"
@@ -3441,6 +3025,7 @@
       },
       "parent_id": {
        "t": [
+        "null",
         "number",
         "string"
        ]
@@ -3535,7 +3120,8 @@
          },
          "current_idx": {
           "t": [
-           "null"
+           "null",
+           "number"
           ]
          }
         }
@@ -3557,6 +3143,81 @@
        }
       }
      }
+    },
+    "items": {
+     "t": [
+      "array"
+     ],
+     "i": {
+      "t": [
+       "object"
+      ],
+      "f": {
+       "id": {
+        "t": [
+         "number"
+        ]
+       },
+       "parent_id": {
+        "t": [
+         "number",
+         "string"
+        ]
+       },
+       "idx": {
+        "t": [
+         "number"
+        ]
+       },
+       "text": {
+        "t": [
+         "string"
+        ]
+       },
+       "done": {
+        "t": [
+         "boolean"
+        ]
+       },
+       "children_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "children_done": {
+        "t": [
+         "number"
+        ]
+       },
+       "thread_count": {
+        "t": [
+         "number"
+        ]
+       },
+       "leaf_progress": {
+        "t": [
+         "object"
+        ],
+        "f": {
+         "done": {
+          "t": [
+           "number"
+          ]
+         },
+         "total": {
+          "t": [
+           "number"
+          ]
+         }
+        }
+       }
+      }
+     }
+    },
+    "asks": {
+     "t": [
+      "array"
+     ]
     }
    }
   }
@@ -3954,11 +3615,6 @@
     "permissions": {
      "t": [
       "string"
-     ]
-    },
-    "localMcp": {
-     "t": [
-      "boolean"
      ]
     },
     "kimiCu": {
@@ -4623,6 +4279,16 @@
     "registeredAt": {
      "t": [
       "null"
+     ]
+    },
+    "canCall": {
+     "t": [
+      "boolean"
+     ]
+    },
+    "callUnavailable": {
+     "t": [
+      "string"
      ]
     }
    }
@@ -7286,11 +6952,6 @@
         "string"
        ]
       },
-      "localMcp": {
-       "t": [
-        "boolean"
-       ]
-      },
       "kimiCu": {
        "t": [
         "boolean"
@@ -7582,6 +7243,21 @@
         "claudeDocs": {
          "t": [
           "boolean"
+         ]
+        },
+        "appBackgroundTasks": {
+         "t": [
+          "boolean"
+         ]
+        },
+        "backgroundRunTool": {
+         "t": [
+          "string"
+         ]
+        },
+        "backgroundStopTool": {
+         "t": [
+          "string"
          ]
         }
        }
@@ -8945,6 +8621,11 @@
          "t": [
           "string"
          ]
+        },
+        "effort": {
+         "t": [
+          "string"
+         ]
         }
        }
       },
@@ -9963,8 +9644,19 @@
        },
        "contextWindow": {
         "t": [
+         "null",
          "number"
         ]
+       },
+       "thinkingLevels": {
+        "t": [
+         "array"
+        ],
+        "i": {
+         "t": [
+          "string"
+         ]
+        }
        }
       }
      }
@@ -10836,11 +10528,6 @@
          "string"
         ]
        },
-       "localMcp": {
-        "t": [
-         "boolean"
-        ]
-       },
        "kimiCu": {
         "t": [
          "boolean"
@@ -11133,6 +10820,21 @@
           "t": [
            "boolean"
           ]
+         },
+         "appBackgroundTasks": {
+          "t": [
+           "boolean"
+          ]
+         },
+         "backgroundRunTool": {
+          "t": [
+           "string"
+          ]
+         },
+         "backgroundStopTool": {
+          "t": [
+           "string"
+          ]
          }
         }
        },
@@ -11209,5 +10911,34 @@
     }
    }
   }
+ },
+ "POST /api/agents/:id/call-ticket": {
+  "kind": "json",
+  "shape": {
+   "t": [
+    "object"
+   ],
+   "f": {
+    "ticket": {
+     "t": [
+      "string"
+     ]
+    },
+    "expiresAt": {
+     "t": [
+      "string"
+     ]
+    }
+   }
+  }
+ },
+ "GET /api/agents/:id/call-background": {
+  "kind": "binary",
+  "status": [
+   200
+  ],
+  "contentType": [
+   "image/png"
+  ]
  }
 }

@@ -11,9 +11,6 @@ const { normalizeAgent } = require('../src/config');
 const { createRequestBudget, countQuery, readCaps } = require('../src/lib/request-budget');
 
 const TOKEN = 'fixture-server-token';
-// The list row no longer reads the log (one page of it belongs to the detail
-// read), so only the plan and the pending asks are queried per line.
-const THREADS_LIST_PER_THREAD = 2;
 const PLAN_BASE_QUERIES = 13;
 
 async function boot(t) {
@@ -106,24 +103,32 @@ const until = async (check, timeoutMs = 5000) => {
   }
 };
 
-test('30 条线的会话列表报一次，查库次数等于这一次真查的，再请求一次不再报', async (t) => {
-  const { sent, ok, makeThread, settle } = await boot(t);
+test('30 条线的分页列表不报；超过预算的路由按实际查询数报一次，重复请求不再报', async (t) => {
+  const { sent, call, ok, makeThread, settle } = await boot(t);
   for (let i = 0; i < 30; i += 1) await makeThread(`T${i}`, 2);
   sent.length = 0;
 
-  await ok('GET', '/api/threads');
+  assert.equal((await call('GET', '/api/threads')).body.code, 'list_needs_page');
+  const listed = await ok('GET', '/api/threads?limit=50');
+  assert.equal(listed.body.threads.length, 30);
   await settle();
-  assert.equal(sent.length, 1, bodyOf(sent));
-  const text = sent[0].msg;
-  assert.match(text, /^【壳子报的，不是哪个窗口自己说的】/);
-  assert.match(text, /GET \/api\/threads 这一次查库 61 次/);
-  assert.match(text, /查库 61 次、往家发请求 0 次，合计 61 次，门槛是 20 次/);
-  assert.match(text, /读后台配方「给界面看的」/);
-  assert.equal(61, 1 + 30 * THREADS_LIST_PER_THREAD);
+  assert.deepEqual(sent, []);
 
-  await ok('GET', '/api/threads');
+  const reports = [];
+  const budget = createRequestBudget({ report: (agent, message) => reports.push(message), sender: () => 'main' });
+  const base = await mini(t, budget, app => app.get('/cost', (req, res) => {
+    for (let i = 0; i < 61; i++) countQuery();
+    res.json({ ok: true });
+  }));
+  await fetch(`${base}/cost`).then(response => response.json());
+  await until(() => reports.length === 1);
+  assert.match(reports[0], /^【壳子报的，不是哪个窗口自己说的】/);
+  assert.match(reports[0], /GET \/cost 这一次查库 61 次/);
+  assert.match(reports[0], /查库 61 次、往家发请求 0 次，合计 61 次，门槛是 20 次/);
+  assert.match(reports[0], /读后台配方「给界面看的」/);
+  await fetch(`${base}/cost`).then(response => response.json());
   await settle();
-  assert.equal(sent.length, 1, `同一条路由同一个进程里只报一次：${bodyOf(sent)}`);
+  assert.equal(reports.length, 1, '同一条路由同一个进程里只报一次');
 });
 
 test('30 条线时一条只查一两下库的读接口不报', async (t) => {

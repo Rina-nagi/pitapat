@@ -6,7 +6,7 @@ const MainWindowRecovery = require('./MainWindowRecovery');
 const contextMenu = require('./contextMenu');
 const MainWindowBounds = require('./MainWindowBounds');
 
-const RENDERER_PATH = path.join(__dirname, '..', 'renderer', 'dist', 'index.html');
+const RENDERER_DIRECTORY = path.join(__dirname, '..', 'renderer', 'dist');
 const PRELOAD_PATH = path.join(__dirname, '..', 'preload', 'index.js');
 
 function createMainWindow({ port, onLoaded, onClosed, beforeReload, isStopping, browserPopout, boundsFile }) {
@@ -46,10 +46,10 @@ function createMainWindow({ port, onLoaded, onClosed, beforeReload, isStopping, 
     }
     const responseHeaders = { ...details.responseHeaders,
       'Content-Security-Policy': [
-        `default-src 'self'; script-src 'self'${devOrigin ? ` ${devOrigin}` : ''}; style-src 'self'${devOrigin ? ` ${devOrigin}` : ''} 'nonce-${styleNonce}'; img-src 'self' blob: data:; connect-src http://127.0.0.1:*${devOrigin ? ` ${devOrigin} ${devSocket}` : ''}; frame-src http://127.0.0.1:*`,      ],
+        `default-src 'self'; script-src 'self'${devOrigin ? ` ${devOrigin}` : ''}; style-src 'self'${devOrigin ? ` ${devOrigin}` : ''} 'nonce-${styleNonce}'; img-src 'self' blob: data:; connect-src http://127.0.0.1:* ws://127.0.0.1:*${devOrigin ? ` ${devOrigin} ${devSocket}` : ''}; frame-src http://127.0.0.1:*`,      ],
     };
     let preflight = false;
-    if (devOrigin && details.webContentsId === window.webContents.id) {
+    if (devOrigin && window.renderer.contents.has(details.webContentsId)) {
       const target = new URL(details.url);
       if (target.protocol === 'http:' && target.hostname === '127.0.0.1'
           && target.pathname.startsWith('/api/')) {
@@ -75,7 +75,11 @@ function createMainWindow({ port, onLoaded, onClosed, beforeReload, isStopping, 
     }
     console.warn(`[preview-frame] blocked a subframe navigation to ${where}`);
   });
-  const loadPage = () => devUrl ? window.loadURL(devUrl.href) : window.loadFile(RENDERER_PATH);
+  window.renderer = Object.freeze({
+    styleNonce, contents: new Set([window.webContents.id]),
+    load: (target, page) => devUrl ? target.loadURL(new URL(page, devUrl).href) : target.loadFile(path.join(RENDERER_DIRECTORY, page)),
+  });
+  const loadPage = () => devUrl ? window.loadURL(devUrl.href) : window.loadFile(path.join(RENDERER_DIRECTORY, 'index.html'));
   window.recovery = new MainWindowRecovery({
     window, beforeReload, isStopping, dialog, loadPage,
     logDirectory: () => app.getPath('userData'),

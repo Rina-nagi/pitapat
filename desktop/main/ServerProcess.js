@@ -107,7 +107,7 @@ class ServerProcess {
       onState: state => { if (this.window && !this.window.isDestroyed()) this.window.webContents.send('browser:popout-state', state); },
       onReturn: value => this.window.webContents.send('browser:popout-return', value),
     });
-    this.status = { state: 'starting', detail: null };
+    this.status = { state: 'starting', detail: null, startingSince: null };
     this.version = null;
     this.capabilities = [];
     this.statusListeners = new Set();
@@ -152,7 +152,10 @@ class ServerProcess {
   }
 
   broadcast(state, detail = null) {
-    this.status = { state, detail };
+    this.status = {
+      state, detail,
+      startingSince: state === 'starting' || state === 'restarting' ? this.status.startingSince ?? Date.now() : null,
+    };
     const deviceStatus = this.deviceStatus();
     for (const listener of this.statusListeners) listener(deviceStatus);
   }
@@ -178,6 +181,7 @@ class ServerProcess {
     this.capabilities = [];
     this.readySince = null;
     this.broadcast(state);
+    this.ensureWindow();
     let child;
     try {
       child = utilityProcess.fork(SERVER_PATH, [], {
@@ -251,7 +255,6 @@ class ServerProcess {
     this.failure = null;
     this.readySince = performance.now();
     this.broadcast('ready');
-    this.ensureWindow();
     this.backendWatchdog.start();
     void this._sendPendingStuckReport(child);
   }

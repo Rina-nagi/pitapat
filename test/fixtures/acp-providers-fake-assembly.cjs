@@ -32,7 +32,7 @@ const SPY_DESCRIPTION = Object.freeze({
   loginArgs: Object.freeze(['authenticate', '--browser']),
   args: Object.freeze(['acp', '--spy-flag']),
   neverArgs: Object.freeze(['--spy-never']),
-  efforts: Object.freeze(['spythink']),
+
   billing: 'credits',
   modelAtSpawn: true,
   reportsQuota: false,
@@ -46,7 +46,6 @@ const KIRO_DESCRIPTION = Object.freeze({
   loginArgs: Object.freeze(['login']),
   args: Object.freeze(['acp', '--agent-engine', 'v2']),
   neverArgs: Object.freeze(['-a']),
-  efforts: Object.freeze([]),
   billing: 'points',
   modelAtSpawn: true,
   reportsQuota: true,
@@ -149,7 +148,8 @@ module.exports = Object.freeze({
     assert.equal(providerRunner('spycli'), 'acp');
     assert.equal(launchPreview({ provider: 'spycli', permissions: 'never', selectedModel: 'spy-model' }),
       'spycli acp --spy-flag --model spy-model --spy-never');
-    assert.deepEqual(effortLevels('spycli'), ['spythink']);
+    assert.deepEqual(effortLevels('spycli', { thinkingLevels: ['spythink'] }), ['spythink']);
+    assert.deepEqual(effortLevels('spycli'), []);
 
     // 4. Not-logged-in travels the real providerRunner -> _run -> authorizeLoginWindow
     //    discrimination (no hand-passed runner), and names the family in its own words.

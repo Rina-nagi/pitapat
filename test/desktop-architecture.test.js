@@ -292,6 +292,10 @@ function validateArchitecture(root) {
   if (fs.existsSync(acpProviders) && dependencies(acpProviders).length) {
     errors.push('kit/acp-providers.mjs must remain dependency-free');
   }
+  const replyBlocks = path.join(root, 'kit', 'reply-blocks.mjs');
+  if (fs.existsSync(replyBlocks) && dependencies(replyBlocks).length) {
+    errors.push('kit/reply-blocks.mjs must remain dependency-free');
+  }
 
   for (const file of sourceFiles(main)) {
     for (const specifier of dependencies(file)) {
@@ -335,7 +339,8 @@ function validateArchitecture(root) {
       const resolved = path.resolve(path.dirname(file), specifier);
       const testOnlyHelper = file.startsWith(path.join(renderer, 'test') + path.sep) && sharedTestHelpers.includes(resolved);
       if (local && !resolvesInside(file, specifier, renderer) && !testOnlyHelper
-          && resolved !== launchOptions && resolved !== acpProviders && resolved !== path.join(root, 'kit', 'default-profile-name.json')) {
+          && resolved !== launchOptions && resolved !== acpProviders && resolved !== replyBlocks
+          && resolved !== path.join(root, 'kit', 'default-profile-name.json')) {
         errors.push(`desktop/renderer may not import ${specifier}`);
       }
     }
@@ -492,22 +497,22 @@ test('desktop renderer loading keeps production strict and scopes Vite CSP to it
   assert.equal(production.file, path.join(REPOSITORY_ROOT, 'desktop', 'renderer', 'dist', 'index.html'));
   assert.equal(production.url, undefined);
   const normalized = window => window.csp.replace(/style-src 'self' 'nonce-[A-Za-z0-9+/=]+';/, "style-src 'self';");
-  assert.equal(normalized(production), "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src http://127.0.0.1:*; frame-src http://127.0.0.1:*");
+  assert.equal(normalized(production), "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src http://127.0.0.1:* ws://127.0.0.1:*; frame-src http://127.0.0.1:*");
   const nonce = production.csp.match(/style-src 'self' 'nonce-([A-Za-z0-9+/=]+)';/)?.[1];
   assert.ok(nonce);
   assert.ok(Buffer.from(nonce, 'base64').length >= 16);
   assert.deepEqual(Array.from(production.options.webPreferences.additionalArguments), [`--mousecrew-style-nonce=${nonce}`]);
   assert.notEqual(load('darwin', {}).csp, production.csp);
-  assert.doesNotMatch(production.csp.replaceAll('http://127.0.0.1:*', ''), /unsafe-inline|unsafe-eval|sha256|sha384|sha512|\*/);
+  assert.doesNotMatch(production.csp.replace(/(http|ws):\/\/127\.0\.0\.1:\*/g, ''), /unsafe-inline|unsafe-eval|sha256|sha384|sha512|\*/);
   assert.equal(production.options.webPreferences.sandbox, true);
   assert.equal(production.options.webPreferences.nodeIntegration, false);
   assert.equal(production.options.webPreferences.contextIsolation, true);
   const dev = load('darwin', { MOUSECREW_RENDERER_URL: 'http://127.0.0.1:5173' });
   assert.equal(dev.url, 'http://127.0.0.1:5173/');
-  assert.match(dev.csp, /connect-src http:\/\/127\.0\.0\.1:\* http:\/\/127\.0\.0\.1:5173 ws:\/\/127\.0\.0\.1:5173; frame-src http:\/\/127\.0\.0\.1:\*$/);
+  assert.match(dev.csp, /connect-src http:\/\/127\.0\.0\.1:\* ws:\/\/127\.0\.0\.1:\* http:\/\/127\.0\.0\.1:5173 ws:\/\/127\.0\.0\.1:5173; frame-src http:\/\/127\.0\.0\.1:\*$/);
   assert.match(dev.csp, /nonce-mousecrew-dev-style/);
   assert.match(dev.csp, /img-src 'self' blob: data:/);
-  assert.doesNotMatch(dev.csp.replaceAll('http://127.0.0.1:*', ''), /unsafe-inline|unsafe-eval|\*/);
+  assert.doesNotMatch(dev.csp.replace(/(http|ws):\/\/127\.0\.0\.1:\*/g, ''), /unsafe-inline|unsafe-eval|\*/);
   const headers = (window, url, method = 'GET', webContentsId = 7) => {
     let result;
     window.headers({ responseHeaders: {}, url, method, webContentsId }, value => { result = value; });

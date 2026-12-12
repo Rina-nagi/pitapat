@@ -13,15 +13,18 @@ import MobileBoardProjects from './MobileBoardProjects.jsx';
 import MobileReviewOrders from './MobileReviewOrders.jsx';
 import MobilePendingCard from './MobilePendingCard.jsx';
 import useMobileBoardRead from './useMobileBoardRead.js';
+import useKeptScroll from './useKeptScroll.js';
 import { askWindowIds } from '../src/board/ask-names.js';
 import { useKnownSides } from '../src/sideDirectory.js';
 import '../src/board/project-management.css';
 
 const LINES_PAGE = '/api/threads?kind=main&status=building,discussing&limit=50';
 
-function BoardMapLayer({ api, top, onOpenThread }) {
-  return <section className="mobile-board mobile-board-map mobile-page" aria-label="功能地图">
-    <BoardMap key={top.project} project={{ id: top.project, name: top.name }} api={api} focus={top.item} onOpenThread={onOpenThread} />
+function BoardMapLayer({ api, top, kept, under, onOpenThread }) {
+  const { scroller, onScroll } = useKeptScroll(kept.tops, top, under);
+  const memory = kept.maps.get(top) ?? kept.maps.set(top, {}).get(top);
+  return <section ref={scroller} className="mobile-board mobile-board-map mobile-page" aria-label="功能地图" onScroll={onScroll}>
+    <BoardMap key={top.project} project={{ id: top.project, name: top.name }} api={api} focus={top.item} kept={memory} onOpenThread={onOpenThread} />
   </section>;
 }
 
@@ -30,7 +33,7 @@ function linesTabText(read, lines) {
   return lines.nextCursor == null ? lines.rows.length : `${lines.rows.length}+`;
 }
 
-export default function MobileBoard({ api, crew, connected, active, top, tab, onTab, revision, undelivered, onOpenThread, onOpenMap, onOpenWindow, onShowWorkspace, onReply, submit, onSent, onConflict, onOpenOrder }) {
+export default function MobileBoard({ api, crew, connected, active, kept, top, tab, onTab, revision, undelivered, onOpenThread, onOpenMap, onOpenWindow, onShowWorkspace, onReply, submit, onSent, onConflict, onOpenOrder }) {
   const asks = useMobileBoardRead({ api, path: '/api/asks', kind: 'asks', active: active && !top, revision, poll: true });
   const threads = useMobileBoardRead({ api, path: LINES_PAGE, kind: 'page', active: active && !top, revision, poll: true });
   const counts = useMobileBoardRead({ api, path: '/api/threads?counts=project', kind: 'counts', active: active && !top, revision, poll: true });
@@ -42,9 +45,9 @@ export default function MobileBoard({ api, crew, connected, active, top, tab, on
   useKnownSides(crew.sideDirectory, askWindowIds(asks.data || [], undelivered), []);
   const lines = usePageTail(api, [LINES_PAGE], threads.data ? [{ path: LINES_PAGE, ...threads.data }] : [], { pageOf: threadPage, keyOf: threadKey });
   const read = tab === 'pending' ? asks : tab === 'threads' ? threads : null;
-  if (top?.kind === 'thread') return <MobileBoardThread key={top.name} api={api} name={top.name} active={active} revision={revision} projects={projectNames} recipients={names} undelivered={undelivered} onReply={onReply} submit={submit} onSent={onSent} onConflict={onConflict}
+  if (top?.kind === 'thread') return <MobileBoardThread key={top.name} api={api} name={top.name} active={active} tops={kept.tops} entry={top} revision={revision} projects={projectNames} recipients={names} undelivered={undelivered} onReply={onReply} submit={submit} onSent={onSent} onConflict={onConflict}
     crew={crew} onOpenMap={onOpenMap} onOpenWindow={onOpenWindow} onShowWorkspace={onShowWorkspace} />;
-  if (top?.kind === 'map') return <BoardMapLayer api={api} top={top} onOpenThread={onOpenThread} />;
+  if (top?.kind === 'map') return <BoardMapLayer api={api} top={top} kept={kept} under={!active} onOpenThread={onOpenThread} />;
   return <section className="mobile-board mobile-page" aria-label="看板">
     <SegmentedControl aria-label="看板栏目"><Button aria-pressed={tab === 'projects'} onClick={() => onTab('projects')}>项目</Button><Button aria-pressed={tab === 'pending'} onClick={() => onTab('pending')}>待拍板 · {asks.state === 'ok' ? pending.length : '—'}</Button><Button aria-pressed={tab === 'threads'} onClick={() => onTab('threads')}>线 · {linesTabText(threads, lines)}</Button><Button aria-pressed={tab === 'orders'} onClick={() => onTab('orders')}>工单</Button></SegmentedControl>
     {tab === 'projects' && <MobileBoardProjects api={api} active={active} asks={asks} counts={counts} projects={projects} crew={crew} onTab={onTab} onOpenMap={onOpenMap} onOpenThread={onOpenThread} />}

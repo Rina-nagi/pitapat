@@ -13,9 +13,18 @@ const { createWorkspaceArchive } = require('../lib/workspace-archive');
 const { pageLimit, encodeCursor, decodeCursor } = require('../lib/list-page');
 const { uncollectedWindows } = require('../lib/uncollected-windows');
 const workspaceAvatarPath = require('../lib/workspace-avatar-path');
+const workspaceCallBackgroundPath = require('../lib/workspace-call-background-path');
 const WorkspaceCreate = require('../lib/workspace-create');
 const { deriveWorkspaceIdentity, takenHomeIdentityNames } = require('../lib/home-identity');
 const { createWorkspaceDocsRouter } = require('./workspace-docs');
+
+function restoreFailure(error, rollbackError) {
+  if (rollbackError) return { status: 500, body: { error: `工作区恢复失败，回滚也失败：${rollbackError.message}` } };
+  if (error.code === 'mousecrew_not_plain_directory') {
+    return { status: 409, body: { error: `工作区恢复失败：${error.message}`, code: error.code } };
+  }
+  return { status: 500, body: { error: `工作区恢复失败：${error.message}` } };
+}
 
 function createWorkspacesRouter({
   manager, rosterStore, validateConfig, config, sideQueue, mainAgent, lifetick, homeFilesSync, workspaceBrain, say = () => {},
@@ -241,6 +250,7 @@ function createWorkspacesRouter({
         windows: windows.map(window => ({ ...window })),
         windowIndexes: windows.map(window => original.roster.findIndex(item => item.id === window.id)),
         avatarPath: workspaceAvatarPath(workspace.workDir),
+        callBackgroundPath: workspaceCallBackgroundPath(workspace.workDir),
       });
     } catch {
       return res.status(500).json({ error: '工作区归档文件未能写成，请重试。', code: 'archive_write_failed' });
@@ -325,9 +335,9 @@ function createWorkspacesRouter({
       return res.status(409).json({ error: '这个工作区和当前名册冲突。', code: 'roster_conflict', details: errors });
     }
     const addedIds = [];
-    let rollbackAvatar = () => {};
+    let rollbackImages = () => {};
     try {
-      rollbackAvatar = archives.restoreAvatar(record, workspaceAvatarPath(record.workspace.workDir));
+      rollbackImages = archives.restoreImages(record, directory);
       rosterStore.commitRoster(nextRoster, nextWorkspaces, (agents) => {
         for (const agent of agents.filter(item => item.workspace === record.workspace.id)) {
           if (!manager.add(agent)) throw new Error(`window already exists: ${agent.id}`);
@@ -341,11 +351,9 @@ function createWorkspacesRouter({
         removeRestoredWindows(addedIds);
         rosterStore.commitRoster(originalRoster, originalWorkspaces, () => {});
       } catch (rollback) { rollbackError = rollback; }
-      try { rollbackAvatar(); } catch (rollback) { rollbackError ||= rollback; }
-      if (rollbackError) {
-        return res.status(500).json({ error: `工作区恢复失败，回滚也失败：${rollbackError.message}` });
-      }
-      return res.status(500).json({ error: `工作区恢复失败：${error.message}` });
+      try { rollbackImages(); } catch (rollback) { rollbackError ||= rollback; }
+      const failure = restoreFailure(error, rollbackError);
+      return res.status(failure.status).json(failure.body);
     }
     return res.json({ archive: archiveSummary(archives.read(record.id)), workspace: visible(record.workspace) });
   });

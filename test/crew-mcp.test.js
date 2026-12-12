@@ -76,7 +76,8 @@ test('Pi adapter lexical search ranks Chinese crew queries with the configured k
     manager: { getConnection: () => undefined },
     failureTracker: new Map(),
   };
-  for (const [query, expected] of [['工单', ['order_show', 'order_list']], ['线程', ['thread_show']], ['名册', ['roster_list']]]) {
+  for (const [query, expected] of [['工单', ['order_show', 'order_list']], ['线程', ['thread_show']], ['名册', ['roster_list']],
+    ['MiniMax', ['workspace_voice_set']], ['ElevenLabs', ['workspace_voice_set']]]) {
     const top = rankToolMatches(state, query).slice(0, 3).map(result => result.tool.originalName);
     for (const tool of expected) assert.ok(top.includes(tool), `${query} top matches: ${top.join(', ')}`);
   }
@@ -2354,7 +2355,10 @@ test('main and side watch tools persist the mouse owner through the real MCP and
       name, waiting_for: `${name} result`, fire_at: '2099-11-03T08:00:00+08:00',
     } });
     assert.equal(watched.isError, undefined, watched.content?.[0]?.text);
-    const read = await fetch(`${base}/api/thread-watches`, { headers: headers(agent) });
+    const whole = await fetch(`${base}/api/thread-watches`, { headers: headers(agent) });
+    assert.equal(whole.status, 400);
+    assert.equal((await whole.json()).code, 'watches_needs_view');
+    const read = await fetch(`${base}/api/thread-watches?open=1`, { headers: headers(agent) });
     assert.equal(read.status, 200);
     assert.equal((await read.json()).find((row) => row.thread === name).owner, 'mouse-a');
     assert.equal(ctx.watchStore.list().find((row) => row.thread === name && ['active', 'firing'].includes(row.state)).owner, 'mouse-a');

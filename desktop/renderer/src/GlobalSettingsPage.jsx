@@ -12,6 +12,7 @@ import MainAgentSettings from './MainAgentSettings.jsx';
 import AppLoginSettings from './AppLoginSettings.jsx';
 import PrimaryDeviceNotice from './PrimaryDeviceNotice.jsx';
 import DeliveryFlowSettings from './DeliveryFlowSettings.jsx';
+import VoiceSettings from './VoiceSettings.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { useSubmit } from './useSubmit.js';
 import './settings-page.css';
@@ -29,7 +30,7 @@ function appUpdateNote(update) {
   }[update.state] ?? '';
 }
 
-export default function GlobalSettingsPage({ api, bridge, localClient, onLink, devices, workspaces, agents, crew, homeEnabled, disabled }) {
+export default function GlobalSettingsPage({ api, bridge, localClient, onLink, devices, workspaces, agents, crew, homeEnabled, disabled, mcp, navigation }) {
   const [loginItem, setLoginItem] = useState(null);
   const localDevice = devices?.find(device => device.kind === 'local');
   const version = localDevice?.state === 'ready' ? localDevice.version : null;
@@ -124,6 +125,8 @@ export default function GlobalSettingsPage({ api, bridge, localClient, onLink, d
     </section>
     <MainAgentSettings api={api} workspaces={workspaces} agents={agents} disabled={disabled} problemText={mainAgentProblemText} windowName={windowName} />
     <DeliveryFlowSettings api={api} workspaces={workspaces} disabled={disabled} />
+    {mcp}
+    <VoiceSettings api={api} disabled={disabled} navigation={navigation} />
     <ArchivedWorkspaces onRead={crew.readWorkspaceArchives} onRestore={crew.restoreWorkspace} disabled={disabled} />
     {version && <p className="settings-note">
       版本 {version}{appUpdate?.supported === true && <>{' '}<Button size="compact" busy={appUpdateSubmit.pending} disabled={appUpdate?.state === 'checking'} onClick={checkAppUpdate}>检查更新</Button></>}

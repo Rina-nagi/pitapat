@@ -159,10 +159,14 @@ test('no-login capability hides remote workspace plus and dashboard Login withou
   assert.equal(nodes(section(h, 'A')).filter(node => node.props['aria-label']?.endsWith('新建窗口')).length, 1);
 });
 
-test('single device has no layer; shared tab survives multi to single to multi; plus creates on current device', async t => {
+test('single device has no device heading but keeps its status line; shared tab survives multi to single to multi; plus creates on current device', async t => {
   const h = await deviceHarness({ localAndRemote: true, controlledSelection: false }); t.after(h.close);
   const roster = h.source.devices(); tab(h, 'group').props.onClick(); await h.roster(roster.filter(device => device.id === 'A'));
-  assert.equal(h.sidebarNodes().filter(node => node.props['data-sidebar-device']).length, 0); assert.equal(tab(h, 'group').props['aria-pressed'], true);
+  assert.deepEqual(h.sidebarNodes().filter(node => node.props['data-sidebar-device']).map(node => node.props['data-sidebar-device']), ['A']); assert.equal(tab(h, 'group').props['aria-pressed'], true);
+  assert.equal(nodes(section(h, 'A')).some(node => node.props.className === 'sidebar-device-heading'), false);
+  assert.equal(nodes(section(h, 'A')).some(node => node.type.name === 'DeviceConnectionStatus'), false);
+  await h.state('A', 'connecting'); assert.equal(nodes(section(h, 'A')).find(node => node.type.name === 'DeviceConnectionStatus').props.showStartingSeconds, true);
+  await h.state('A', 'ready'); assert.equal(nodes(section(h, 'A')).some(node => node.type.name === 'DeviceConnectionStatus'), false);
   assert.equal(h.sidebarNodes().filter(node => node.type === 'button' && node.props.className?.startsWith('session')).length, 1);
   await h.roster(roster); assert.equal(tab(h, 'group').props['aria-pressed'], true); assert.equal(h.sidebarNodes().filter(node => node.props['data-sidebar-device']).length, 2);
   tab(h, 'workspace').props.onClick(); rows(nodes(section(h, 'B')))[0].props.onSelect(); h.nodes('B');

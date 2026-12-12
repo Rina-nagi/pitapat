@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const renderer = fileURLToPath(new URL('..', import.meta.url));
@@ -138,8 +139,8 @@ test('real MobileApp send result drives scroll-to-bottom (single chat and crew g
     await build({
       stdin: { contents: ENTRY, loader: 'jsx', resolveDir: renderer },
       bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent',
-      loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file' },
-      plugins: [{ name: 'fixtures', setup(builder) {
+      loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file', '.webp': 'file' },
+      plugins: [viteFileUrl, { name: 'fixtures', setup(builder) {
         builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

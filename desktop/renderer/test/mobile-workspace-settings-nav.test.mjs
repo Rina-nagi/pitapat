@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { mobileSourceFixture } from './mobile-source-fixture.mjs';
+import { viteFileUrlExternal, requireViteFileUrl } from './vite-file-url.mjs';
 
 const require = createRequire(import.meta.url), { buildSync } = require('esbuild');
 const nodes = tree => !tree || typeof tree !== 'object' ? [] : [tree, ...React.Children.toArray(tree.props?.children).flatMap(nodes)];
@@ -12,7 +13,7 @@ const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve()
 let code;
 
 function mountApp(environment, source) {
-  code ??= buildSync({ entryPoints: [fileURLToPath(new URL('../mobile/MobileApp.jsx', import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom', '../src/useCrew.js', '../src/deviceClient.js', './sse.js'], loader: { '.css': 'empty', '.md': 'text' } }).outputFiles[0].text;
+  code ??= buildSync({ entryPoints: [fileURLToPath(new URL('../mobile/MobileApp.jsx', import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: [viteFileUrlExternal, 'react', 'react-dom', '../src/useCrew.js', '../src/deviceClient.js', './sse.js'], loader: { '.css': 'empty', '.md': 'text' } }).outputFiles[0].text;
   const frames = new Map(); let slots, cursor = 0, effects = [];
   const hooks = { ...React, useSyncExternalStore: (_subscribe, read) => read(),
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], update => { slots[i] = typeof update === 'function' ? update(slots[i]) : update; }]; },
@@ -22,7 +23,7 @@ function mountApp(environment, source) {
   hooks.useLayoutEffect = hooks.useEffect;
   const module = { exports: {} };
   const context = { module, exports: module.exports, URL, URLSearchParams, Blob, AbortController, setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask,
-    require: name => name === 'react' ? hooks : /useCrew\.js$/.test(name) ? (() => environment.crew) : /deviceClient\.js$/.test(name) ? { createDeviceClient: () => environment.client } : name === './sse.js' ? { subscribeSSE: () => ({ close() {} }) } : require(name), ...environment };
+    require: requireViteFileUrl(name => name === 'react' ? hooks : /useCrew\.js$/.test(name) ? (() => environment.crew) : /deviceClient\.js$/.test(name) ? { createDeviceClient: () => environment.client } : name === './sse.js' ? { subscribeSSE: () => ({ close() {} }) } : require(name)), ...environment };
   vm.runInNewContext(code, context);
   const render = (props, Component) => { if (!frames.has(Component)) frames.set(Component, []); slots = frames.get(Component); cursor = 0; effects = []; const tree = Component(props); effects.forEach(fn => fn()); return tree; };
   const entry = render({ source: { ...source, session: () => ({ phase: 'connected', revision: 1 }) } }, module.exports.default);

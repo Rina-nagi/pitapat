@@ -65,7 +65,7 @@ function reportIssue(server) {
   });
 }
 
-function buildMenu(server) {
+function buildMenu(server, callWindow) {
   let libraryWindow;
   async function openComponentLibrary() {
     if (libraryWindow) {
@@ -124,7 +124,7 @@ function buildMenu(server) {
     ] },
     { label: '窗口', submenu: [
       { label: '关闭窗口', accelerator: 'CommandOrControl+W', click: (_item, window) => {
-        if (window && (window === server.browserPopout?.window || window === libraryWindow)) window.close();
+        if (window && (window === server.browserPopout?.window || window === libraryWindow || callWindow.holds(window))) window.close();
       } },
     ] },
     { label: '服务', submenu: [

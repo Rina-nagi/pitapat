@@ -3,6 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const { loadParser, productFiles } = require('./code-length');
 const { assertLedgerShrinks, countEntries } = require('./ledger-fork-point');
 
@@ -134,13 +136,37 @@ function isSourceFetch(node, parent, ancestors, scopes) {
   return !scopes.some((scope) => scope.has('fetch'));
 }
 
-function isNetListenerImport(call, parent, declaration) {
-  if (call.arguments.length !== 1 || declaration?.kind !== 'const'
+function isGlobalObject(node, scopes) {
+  return node?.type === 'Identifier' && GLOBALS.has(node.name)
+    && !scopes.some(scope => scope.has(node.name));
+}
+
+function isSourceWebSocket(node, parent, ancestors, scopes) {
+  if (node.type === 'MemberExpression') {
+    const key = node.computed ? node.property.value : node.property.name;
+    return key === 'WebSocket' && isGlobalObject(node.object, scopes);
+  }
+  if (node.type === 'Property' && ancestors.at(-1)?.type === 'ObjectPattern') {
+    const declaration = ancestors.at(-2);
+    const key = node.computed ? node.key.value : node.key.name ?? node.key.value;
+    return key === 'WebSocket' && declaration?.type === 'VariableDeclarator'
+      && isGlobalObject(declaration.init, scopes);
+  }
+  if (node.type !== 'Identifier' || node.name !== 'WebSocket' || isPropertyKey(node, parent)) return false;
+  if (parent?.type === 'MemberExpression' && parent.property === node) return false;
+  if (['LabeledStatement', 'BreakStatement', 'ContinueStatement'].includes(parent?.type)) return false;
+  return !scopes.some(scope => scope.has('WebSocket'));
+}
+
+const LOCAL_LISTENERS = new Map([['net', 'createServer'], ['ws', 'WebSocketServer']]);
+
+function isLocalListenerImport(name, call, parent, declaration) {
+  if (!LOCAL_LISTENERS.has(name) || call.arguments.length !== 1 || declaration?.kind !== 'const'
       || parent?.type !== 'VariableDeclarator' || parent.init !== call
       || parent.id.type !== 'ObjectPattern' || parent.id.properties.length !== 1) return false;
   const [property] = parent.id.properties;
   return property.type === 'Property' && !property.computed
-    && property.key.type === 'Identifier' && property.key.name === 'createServer'
+    && property.key.type === 'Identifier' && property.key.name === LOCAL_LISTENERS.get(name)
     && property.value.type === 'Identifier';
 }
 
@@ -154,7 +180,7 @@ function scanSource(code, parseAst) {
     if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'require') {
       const first = node.arguments[0];
       const name = moduleName(first && first.type === 'Literal' ? first.value : null);
-      if (name && !(name === 'net' && isNetListenerImport(node, parent, ancestors.at(-2)))) hit(name);
+      if (name && !isLocalListenerImport(name, node, parent, ancestors.at(-2))) hit(name);
     }
     if (node.type === 'ImportDeclaration' && node.source) {
       const name = moduleName(node.source.value);
@@ -165,22 +191,23 @@ function scanSource(code, parseAst) {
       if (name) hit(name);
     }
     if (node.type === 'Identifier' && node.name === 'fetch' && isSourceFetch(node, parent, ancestors, inner)) hit('fetch');
+    if (isSourceWebSocket(node, parent, ancestors, inner)) hit('WebSocket');
     for (const child of childrenOf(node)) visit(child, [...ancestors, node], inner);
   };
   visit(ast, [], []);
   return counts;
 }
 
-function sourceFiles() {
-  return productFiles(root)
+function sourceFiles(directory = root) {
+  return productFiles(directory)
     .filter((file) => (file.startsWith('src/') || file.startsWith('bin/')) && SOURCE.test(file) && !EXEMPT.has(file));
 }
 
-async function collect() {
+async function collect(directory = root) {
   const parseAst = await loadParser(root);
   const found = new Map();
-  for (const file of sourceFiles()) {
-    const counts = scanSource(fs.readFileSync(path.join(root, file), 'utf8'), parseAst);
+  for (const file of sourceFiles(directory)) {
+    const counts = scanSource(fs.readFileSync(path.join(directory, file), 'utf8'), parseAst);
     for (const [syntax, count] of counts) found.set(`${file}\t${syntax}`, count);
   }
   return found;
@@ -291,6 +318,26 @@ test('该绿的不能误伤：本地 fetch、注释、字符串、仅取 net.cre
   }
 });
 
+test('ws 只取 WebSocketServer 算本机监听：走文件扫描入口，取 WebSocket、整包、两个一起取、ESM 照旧算往外连', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'outbound-ws-server-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  execFileSync('git', ['init', '-q', directory]);
+  fs.mkdirSync(path.join(directory, 'src/ws'), { recursive: true });
+  const sources = {
+    'src/ws/listener.js': "const { WebSocketServer } = require('ws'); new WebSocketServer({ noServer: true });",
+    'src/ws/client.js': "const { WebSocket } = require('ws'); new WebSocket(url);",
+    'src/ws/whole.js': "const ws = require('ws'); new ws.WebSocketServer({ noServer: true });",
+    'src/ws/both.js': "const { WebSocketServer, WebSocket } = require('ws');",
+    'src/ws/esm.mjs': "import { WebSocketServer } from 'ws';",
+  };
+  for (const [file, code] of Object.entries(sources)) fs.writeFileSync(path.join(directory, file), code);
+  const found = await collect(directory);
+  assert.equal(found.has('src/ws/listener.js\tws'), false);
+  for (const file of ['src/ws/client.js', 'src/ws/whole.js', 'src/ws/both.js', 'src/ws/esm.mjs']) {
+    assert.equal(found.get(`${file}\tws`), 1, file);
+  }
+});
+
 test('新函数自己和 HomeConnection.js 不算源头', async () => {
   const parseAst = await loadParser(root);
   const found = await collect();
@@ -311,4 +358,69 @@ test('旧账上调和下调都报出来，重复行当场不收', () => {
   ]);
   assert.deepEqual(compare(new Map(), one), ['src/a.js\tfetch：旧账上有，代码里没有了——把这一行划掉']);
   assert.throws(() => parseLedger('src/a.js\tfetch\t2\t未排单\nsrc/a.js\tfetch\t1\t未排单'), /重复/);
+});
+
+test('全局 WebSocket 走文件扫描入口：直接、成员和解构别名都红，旧账同文件新增也红', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'outbound-ws-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  execFileSync('git', ['init', '-q', directory]);
+  fs.mkdirSync(path.join(directory, 'src/lib'), { recursive: true });
+  fs.mkdirSync(path.join(directory, 'bin'));
+  const sources = {
+    'src/direct.js': 'new WebSocket(url);',
+    'src/member.js': 'new globalThis.WebSocket(url);',
+    'bin/alias.js': 'const { WebSocket: W } = globalThis; new W(url);',
+    'src/old.js': 'fetch(url); new WebSocket(url);',
+    'src/lib/outbound-request.js': 'new WebSocket(url);',
+    'src/lib/HomeConnection.js': 'new globalThis.WebSocket(url);',
+    'src/shadow.js': 'function local(WebSocket) { return new WebSocket(url); }',
+  };
+  for (const [file, code] of Object.entries(sources)) fs.writeFileSync(path.join(directory, file), code);
+  const found = await collect(directory);
+  const issues = compare(found, parseLedger('src/old.js\tfetch\t1\t未排单'));
+  for (const file of ['src/direct.js', 'src/member.js', 'bin/alias.js', 'src/old.js']) {
+    assert.equal(found.get(`${file}\tWebSocket`), 1, file);
+    assert.ok(issues.some(issue => issue.startsWith(`${file}：`) && issue.includes('WebSocket')), file);
+  }
+  assert.equal(found.has('src/shadow.js\tWebSocket'), false);
+  assert.equal(found.has('src/lib/outbound-request.js\tWebSocket'), false);
+  assert.equal(found.has('src/lib/HomeConnection.js\tWebSocket'), false);
+  assert.equal(issues.length, 4);
+  fs.writeFileSync(path.join(directory, 'src/old.js'), 'fetch(url); WebSocket; new WebSocket(url);');
+  const grown = compare(await collect(directory), parseLedger('src/old.js\tfetch\t1\t未排单\nsrc/old.js\tWebSocket\t1\t未排单'));
+  assert.ok(grown.some(issue => issue.includes('src/old.js\tWebSocket：2 处')));
+});
+
+test('全局 WebSocket 绑定两头：作用域遮蔽放过，嵌套块外、条件两臂及取别名拦住', async () => {
+  const parseAst = await loadParser(root);
+  const red = [
+    'new global.WebSocket(url);',
+    'new globalThis["WebSocket"](url);',
+    'const W = WebSocket; new W(url);',
+    'const W = globalThis.WebSocket; new W(url);',
+    'const { ["WebSocket"]: W } = globalThis;',
+    'function named() { return new WebSocket(url); }',
+    'if (ready) { const WebSocket = injected; } else { new WebSocket(url); }',
+    'if (ready) { new WebSocket(url); } else { const WebSocket = injected; }',
+    '{ const WebSocket = injected; new WebSocket(url); } new WebSocket(url);',
+    'try { run(); } catch (WebSocket) { new WebSocket(url); } new WebSocket(url);',
+  ];
+  for (const code of red) assert.ok(scanSource(code, parseAst).get('WebSocket') >= 1, code);
+  const green = [
+    '// new WebSocket(url)',
+    'const text = "new globalThis.WebSocket(url)";',
+    'function local(WebSocket) { return new WebSocket(url); }',
+    'function local({ WebSocket }) { return new WebSocket(url); }',
+    'const WebSocket = injected; new WebSocket(url);',
+    'new WebSocket(url); function WebSocket() {}',
+    'if (ready) { var WebSocket = injected; } new WebSocket(url);',
+    'try { run(); } catch (WebSocket) { new WebSocket(url); }',
+    'const f = function WebSocket() { return new WebSocket(url); };',
+    'class WebSocket {} new WebSocket(url);',
+    'const { WebSocket: W } = local; new W(url);',
+    'function local(globalThis) { return new globalThis.WebSocket(url); }',
+    'function local(globalThis) { const { WebSocket: W } = globalThis; return new W(url); }',
+    'new client.WebSocket(url);',
+  ];
+  for (const code of green) assert.deepEqual([...scanSource(code, parseAst)], [], code);
 });

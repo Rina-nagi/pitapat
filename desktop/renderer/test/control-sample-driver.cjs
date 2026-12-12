@@ -64,7 +64,7 @@ module.exports = async function ({ scene, output, label, screenshots }) {
       };
       for (const width of platform === 'desktop' ? [1440, 1100] : [390]) {
         win.setContentSize(width, 1100);
-        for (const sample of ['tool', 'meeting', 'settings', ...platform === 'desktop' && width === 1440 ? ['history'] : [], ...platform === 'mobile' ? ['agent-controls'] : []]) {
+        for (const sample of ['tool', 'meeting', 'settings', ...platform === 'desktop' && width === 1440 ? ['history'] : [], ...platform === 'desktop' ? ['acp-effort'] : [], ...platform === 'mobile' ? ['agent-controls'] : []]) {
           await win.loadFile(path.join(scene, platform, 'app.html'), { query: { scene: sample } });
           const ready = platform === 'desktop' ? '[data-window=sample] .window-select' : '.mobile-window'; await wait(ready);
           if (sample === 'meeting') {
@@ -76,7 +76,11 @@ module.exports = async function ({ scene, output, label, screenshots }) {
           } else await click(ready);
           if (platform === 'mobile') { await delay(200); await wait('.mnav-stage > .mnav-page:only-child'); await delay(300); }   // 365：进窗口有滑入转场（转场中守卫不吃第二下）；转场是两页并存，落完只剩一页
           if (platform === 'desktop' && width === 1100) await click('.inspector-toggle');
-          if (sample === 'settings') {
+          if (sample === 'acp-effort') {
+            await click('[data-choice="effort"]');
+            await wait('.choice-popover[aria-label="推理档位列表"]');
+            await measure(sample, '.selection-menus', await capture(sample));
+          } else if (sample === 'settings') {
             if (platform === 'mobile') { await click('button[aria-label="窗口菜单"]'); await wait('[role="menuitem"]'); await js(`[...document.querySelectorAll('[role="menuitem"]')].find(n=>n.textContent==='窗口设置').click()`); }
             else await click('button[aria-label="窗口设置"]');
             await wait('.window-settings[open]');

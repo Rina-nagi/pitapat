@@ -212,12 +212,25 @@ test('the three process-error texts with a say twin are skipped; real exit flows
   const book = new LogBook(dir);
   book.recordFlow({ agent: 'kimi', kind: 'process-error', text: 'process error · boom' });
   book.recordFlow({ agent: 'kimi', kind: 'process-error', text: 'process crashed repeatedly · session discarded and restarted' });
-  book.recordFlow({ agent: 'kimi', kind: 'process-error', text: 'no output for 1min · process killed and restarted' });
+  book.recordFlow({ agent: 'kimi', kind: 'process-error', text: '最后那条命令 1 分钟没输出，窗口已停掉重起' });
   assert.equal(readLines(dir).length, 0, 'the say side owns these three');
   book.recordFlow({ agent: 'kimi', kind: 'process-error', text: 'process exited (code 3) · restarting in 2s (attempt 1)' });
   const lines = readLines(dir);
   assert.equal(lines.length, 1, 'exit flows are not twins and are still recorded');
   assert.equal(lines[0].level, 'error');
+  book.close();
+});
+
+test('recordServerStart puts the startup laps after the agents count and leaves the rest as it was', () => {
+  const dir = makeDir();
+  const book = new LogBook(dir);
+  const before = 'server started · version 1.2.3 · pid 4242 · listening on http://127.0.0.1:8787 · 3 agents';
+  book.recordServerStart({ version: '1.2.3', pid: 4242, host: '127.0.0.1', port: 8787, agents: 3 });
+  book.recordServerStart({ version: '1.2.3', pid: 4242, host: '127.0.0.1', port: 8787, agents: 3,
+    startup: 'startup 37012 ms (boot 36200 · config 300 · build 410 · listen 102)' });
+  const lines = readLines(dir);
+  assert.equal(lines[0].text, before);
+  assert.equal(lines[1].text, `${before} · startup 37012 ms (boot 36200 · config 300 · build 410 · listen 102)`);
   book.close();
 });
 

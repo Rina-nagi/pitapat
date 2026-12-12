@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Button from '../src/Button.jsx';
 import Icon from '../src/Icon.jsx';
 import MobileIconButton from '../src/MobileIconButton.jsx';
@@ -10,6 +10,7 @@ import { messageTime } from '../src/timeText.js';
 import { outdatedDeviceDetail } from './phoneApiVersion.js';
 import { matchPhoneWindows, phoneSearchDirectory } from './phoneSearchDirectory.js';
 import { unreachableLanes } from './searchPaging.js';
+import useKeptScroll from './useKeptScroll.js';
 import './mobile-search.css';
 
 const WINDOWS_SHOWN = 3;
@@ -109,17 +110,15 @@ function MessageSection({ state, search, devices, directory, under, onOpenHit, o
 
 // 从窗口退回来时搜索页是重新挂的：滚到哪、窗口段展没展开记在层外，词对得上才放回去。
 function useRemembered(memory, scope, under) {
-  const scroller = useRef(null);
   const same = memory.current.scope === scope;
   const [expanded, setExpanded] = useState(same && memory.current.expanded);
-  useLayoutEffect(() => { if (same && scroller.current) scroller.current.scrollTop = memory.current.top; }, []);
+  const { scroller, onScroll } = useKeptScroll(memory.current.tops, scope, under);
   useEffect(() => {
     if (under || memory.current.scope === scope) return;
-    memory.current = { scope, top: 0, expanded: false };
+    memory.current = { ...memory.current, scope, expanded: false };
     setExpanded(false);
   }, [scope, under]);
   const expand = () => { setExpanded(true); if (!under) memory.current = { ...memory.current, expanded: true }; };
-  const onScroll = event => { if (!under) memory.current = { ...memory.current, top: event.currentTarget.scrollTop }; };
   return { scroller, expanded, expand, onScroll };
 }
 

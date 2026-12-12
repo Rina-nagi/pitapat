@@ -318,7 +318,7 @@ class LogBook {
     if (kind === 'process-error' && typeof text === 'string'
         && (text.startsWith('process error · ')
           || text === 'process crashed repeatedly · session discarded and restarted'
-          || text.endsWith(' · process killed and restarted'))) return;
+          || text.endsWith('，窗口已停掉重起'))) return;
     const levelByKind = { 'process-error': 'error', retry: 'warn', recovered: 'info', error: 'error' };
     const level = event.level || levelByKind[kind] || 'info';
     if (typeof text !== 'string' || !text) return;
@@ -359,10 +359,10 @@ class LogBook {
   }
 
   /** The server's own lifecycle lines (agent stays null). */
-  recordServerStart({ version, pid, host, port, agents }) {
+  recordServerStart({ version, pid, host, port, agents, startup = null }) {
     this.append({
       level: 'info', agent: null, kind: 'server-start',
-      text: `server started · version ${version} · pid ${pid} · listening on http://${host}:${port} · ${agents} agents`,
+      text: `server started · version ${version} · pid ${pid} · listening on http://${host}:${port} · ${agents} agents${startup ? ` · ${startup}` : ''}`,
     });
   }
 

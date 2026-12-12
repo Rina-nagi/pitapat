@@ -3,8 +3,11 @@
 // instance and stays out of here. What each key means: index.js.
 module.exports = Object.freeze({
   accountSelection: false,
+  appBackgroundTasks: false,
   approvalCards: true,
   autoCompact: true,
+  backgroundRunTool: 'background_run',
+  backgroundStopTool: 'background_stop',
   backgroundTasks: true,
   backgroundWake: 'queue',
   canImport: true,

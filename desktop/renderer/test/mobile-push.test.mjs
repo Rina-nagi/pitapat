@@ -10,6 +10,7 @@ import { controlNodes as nodes } from './control-fixture.mjs';
 import { createPhonePush, pushEnvironment } from '../mobile/phonePush.js';
 import { takeNotificationWindow, takeNotificationOrder, listenNotificationWindow } from '../mobile/notificationWindow.js';
 import { createWebDeviceSource, phoneStorageKey } from '../mobile/webDeviceSource.js';
+import { viteFileUrl } from './vite-file-url.mjs';
 const tick = async () => { for (let i = 0; i < 100; i++) await Promise.resolve(); };
 const key = createECDH('prime256v1').generateKeys(), publicKey = key.toString('base64url');
 function fixture(t, options = {}) {
@@ -385,8 +386,8 @@ test('点开待拍板推送落进这件的问题页；这件的列表里没有 �
     await build({
       stdin: { contents: LANDING_ENTRY, loader: 'jsx', resolveDir: renderer },
       bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent',
-      loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file' },
-      plugins: [{ name: 'fixtures', setup(builder) {
+      loader: { '.md': 'text', '.ttf': 'file', '.otf': 'file', '.webp': 'file' },
+      plugins: [viteFileUrl, { name: 'fixtures', setup(builder) {
         builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

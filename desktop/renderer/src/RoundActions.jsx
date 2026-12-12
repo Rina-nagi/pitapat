@@ -3,13 +3,11 @@ import { ArrowClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowClockwis
 import { ArrowUUpLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowUUpLeft';
 import IconButton from './IconButton.jsx';
 import { copyTextOf } from './MessageCopyButton.jsx';
-import ConfirmDialog from './ConfirmDialog.jsx';
+import RoundConfirmDialog from './RoundConfirmDialog.jsx';
 import { useSubmit } from './useSubmit.js';
 import { conversationHidesFlow } from './FlowEvent.jsx';
 import { turnRunning } from './windowStatus.js';
 import Tooltip from './Tooltip.jsx';
-import ActivityArc from './ActivityArc.jsx';
-import './activity-indicator.css';
 import './round-actions.css';
 
 export const roundsBusy = (room, status) => turnRunning(status)
@@ -77,13 +75,9 @@ export default function RoundActions({ round, disabled, onAction }) {
     if (!checked) return;
     if (action === 'retract' || checked.after > 1) setConfirm({ action, after: checked.after }); else execute(action);
   } });
-  const retracting = confirm?.action === 'retract';
-  const confirmLabel = change.pending ? <><ActivityArc animated arc={false} />{retracting ? '正在撤回…' : '正在重新生成…'}</> : retracting ? '撤回' : '重新生成';
   return <div className="round-actions">
     {direct && <Tooltip side="above"><IconButton aria-label="重新生成" aria-description="删除这一轮和后面的对话，再用你这句原话重新回答。" disabled={disabled || check.pending || change.pending} onClick={() => choose('regenerate')}><ArrowClockwiseIcon size={16} weight="light" aria-hidden="true" /></IconButton></Tooltip>}
     <Tooltip side="above"><IconButton aria-label="撤回" aria-description={direct ? '删除这一轮和后面的对话，你这句原话和附件回到输入框。' : '删除这一轮和后面的对话。'} disabled={disabled || check.pending || change.pending} onClick={() => choose('retract')}><ArrowUUpLeftIcon size={16} weight="light" aria-hidden="true" /></IconButton></Tooltip>
-    {confirm && <ConfirmDialog className="round-confirm" title={retracting ? '撤回对话？' : '重新生成这一轮？'} titleId={`round-confirm-${round.messageId}`} aria-busy={change.pending || undefined} confirmLabel={confirmLabel} confirmDisabled={disabled || change.pending} cancelDisabled={change.pending} onCloseRequest={() => { if (!change.pending) setConfirm(null); }} onConfirm={() => execute(confirm.action)}>
-      {retracting ? <p>撤回后会删除这一轮和后面共 {confirm.after} 轮的所有消息，不留任何备份。确定要撤回吗？{direct && '这句原话和附件会回到输入框。'}</p> : <p>会删除这一轮和后面的对话，共 {confirm.after} 轮。然后用这句原话重新回答。</p>}
-    </ConfirmDialog>}
+    {confirm && <RoundConfirmDialog action={confirm.action} after={confirm.after} restoresDraft={direct} pending={change.pending} disabled={disabled} titleId={`round-confirm-${round.messageId}`} onConfirm={() => execute(confirm.action)} onClose={() => setConfirm(null)} />}
   </div>;
 }

@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { TRANSFER_MS } = require('./release-checks.cjs');
 
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -18,16 +19,16 @@ function assetsOf({ root, version, publicRepository, command }) {
 }
 
 function remoteDigest(asset, { root, version, publicRepository, directory, command }) {
-  if (typeof asset.digest === 'string' && asset.digest.startsWith('sha256:')) return asset.digest.slice('sha256:'.length);
+  if (typeof asset.digest === 'string' && asset.digest.startsWith('sha256:')) return { digest: asset.digest.slice('sha256:'.length) };
   const temp = path.join(directory, '.readback');
   fs.rmSync(temp, { recursive: true, force: true });
   fs.mkdirSync(temp, { recursive: true });
-  const download = command('gh', ['release', 'download', `v${version}`, '--repo', publicRepository, '--pattern', asset.name, '--dir', temp, '--clobber'], { cwd: root });
-  if (!download.ok) return null;
+  const download = command('gh', ['release', 'download', `v${version}`, '--repo', publicRepository, '--pattern', asset.name, '--dir', temp, '--clobber'], { cwd: root, timeout: TRANSFER_MS });
   const file = path.join(temp, asset.name);
-  const digest = fs.existsSync(file) ? sha256(file) : null;
+  const readback = !download.ok ? { error: download.stderr || download.stdout || 'gh release download 失败' }
+    : fs.existsSync(file) ? { digest: sha256(file) } : { error: `下回来的目录里没有 ${asset.name}` };
   fs.rmSync(temp, { recursive: true, force: true });
-  return digest;
+  return readback;
 }
 
 function uploadMissing({ root, version, publicRepository, directory, files, assets, command }) {
@@ -36,15 +37,15 @@ function uploadMissing({ root, version, publicRepository, directory, files, asse
     const name = path.basename(file), size = fs.statSync(file).size;
     const existing = byName.get(name);
     if (existing && existing.size === size) {
-      const digest = remoteDigest(existing, { root, version, publicRepository, directory, command });
-      if (digest === null) throw new Error(`读不到 ${name} 在草稿里的摘要，先停下、不删不传`);
-      if (digest === sha256(file)) continue;
+      const readback = remoteDigest(existing, { root, version, publicRepository, directory, command });
+      if (readback.error) throw new Error(`读不到 ${name} 在草稿里的摘要（${readback.error}），先停下、不删不传`);
+      if (readback.digest === sha256(file)) continue;
     }
     if (existing) {
       const remove = command('gh', ['release', 'delete-asset', `v${version}`, name, '--repo', publicRepository, '--yes'], { cwd: root });
       if (!remove.ok) throw new Error(`删不掉传错的 ${name}：${remove.stderr || remove.stdout}`);
     }
-    const upload = command('gh', ['release', 'upload', `v${version}`, file, '--repo', publicRepository, '--clobber'], { cwd: root });
+    const upload = command('gh', ['release', 'upload', `v${version}`, file, '--repo', publicRepository, '--clobber'], { cwd: root, timeout: TRANSFER_MS });
     if (!upload.ok) throw new Error(`传 ${name} 失败：${upload.stderr || upload.stdout}`);
     console.log(`RELEASE_UPLOADED ${name}`);
   }
@@ -61,8 +62,9 @@ function assetProblems({ root, version, publicRepository, directory, files, comm
     const asset = byName.get(name);
     if (!asset) { problems.push(`草稿里没有 ${name}`); continue; }
     if (asset.size !== size) { problems.push(`${name} 的字节数对不上：本地 ${size}，草稿 ${asset.size}`); continue; }
-    const digest = remoteDigest(asset, { root, version, publicRepository, directory, command });
-    if (digest !== local) problems.push(`${name} 的 sha256 对不上：本地 ${local.slice(0, 12)}…，草稿 ${String(digest).slice(0, 12)}…`);
+    const readback = remoteDigest(asset, { root, version, publicRepository, directory, command });
+    if (readback.error) problems.push(`读不回 ${name} 来核 sha256：${readback.error}`);
+    else if (readback.digest !== local) problems.push(`${name} 的 sha256 对不上：本地 ${local.slice(0, 12)}…，草稿 ${readback.digest.slice(0, 12)}…`);
   }
   return problems;
 }

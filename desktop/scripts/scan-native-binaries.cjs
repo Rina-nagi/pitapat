@@ -19,7 +19,9 @@ function scanNativeBinaries(destination, platform, arch) {
       }
     }
   }
-  for (const directory of ['node_modules', 'desktop/node_modules']) visit(path.join(destination, directory));
+  for (const directory of ['node_modules', 'desktop/node_modules', 'desktop/notch/dist']) {
+    if (fs.existsSync(path.join(destination, directory))) visit(path.join(destination, directory));
+  }
   if (mismatches.length) throw new Error(`Foreign native binaries for ${platform}-${arch}:\n${mismatches.join('\n')}`);
   console.log(`NATIVE_BINARY_SCAN target=${platform}-${arch} binaries=${binaries} mismatches=0`);
   return binaries;

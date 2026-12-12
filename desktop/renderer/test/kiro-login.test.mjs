@@ -15,11 +15,11 @@ const Dialog = load('LoginDialog.jsx');
 const device = { id: 'remote', kind: 'ssh', state: 'ready', name: 'Fixture server', capabilities: ['login'] };
 const provider = { id: 'kiro', name: 'Kiro', installed: true, loggedIn: true, credential: 'kiro', authTypes: ['oauth'], command: '/fixture/with space/kiro-cli' };
 const button = (h, label) => h.nodes(h.render()).find(node => node.type === 'button' && text(node) === label);
-async function setup(t, extra = {}) {
+async function setup(t, extra = {}, models = [{ id: 'fixture-model', name: 'Fixture' }]) {
   const calls = []; let providers = [provider];
   const spaces = [{ id: 'work', displayName: 'Work', workDir: '/fixture/work', windows: [], ...extra }];
   const client = { deviceId: device.id, device: () => device, revision: () => 0, subscribe: () => () => {}, async api() { throw Object.assign(Error('legacy'), { status: 404 }); } };
-  const transport = { subscribe: () => () => {}, async providers() { calls.push(['providers']); return { providers, pi: { available: true } }; }, async models(id) { calls.push(['models', id]); return [{ id: 'fixture-model', name: 'Fixture' }]; }, async start(body) { calls.push(['start', body]); return { loginId: 'fixture-login' }; }, async state() { return { active: null, last: { loginId: 'fixture-login', type: 'login_completed', windowId: 'new' } }; } };
+  const transport = { subscribe: () => () => {}, async providers() { calls.push(['providers']); return { providers, pi: { available: true } }; }, async models(id) { calls.push(['models', id]); return models; }, async start(body) { calls.push(['start', body]); return { loginId: 'fixture-login' }; }, async state() { return { active: null, last: { loginId: 'fixture-login', type: 'login_completed', windowId: 'new' } }; } };
   const flow = new LoginFlow({ client, workspaces: spaces, workspaceId: 'work', transport });
   await flow.connect(); t.after(() => flow.dispose());
   const markup = () => renderToStaticMarkup(React.createElement(Dialog, { flow, workspaces: spaces, client, skipDevice: true, onClose() {} }));
@@ -43,12 +43,12 @@ test('Kiro selects a returned model, strips stale launch fields and enforces exp
   h.flow.chooseConnection('account'); h.flow.chooseAccountProvider('kiro'); h.flow.update({ step: 2 });
   await h.flow.next(); assert.equal(h.flow.state.step, 3); assert.deepEqual(h.calls.find(([kind]) => kind === 'models'), ['models', 'kiro']);
   assert.equal(h.flow.state.effort, ''); assert.equal(h.flow.state.modelOverride, ''); assert.equal(h.flow.state.extraArgs, ''); assert.deepEqual(h.flow.state.wakeItems, []);
-  const html = h.markup(); assert.match(html, /login-model/); assert.doesNotMatch(html, /login-model-override|login-effort|login-extra-args|开窗文件/);
+  const html = h.markup(); assert.match(html, /login-model/); assert.doesNotMatch(html, /login-model-override|login-extra-args|开窗文件/); assert.match(html, /login-effort/);
   assert.match(html, /kiro-cli acp --agent-engine v2/); assert.doesNotMatch(html, /pi --provider kiro/);
   assert.equal(h.flow.canNext(), false); await h.flow.next(); assert.equal(h.calls.some(([kind]) => kind === 'start'), false);
   h.flow.chooseModel('fixture-model'); h.flow.update({ allowPoints: true }); await h.flow.next();
   const body = h.calls.find(([kind]) => kind === 'start')[1];
-  assert.deepEqual(body, { workspaceId: 'work', provider: 'kiro', authType: 'oauth', modelId: 'fixture-model', workDir: '', permissions: 'ask', compactKind: 'work' });
+  assert.deepEqual(body, { workspaceId: 'work', provider: 'kiro', authType: 'oauth', modelId: 'fixture-model', workDir: '', permissions: 'ask', effort: '', compactKind: 'work' });
 });
 
 test('Kiro auto model and default brain remain available but never grant point consent on selection', async t => {
@@ -58,7 +58,7 @@ test('Kiro auto model and default brain remain available but never grant point c
   assert.match(h.markup(), /这个默认模型会消耗 Kiro 账号的点数/);
   h.flow.update({ allowWorkspaceApi: true }); await h.flow.next(); assert.equal(h.flow.state.step, 3); assert.equal(h.flow.state.model, '');
   await h.flow.next(); const body = h.calls.find(([kind]) => kind === 'start')[1];
-  assert.equal(body.modelId, ''); assert.equal(body.authType, 'oauth'); assert.equal(body.effort, undefined); assert.equal(body.extraArgs, undefined);
+  assert.equal(body.modelId, ''); assert.equal(body.authType, 'oauth'); assert.equal(body.effort, ''); assert.equal(body.extraArgs, undefined);
 });
 
 test('an ACP default brain that spends no points opens through the account path without an API consent', async t => {
@@ -104,6 +104,37 @@ test('Kiro has no effort menu while ordinary providers keep their lists and mode
   assert.deepEqual(effortLevels('kiro'), []); assert.deepEqual(effortLevels('claude'), ['low', 'medium', 'high', 'xhigh', 'max']);
   assert.deepEqual(effortLevels('example'), ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
   assert.match(launchPreview({ provider: 'kiro', permissions: 'never', selectedModel: 'fixture-model' }), /--model fixture-model -a$/);
+});
+
+for (const family of [
+  { id: 'kiro', name: 'Kiro', levels: ['none', 'low', 'high'], selected: 'none' },
+  { id: 'antigravity', name: 'Antigravity', levels: ['low', 'xhigh'], selected: 'low' },
+]) test(`${family.name} login uses the selected model's reported efforts and sends the selection`, async t => {
+  const h = await setup(t, {}, [{ id: 'with-effort', thinkingLevels: family.levels }, { id: 'empty-effort', thinkingLevels: [] }]);
+  h.flow.mergeProvider({ ...provider, id: family.id, name: family.name, credential: family.id });
+  h.flow.chooseConnection('account'); h.flow.chooseAccountProvider(family.id); h.flow.update({ step: 2 });
+  await h.flow.next();
+  const options = () => [...(h.markup().match(/<select[^>]*id="login-effort"[^>]*>([\s\S]*?)<\/select>/)?.[1] || '').matchAll(/<option[^>]*value="([^"]*)"/g)].map(match => match[1]);
+  assert.deepEqual(options(), ['']);
+  h.flow.chooseModel('with-effort');
+  assert.deepEqual(options(), ['', ...family.levels]);
+  h.flow.setLaunch('effort', family.selected);
+  if (family.id === 'kiro') assert.match(h.flow.preview(), /--effort none/);
+  else assert.doesNotMatch(h.flow.preview(), /--effort|--thinking/);
+  h.flow.chooseModel('empty-effort'); assert.equal(h.flow.state.effort, ''); assert.deepEqual(options(), ['']);
+  h.flow.chooseModel(''); assert.deepEqual(options(), ['']);
+  h.flow.chooseModel('with-effort'); h.flow.setLaunch('effort', family.selected); h.flow.update({ allowPoints: true });
+  await h.flow.next();
+  assert.equal(h.calls.find(([kind]) => kind === 'start')[1].effort, family.selected);
+});
+
+test('workspace ACP default accepts none without relaxing Pi default effort checks', async t => {
+  const h = await setup(t, { brain: { runner: 'acp', provider: 'kiro', model: 'fixture-model', effort: 'none' } }, [{ id: 'fixture-model', thinkingLevels: ['none'] }]);
+  assert.equal(h.flow.defaultModel().reason, undefined);
+  await h.flow.next(); h.flow.update({ allowWorkspaceApi: true }); await h.flow.next();
+  assert.equal(h.flow.state.effort, 'none'); assert.equal(h.flow.launchError(), '');
+  h.flow.setWorkspaces(h.spaces.map(space => ({ ...space, brain: { runner: 'pi', provider: 'example', model: 'fixture-model', effort: 'none' } })));
+  assert.equal(h.flow.defaultModel().reason, '默认模型的设置读不懂');
 });
 
 test('capability-only limitations and Kiro-owned credentials never imply API keys or subscription', () => {

@@ -47,7 +47,11 @@ for (const kind of ['external', 'mousecrew']) {
     for (const [token, space] of [[LOCAL_TOKEN, 'all'], [scoped, 'public'], [scoped, 'private'], [device, 'all']]) {
       const wanted = new URLSearchParams({ owner: 'one', space });
       const legacy = await call('GET', `/api/threads?${wanted}`, undefined, 'one', token);
-      assert.equal(legacy.status, 200);
+      assert.equal(legacy.status, 400);
+      assert.equal(legacy.body.code, 'list_needs_page');
+      const selectedSpace = token === device ? 'public' : space;
+      const expected = rows.filter(row => row.owner === 'fixture-mouse'
+        && (selectedSpace === 'all' || mapValue('space', row.space, 'local') === selectedSpace));
       const names = [];
       let cursor;
       do {
@@ -64,13 +68,13 @@ for (const kind of ['external', 'mousecrew']) {
         assert.ok(forwarded.searchParams.getAll('owner').includes('fixture-mouse'));
         if (token === device) assert.equal(forwarded.searchParams.get('space'), kind === 'mousecrew' ? 'public' : '公共');
       } while (cursor);
-      assert.deepEqual(names.sort(), legacy.body.map(row => row.name).sort());
+      assert.deepEqual(names.sort(), expected.map(row => row.name).sort());
       const query = new URLSearchParams(wanted);
       for (const name of ['line-1', 'line-2', 'line-3', 'line-4']) query.append('thread', name);
       const named = await call('GET', `/api/threads?${query}`, undefined, 'one', token);
       assert.equal(named.status, 200);
       assert.deepEqual(named.body.threads.map(row => row.name).sort(),
-        legacy.body.filter(row => ['line-1', 'line-2', 'line-3', 'line-4'].includes(row.name)).map(row => row.name).sort());
+        expected.filter(row => ['line-1', 'line-2', 'line-3', 'line-4'].includes(row.name)).map(row => row.name).sort());
     }
     for (const token of [scoped, device]) {
       for (const suffix of ['limit=2', 'thread=line-1', 'counts=project']) {
@@ -126,8 +130,10 @@ for (const kind of ['external', 'mousecrew']) {
     };
     const { call, ctx } = await boot(t, { home });
     const scoped = ctx.scopedTokens.create('one');
-    for (const [key, value] of Object.entries({ archived: 'all', space: 'public', owner: 'one', project: 'app', kind: 'main', parent: 'root', limit: '2', cursor: 'cursor', status: 'discussing,building', mapped: '1', thread: 'line', counts: 'project' })) {
-      const result = await call('GET', `/api/threads?${new URLSearchParams({ [key]: value })}`);
+    for (const [key, value] of Object.entries({ archived: 'all', space: 'public', owner: 'one', project: 'app', kind: 'main', parent: 'root', limit: '2', cursor: 'cursor', status: 'discussing,building', mapped: '1', unassigned: '1', thread: 'line', counts: 'project' })) {
+      const query = new URLSearchParams({ [key]: value });
+      if (!['limit', 'cursor', 'thread', 'counts'].includes(key)) query.set('limit', '2');
+      const result = await call('GET', `/api/threads?${query}`);
       assert.equal(result.status, 200, `${key}: ${JSON.stringify(result.body)}`);
       const target = key === 'archived' && kind === 'external' ? 'include_archived' : key;
       if (key !== 'owner') assert.ok(new URL(home.requests.at(-1).path, home.url).searchParams.has(target), key);

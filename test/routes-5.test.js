@@ -391,7 +391,7 @@ test('workspace APIs allow companion mains while other workspaces keep one main'
   assert.deepEqual(persisted.agents.map(({ compactKind }) => compactKind), ['work-companion', 'work-companion', 'work-companion']);
   assert.equal((await call('GET', `/api/agents/${pi.body.id}/seat`)).body.compactKind, 'work-companion');
   assert.equal(persisted.agents[0].permissions, 'never');
-  assert.equal(persisted.agents[0].localMcp, false);
+  assert.equal(Object.hasOwn(persisted.agents[0], 'localMcp'), false, '开窗口收到 localMcp 不报也不写');
   assert.equal(persisted.agents[0].kimiCu, false);
   assert.equal(
     persisted.agents[2].pi.sessionDir,
@@ -690,7 +690,7 @@ test('App MCP context survives every live window configuration path for both run
   }
 
   assert.equal((await call('PATCH', '/api/agents/mouse', { displayName: 'Claude Mouse' })).status, 200);
-  assert.equal((await call('PATCH', '/api/agents/mouse/settings', { localMcp: false })).status, 200);
+  assert.equal((await call('PATCH', '/api/agents/mouse/settings', { permissions: 'never' })).status, 200);
   assertInjected('mouse', 'claude');
 
   assert.equal((await call('PUT', '/api/agents/mouse/mouse', {

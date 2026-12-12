@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { EventEmitter } = require('node:events');
 const source = fs.readFileSync(path.join(__dirname, '../desktop/main/buildMenu.js'), 'utf8');
-function menu(platform, server = {}, { isPackaged = true, BrowserWindow, openExternal = async () => {} } = {}) {
+function menu(platform, server = {}, { isPackaged = true, BrowserWindow, openExternal = async () => {}, callWindow = { holds: () => false } } = {}) {
   const module = { exports: {} }, dialogs = [], opened = [];
   const app = Object.assign(new EventEmitter(), { name: 'Example', isPackaged });
   const fakeProcess = { platform, env: {}, arch: 'arm64', versions: { electron: '44.4.5' }, getSystemVersion: () => '26.4' };
@@ -14,7 +14,7 @@ function menu(platform, server = {}, { isPackaged = true, BrowserWindow, openExt
   vm.runInNewContext(source, { module, URL, __dirname: path.join(__dirname, '../desktop/main'), process: fakeProcess, require: name => name === 'electron'
     ? { app, BrowserWindow, shell, Menu: { buildFromTemplate: value => value }, dialog: { showMessageBox: async (_window, options) => { dialogs.push(options); return { response: 2 }; }, showErrorBox: (title, message) => dialogs.push({ title, message }) } }
     : name.startsWith('node:') ? require(name) : require(path.join(__dirname, '../desktop/main', name)) });
-  return { app, items: module.exports(server), dialogs, opened, requestRestart: module.exports.requestRestart };
+  return { app, items: module.exports(server, callWindow), dialogs, opened, requestRestart: module.exports.requestRestart };
 }
 for (const platform of ['darwin', 'win32', 'linux']) test(`${platform} Edit menu provides native clipboard and undo actions`, () => {
   const { items } = menu(platform), edit = items.find(item => item.label === '编辑');
@@ -95,6 +95,14 @@ test('library menu reuses its unprivileged window, restores it, and only closes 
   close(null, window);
   await open();
   assert.equal(windows.length, 2);
+});
+test('close-window shortcut on the call window closes it so the close handler hangs up', () => {
+  const callWindow = { closed: 0, close() { this.closed += 1; } };
+  const { items } = menu('darwin', {}, { callWindow: { holds: window => window === callWindow } });
+  const close = items.find(item => item.label === '窗口').submenu.find(item => item.label === '关闭窗口').click;
+  close(null, { close: () => assert.fail('main window must stay open') });
+  close(null, callWindow);
+  assert.equal(callWindow.closed, 1);
 });
 for (const quitting of [false, true]) test(`library load failure ${quitting ? 'during quit stays quiet' : 'otherwise reports the error'}`, async () => {
   let rejectLoad, destroyed = false;

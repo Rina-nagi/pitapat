@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -20,7 +21,7 @@ for (const platform of ['desktop', 'mobile']) {
   writeFileSync(entry, `${css}\nimport ${JSON.stringify(path.join(here, 'ask-actions-gallery.jsx'))};`);
   await build({ entryPoints: [entry], bundle: true, format: 'esm', outfile: path.join(dir, 'gallery.js'), logLevel: 'silent',
     alias: { react: path.dirname(require.resolve('react/package.json', { paths: [renderer] })), 'react-dom': path.dirname(require.resolve('react-dom/package.json', { paths: [renderer] })) }, loader: { '.md': 'text' },
-    plugins: [{ name: 'assets', setup(builder) { builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true })); } }],
+    plugins: [viteFileUrl, { name: 'assets', setup(builder) { builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true })); } }],
   });
   cpSync(path.join(renderer, 'public/assets'), path.join(dir, 'assets'), { recursive: true });
   writeFileSync(path.join(dir, 'start.js'), 'window.askInitialStorage={local:localStorage.length,session:sessionStorage.length};import("./gallery.js");');

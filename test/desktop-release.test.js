@@ -43,7 +43,7 @@ function harness(t, options = {}) {
     "if (args[0] === 'release' && args[1] === 'upload') { const file = args[3]; const bytes = fs.readFileSync(file); state.assets.assets.push({ name: path.basename(file), size: bytes.length, digest: 'sha256:' + require('node:crypto').createHash('sha256').update(bytes).digest('hex') }); fs.writeFileSync(process.env.FAKE_STATE, JSON.stringify(state)); process.exit(0); }",
     "if (args[0] === 'release' && args[1] === 'delete-asset') { state.assets.assets = state.assets.assets.filter(asset => asset.name !== args[3]); fs.writeFileSync(process.env.FAKE_STATE, JSON.stringify(state)); process.exit(0); }",
     "if (args[0] === 'release' && args[1] === 'edit') { state.assets.name = args[args.indexOf('--title') + 1]; state.releases = (state.releases || []).map(release => release.tagName === args[2] ? { ...release, name: state.assets.name } : release); fs.writeFileSync(process.env.FAKE_STATE, JSON.stringify(state)); process.exit(0); }",
-    "if (args[0] === 'run' && args[1] === 'list') { emit(state.runs); process.exit(0); }",
+    "if (args[0] === 'run' && args[1] === 'list') { state.runLists = (state.runLists || 0) + 1; fs.writeFileSync(process.env.FAKE_STATE, JSON.stringify(state)); emit(state.runLists <= (state.runsHiddenForLists || 0) ? [] : state.runs); process.exit(0); }",
     "if (args[0] === 'run' && args[1] === 'download') { const target = args[args.indexOf('--dir') + 1]; for (const [name, body] of Object.entries(state.download || {})) { const file = path.join(target, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, body); } process.exit(0); }",
     "if (args[0] === 'release' && args[1] === 'download') { if (state.downloadFails) process.exit(1); process.exit(0); }",
     "if (args[0] === 'run' && (args[1] === 'watch' || args[1] === 'rerun')) {",
@@ -105,6 +105,28 @@ function runRelease(fixture, version = '1.0.0', directory = fixture.directory) {
       if (previousState === undefined) delete process.env.FAKE_STATE; else process.env.FAKE_STATE = previousState;
     });
 }
+
+function collectWindows(fixture) {
+  const { collectWindowsPackage } = require('../desktop/scripts/release-windows.cjs');
+  const { command, commandAsync } = require('../desktop/scripts/release-checks.cjs');
+  const keys = ['PATH', 'FAKE_STATE', 'FAKE_TIMELINE'], previous = keys.map(key => process.env[key]);
+  for (const key of keys) process.env[key] = fixture.env[key];
+  return collectWindowsPackage({ root: fixture.repo, version: '1.0.0', directory: fixture.directory, head: 'a'.repeat(40), command, commandAsync })
+    .then(value => ({ ok: true, value }), error => ({ ok: false, error }))
+    .finally(() => keys.forEach((key, index) => { if (previous[index] === undefined) delete process.env[key]; else process.env[key] = previous[index]; }));
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+const runLists = fixture => fixture.read('gh').filter(args => args[0] === 'run' && args[1] === 'list').length;
+const WINDOWS_DONE = {
+  runs: [{ databaseId: 7, headSha: 'a'.repeat(40), status: 'completed', conclusion: 'success', createdAt: '2026-11-23T10:00:00Z' }],
+  download: {
+    'Pitapat-1.0.0-win-x64.exe': 'exe-bytes',
+    'Pitapat-1.0.0-win-x64.exe.blockmap': 'exe-map',
+    'latest.yml': 'version: 1.0.0\n',
+    'evidence/result.json': JSON.stringify({ candidate: 'a'.repeat(40), version: '1.0.0' }),
+  },
+};
 
 const writeCommands = name => ({
   git: ['push'],
@@ -207,6 +229,7 @@ test('推过的分支远端不是这次的 HEAD：停下说清、⛔ 不强推',
   assert.equal(result.ok, false);
   assert.match(result.error.message, /不强推/);
   assert.deepEqual(fixture.read('git').filter(args => args[0] === 'push'), []);
+  assert.deepEqual(fixture.read('gh').filter(args => args[0] === 'release' && args[1] === 'create'), [], 'Windows 那支停了就不建草稿');
 });
 
 test('Mac 出包红了：停下贴最后几行、不建草稿', async t => {
@@ -264,13 +287,123 @@ test('重跑：Linux 后台包已出好不再出', async t => {
   assert.equal(serverCalls(), before, 'Linux 后台包不该重出');
 });
 
-test('工作流没起来（额度）：停下说清、不建草稿', async t => {
+test('工作流没起来（额度）：每 10 秒列一次、等满 5 分钟还列不到才停下说清、报完不再列', async t => {
   const fixture = harness(t, { runs: [] });
   t.after(fixture.cleanup);
-  const result = await runRelease(fixture);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  let settled = false;
+  const pending = collectWindows(fixture).finally(() => { settled = true; });
+  for (let waited = 10 * 1000; waited < 5 * 60 * 1000; waited += 10 * 1000) {
+    t.mock.timers.tick(10 * 1000);
+    await settle();
+  }
+  assert.equal(settled, false, '不到 5 分钟不该停');
+  assert.equal(runLists(fixture), 30, '推完列一次，之后每 10 秒再列一次');
+  t.mock.timers.tick(10 * 1000);
+  const result = await pending;
   assert.equal(result.ok, false);
-  assert.match(result.error.message, /工作流可能没起来/);
-  assert.deepEqual(fixture.read('gh').filter(args => args[0] === 'release' && args[1] === 'create'), []);
+  assert.match(result.error.message, /推上去 5 分钟了还没有.*工作流可能没起来/);
+  assert.equal(runLists(fixture), 31, '满 5 分钟那次还列不到才停，报错以后不再列');
+});
+
+test('推完分支头一次列不到运行（GitHub 还没建出来）：隔 10 秒再列，列到了照常取回 Windows 包', async t => {
+  const fixture = harness(t, { ...WINDOWS_DONE, runsHiddenForLists: 1 });
+  t.after(fixture.cleanup);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const pending = collectWindows(fixture);
+  assert.equal(runLists(fixture), 1, '推完先列一次');
+  t.mock.timers.tick(10 * 1000 - 1);
+  await settle();
+  assert.equal(runLists(fixture), 1, '不到 10 秒不再列');
+  t.mock.timers.tick(1);
+  const result = await pending;
+  assert.equal(result.ok, true, result.error && result.error.message);
+  assert.deepEqual(result.value.files.map(file => path.basename(file)), ['Pitapat-1.0.0-win-x64.exe', 'Pitapat-1.0.0-win-x64.exe.blockmap', 'latest.yml']);
+  assert.equal(runLists(fixture), 2);
+  const push = fixture.timeline().findIndex(([name, , ...args]) => name === 'git' && args[0] === 'push');
+  const firstList = fixture.timeline().findIndex(([name, , ...args]) => name === 'gh' && args[0] === 'run' && args[1] === 'list');
+  assert.ok(push >= 0 && firstList > push, '先推分支再列运行');
+});
+
+test('运行在期限前就建出来了、醒来时已过期限：照样认，不报没起来', async t => {
+  const fixture = harness(t, { ...WINDOWS_DONE, runsHiddenForLists: 1 });
+  t.after(fixture.cleanup);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const pending = collectWindows(fixture);
+  t.mock.timers.tick(10 * 60 * 1000);
+  const result = await pending;
+  assert.equal(result.ok, true, result.error && result.error.message);
+  assert.equal(runLists(fixture), 2);
+});
+
+test('命令被时限掐掉：报「超过 N 秒没跑完」，不报空', async () => {
+  const { command, commandAsync } = require('../desktop/scripts/release-checks.cjs');
+  const sync = command('/bin/sleep', ['5'], { timeout: 200 });
+  assert.equal(sync.ok, false);
+  assert.match(sync.stderr, /超过 0\.2 秒没跑完，被掐掉了/);
+  const later = await commandAsync('/bin/sleep', ['5'], { timeout: 200 });
+  assert.equal(later.ok, false);
+  assert.match(later.stderr, /超过 0\.2 秒没跑完，被掐掉了/);
+  const plain = command('/bin/sh', ['-c', 'echo 坏了 >&2; exit 3']);
+  assert.equal(plain.stderr, '坏了', '自己退出的照旧只报它自己说的');
+});
+
+function draftFixture(t, { assets = [], download } = {}) {
+  const { publishDraft } = require('../desktop/scripts/release-draft.cjs');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'release-draft-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'Pitapat-1.0.0-mac-arm64.dmg');
+  fs.writeFileSync(file, 'dmg-bytes');
+  const titles = ['Pitapat 1.0.0（没传完，别点发布）', 'Pitapat 1.0.0'];
+  const draft = { name: titles[0], url: 'https://example.test/draft', isDraft: true, assets: assets.map(name => ({ name, size: fs.statSync(file).size })) };
+  const calls = [];
+  const command = (name, args, options = {}) => {
+    calls.push({ verb: args[1], timeout: options.timeout });
+    if (args[1] === 'view') return { ok: true, stdout: JSON.stringify(draft) };
+    if (args[1] === 'upload') draft.assets.push({ name: path.basename(args[3]), size: fs.statSync(args[3]).size });
+    if (args[1] === 'download') {
+      if (download) return download;
+      fs.copyFileSync(file, path.join(args[args.indexOf('--dir') + 1], path.basename(file)));
+    }
+    if (args[1] === 'edit') draft.name = args[args.indexOf('--title') + 1];
+    return { ok: true, stdout: '' };
+  };
+  const run = () => {
+    try {
+      return { ok: true, value: publishDraft({ root: directory, version: '1.0.0', directory, head: 'a'.repeat(40), changelog: '- 第一版', existing: draft,
+        files: [file], command, publicRepository: PUBLIC_REPOSITORY, ourTitles: titles }) };
+    } catch (error) {
+      return { ok: false, error };
+    }
+  };
+  return { calls, run, verbs: () => calls.map(call => call.verb) };
+}
+const timedOutDownload = () => require('../desktop/scripts/release-checks.cjs').command('/bin/sleep', ['5'], { timeout: 200 });
+
+test('传大文件、读回下载不套默认两分钟时限', async t => {
+  const draft = draftFixture(t);
+  const result = draft.run();
+  assert.equal(result.ok, true, result.error && result.error.message);
+  const transfers = draft.calls.filter(call => call.verb === 'upload' || call.verb === 'download');
+  assert.deepEqual(transfers.map(call => call.verb).sort(), ['download', 'upload'], '没摘要的那份要下回来核');
+  for (const call of transfers) assert.ok(call.timeout >= 30 * 60 * 1000, `${call.verb} 只给了 ${call.timeout} 毫秒`);
+});
+
+test('续传前读回草稿里那份被时限掐掉：报读不到摘要和超时，停下不删不传', async t => {
+  const draft = draftFixture(t, { assets: ['Pitapat-1.0.0-mac-arm64.dmg'], download: timedOutDownload() });
+  const result = draft.run();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /读不到 Pitapat-1\.0\.0-mac-arm64\.dmg 在草稿里的摘要（超过 0\.2 秒没跑完，被掐掉了），先停下/);
+  assert.deepEqual(draft.verbs().filter(verb => ['delete-asset', 'upload', 'edit'].includes(verb)), []);
+});
+
+test('传完以后读回被时限掐掉：报读不回和超时，不报 sha256 对不上、不改名', async t => {
+  const draft = draftFixture(t, { download: timedOutDownload() });
+  const result = draft.run();
+  assert.equal(result.ok, false);
+  assert.match(result.error.message, /读不回 Pitapat-1\.0\.0-mac-arm64\.dmg 来核 sha256：超过 0\.2 秒没跑完，被掐掉了/);
+  assert.doesNotMatch(result.error.message, /对不上/);
+  assert.deepEqual(draft.verbs().filter(verb => verb === 'edit'), []);
 });
 
 test('读回的字节数对不上：不改名，停下', async t => {

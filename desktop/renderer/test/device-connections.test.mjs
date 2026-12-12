@@ -210,6 +210,19 @@ test('the trigger is a plain toggle showing the count and a health dot, and rows
   await click(trigger);
   await click(d.button('打开这台电脑的设备页')); assert.deepEqual(selected, [['local', 'overview']]);
 });
+test('choosing a row or opening 添加设备 from the menu hands focus back to the menu button, and closing 添加设备 by Esc or its close button lands there too', async t => {
+  const d = await view(t, 'ConnectionMenu.jsx', { devices: [local, remote], source: {}, onSelect() {} });
+  const trigger = d.button('连接菜单');
+  const choose = async label => { await click(trigger); const item = d.button(label); item.focus(); await click(item); await settled(); };
+  await choose('打开这台电脑的设备页');
+  assert.equal(document.activeElement, trigger, 'a chosen row');
+  await choose('＋ 添加设备…');
+  await dispatch(d.root.querySelector('dialog'), cancel()); await settled();
+  assert.equal(document.activeElement, trigger, '添加设备 closed by Esc');
+  await choose('＋ 添加设备…');
+  await click(d.button('关闭添加设备')); await settled();
+  assert.equal(document.activeElement, trigger, '添加设备 closed by its close button');
+});
 test('local sidebar never hides children under an old folded state and retains backend status', async t => {
   const html = await markup(t, 'DeviceSidebarSection.jsx', { device: { ...local, state: 'backend_down' }, source: {}, collapsed: true, onToggle() { assert.fail('no local toggle'); }, onSelect() {} }, 'local workspace');
   assert.doesNotMatch(html, /sidebar-device-heading|sidebar-device-toggle|sidebar-device-name|hidden=/);
@@ -327,6 +340,21 @@ test('sidebar reuses status wording for down with and without countdown; disable
   const enabled = [], d = await view(t, 'DeviceConnectionStatus.jsx', { device: { ...remote, state: 'disabled', reason: 'user', enabled: false }, onRetry: async () => { throw Error('wrong operation'); }, onEnable: async id => enabled.push(id) });
   assert.match(d.text(), /断开了/); assert.doesNotMatch(d.text(), /秒后再试|现在重连/);
   await click(d.button('连上')); await settled(); assert.deepEqual(enabled, ['R']);
+});
+
+test('local backend starting: sidebar counts seconds from the backend start, elsewhere 正在启动… without seconds, ready drops the row and its tick', async t => {
+  let now = Date.parse('2026-12-12T10:00:10Z');
+  t.mock.method(Date, 'now', () => now); const timers = intervals(t);
+  const starting = { ...local, state: 'connecting', stage: 'check', startingSince: Date.parse('2026-12-12T10:00:00Z') };
+  const sidebar = await view(t, 'DeviceSidebarSection.jsx', { device: starting, source: { retry() {} }, collapsed: false, onToggle() {}, onSelect() {}, children: h('span', null, 'cached window') });
+  assert.match(sidebar.text(), /正在启动…（已 10 秒）/, '一出来就从起后台那一刻算'); assert.equal(timers.size, 1);
+  now += 1000; await timers.fire(); assert.match(sidebar.text(), /正在启动…（已 11 秒）/);
+  now += 2000; await timers.fire(); assert.match(sidebar.text(), /正在启动…（已 13 秒）/);
+  assert.equal(deviceConnection(starting).text, '正在启动…');
+  const page = await view(t, 'DeviceConnectionStatus.jsx', { device: starting, expanded: true });
+  assert.equal(page.text(), '正在启动…'); assert.equal(timers.size, 1, '不带秒数的地方不刷新');
+  await sidebar.update({ device: { ...local, state: 'ready', startingSince: null } });
+  assert.doesNotMatch(sidebar.text(), /正在启动/); assert.match(sidebar.text(), /cached window/); assert.equal(timers.size, 0, '好了就停');
 });
 
 test('sidebar enable failure stays recoverable and concurrent clicks do not send twice', async t => {

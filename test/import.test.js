@@ -4,7 +4,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const readClaudeWebExport = require('../kit/import/readClaudeWebExport');
+const readWebExport = require('../kit/import/readWebExport');
+const readWebExportConversation = require('../kit/import/readWebExportConversation');
 const flattenClaudeWebConversation = require('../kit/import/flattenClaudeWebConversation');
 const toPiSession = require('../kit/import/toPiSession');
 const toClaudeCodeSession = require('../kit/import/toClaudeCodeSession');
@@ -46,14 +47,32 @@ function messagesWithTexts(texts) {
   return flattenClaudeWebConversation(conversationWithTexts(texts));
 }
 
-test('the reader sorts every conversation once and keeps empty ones', () => {
-  const result = readClaudeWebExport(fixturePath);
-  assert.equal(result.total, 4);
-  assert.deepEqual(result.items.map((item) => item.uuid), [
-    'conversation-empty', 'conversation-blocks', 'conversation-middle', 'conversation-old',
+const MODIFIED_AT = '2026-12-01T00:00:00.000Z';
+
+function readExport(file) {
+  const handle = fs.openSync(file, 'r');
+  try {
+    const described = { title: path.parse(file).name, modifiedAt: MODIFIED_AT };
+    const rows = readWebExport(handle, described);
+    return rows && rows.map((row) => ({ ...row, messages: readWebExportConversation(handle, row, described) }));
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
+test('the reader keeps every Claude conversation in file order and counts what will be imported', () => {
+  const rowsRead = readExport(fixturePath);
+  assert.deepEqual(rowsRead.map((row) => row.id), [
+    'conversation-old', 'conversation-empty', 'conversation-middle', 'conversation-blocks',
   ]);
-  assert.equal(result.items[0].messageCount, 0);
-  assert.ok(result.items.every((item) => Number.isFinite(item.estimatedTokens)));
+  const exported = fixture();
+  for (const row of rowsRead) {
+    const flattened = flattenClaudeWebConversation(exported.find((item) => item.uuid === row.id));
+    assert.equal(row.messageCount, flattened.length, row.id);
+    assert.deepEqual(row.messages, flattened, row.id);
+  }
+  assert.equal(rowsRead[1].messageCount, 0);
+  assert.ok(rowsRead.every((row) => Number.isFinite(row.estimatedTokens)));
 });
 
 test('both writers preserve export text as alternating plain messages', (t) => {
@@ -221,10 +240,9 @@ test('the reader estimates English and Chinese text from flattened UTF-8 bytes',
     },
   ]));
 
-  const result = readClaudeWebExport(exportPath);
-  assert.deepEqual(result.items.map(({ uuid, estimatedTokens }) => ({ uuid, estimatedTokens })), [
-    { uuid: 'english', estimatedTokens: 2 },
-    { uuid: 'chinese', estimatedTokens: 2 },
+  assert.deepEqual(readExport(exportPath).map(({ id, estimatedTokens }) => ({ id, estimatedTokens })), [
+    { id: 'english', estimatedTokens: 2 },
+    { id: 'chinese', estimatedTokens: 2 },
   ]);
 });
 
@@ -240,17 +258,18 @@ test('the reader records each conversation byte range so one conversation parses
     const exportPath = path.join(root, `${label}.json`);
     fs.writeFileSync(exportPath, text);
     const bytes = fs.readFileSync(exportPath);
-    const { ranges } = readClaudeWebExport(exportPath);
-    assert.deepEqual([...ranges.keys()], ['first', 'second'], label);
-    assert.deepEqual(JSON.parse(bytes.subarray(ranges.get('first').start, ranges.get('first').end).toString('utf8')), conversations[0], label);
-    assert.deepEqual(JSON.parse(bytes.subarray(ranges.get('second').start, ranges.get('second').end).toString('utf8')), conversations[1], label);
+    const rowsRead = readExport(exportPath);
+    assert.deepEqual(rowsRead.map((row) => row.id), ['first', 'second'], label);
+    for (const [index, row] of rowsRead.entries()) {
+      assert.deepEqual(JSON.parse(bytes.subarray(row.range.start, row.range.end).toString('utf8')), conversations[index], label);
+    }
   }
   const notArray = path.join(root, 'object.json');
   fs.writeFileSync(notArray, JSON.stringify({ uuid: 'first' }));
-  assert.throws(() => readClaudeWebExport(notArray), { name: 'TypeError', message: 'Claude web export must be an array' });
+  assert.equal(readExport(notArray), null);
   const broken = path.join(root, 'broken.json');
   fs.writeFileSync(broken, '[{"uuid": "first"');
-  assert.throws(() => readClaudeWebExport(broken), SyntaxError);
+  assert.equal(readExport(broken), null);
 });
 
 test('import planning fits, cuts from the end, keeps one message, and rejects invalid windows', () => {
@@ -608,4 +627,231 @@ test('compression prompts keep the skill first and roll the previous summary for
   assert.match(second, /## Previous compact memory\n\nFIRST_SUMMARY/);
   assert.match(second, /\[2026-01-01T00:00:02\.000Z\] Assistant:\nEARLY_ASSISTANT/);
   assert.doesNotMatch(second, /RETAINED/);
+});
+
+function writeExport(root, name, content) {
+  const file = path.join(root, name);
+  fs.writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content, null, 2));
+  return file;
+}
+
+function said(messages) {
+  return messages.map(({ role, text }) => `${role}: ${text}`);
+}
+
+function chatGptMessage(role, text, extra = {}) {
+  return { author: { role }, content: { content_type: 'text', parts: [text] }, create_time: extra.time ?? 1_700_000_000, ...extra };
+}
+
+test('a ChatGPT export imports only the path the user kept, without children and without hidden turns', (t) => {
+  const root = temporaryRoot(t);
+  const kept = {
+    id: 'kept', title: 'Kept path', create_time: 1_700_000_000, update_time: 1_700_000_900, current_node: 'a3',
+    mapping: {
+      root: { parent: null, message: null },
+      system: { parent: 'root', message: chatGptMessage('system', 'SYSTEM PROMPT', { weight: 0 }) },
+      context: { parent: 'system', message: chatGptMessage('user', 'CUSTOM INSTRUCTIONS', { metadata: { is_visually_hidden_from_conversation: true } }) },
+      u1: { parent: 'context', message: chatGptMessage('user', 'first question') },
+      oldAnswer: { parent: 'u1', message: chatGptMessage('assistant', 'REGENERATED AWAY') },
+      thought: { parent: 'u1', message: chatGptMessage('assistant', 'THINKING', { channel: 'commentary' }) },
+      call: { parent: 'thought', message: chatGptMessage('assistant', 'TOOL CALL', { recipient: 'python' }) },
+      output: { parent: 'call', message: chatGptMessage('tool', 'TOOL OUTPUT') },
+      a1: { parent: 'output', message: chatGptMessage('assistant', 'kept answer') },
+      u2: { parent: 'a1', message: { author: { role: 'user' }, create_time: 1_700_000_500, content: { content_type: 'multimodal_text', parts: [{ content_type: 'image_asset_pointer' }, 'look at this'] } } },
+      code: { parent: 'u2', message: { author: { role: 'assistant' }, content: { content_type: 'code', text: 'CODE BLOCK' } } },
+      a3: { parent: 'code', message: chatGptMessage('assistant', 'last answer') },
+      dangling: { parent: 'a3', message: chatGptMessage('user', 'NEVER SENT') },
+    },
+  };
+  const noCurrent = {
+    conversation_id: 'no-current', title: 'Latest leaf', create_time: 1_700_000_000,
+    mapping: {
+      q: { parent: null, message: chatGptMessage('user', 'q') },
+      early: { parent: 'q', message: chatGptMessage('assistant', 'EARLY LEAF', { time: 1_700_000_010 }) },
+      late: { parent: 'q', message: chatGptMessage('assistant', 'late leaf', { time: 1_700_000_020 }) },
+    },
+  };
+  const unknownCurrent = { ...noCurrent, conversation_id: 'unknown-current', current_node: 'gone' };
+  const rowsRead = readExport(writeExport(root, 'conversations-000.json', [kept, noCurrent, unknownCurrent]));
+  assert.deepEqual(rowsRead.map((row) => row.id), ['kept', 'no-current', 'unknown-current']);
+  assert.equal(rowsRead[0].format, require('../kit/import/chatGptWebExport'));
+  assert.deepEqual(said(rowsRead[0].messages), [
+    'user: first question',
+    'assistant: kept answer',
+    'user: [image not included in export]\n\nlook at this',
+    'assistant: last answer',
+  ]);
+  assert.equal(rowsRead[0].messageCount, 4);
+  assert.equal(rowsRead[0].title, 'Kept path');
+  assert.equal(rowsRead[0].updatedAt, new Date(1_700_000_900_000).toISOString());
+  assert.deepEqual(said(rowsRead[1].messages), ['user: q', 'assistant: late leaf']);
+  assert.deepEqual(said(rowsRead[2].messages), ['user: q', 'assistant: late leaf']);
+});
+
+function deepSeekNode(parent, children, fragments, extra = {}) {
+  return { parent, children, message: fragments && { inserted_at: '2026-02-09T15:17:15.356000+08:00', fragments, ...extra } };
+}
+
+test('a DeepSeek export follows the last child, drops thinking and search, and is not read as ChatGPT', (t) => {
+  const root = temporaryRoot(t);
+  const branched = {
+    id: 'deep-one', title: '深度', inserted_at: '2026-02-09T15:17:15.356000+08:00', updated_at: '2026-02-10T08:00:00+08:00',
+    mapping: {
+      root: deepSeekNode(null, ['1'], null),
+      1: deepSeekNode('root', ['2', '3'], [{ type: 'REQUEST', content: 'question' }]),
+      2: deepSeekNode('1', [], [{ type: 'RESPONSE', content: 'EARLIER VERSION' }]),
+      3: deepSeekNode('1', ['4'], [{ type: 'THINK', content: 'THINKING' }, { type: 'SEARCH', results: [{ url: 'x' }] }, { type: 'RESPONSE', content: 'newest version' }]),
+      4: deepSeekNode('3', ['5'], [{ type: 'REQUEST', content: 'follow up' }]),
+      5: { parent: '4', children: [], message: { author: { role: 'assistant' }, content: 'plain content' } },
+    },
+  };
+  const selected = {
+    id: 'deep-two', title: 'current', inserted_at: '2026-02-01T00:00:00Z', current_node: '2',
+    mapping: { ...branched.mapping, 1: deepSeekNode('root', ['2', '3'], [{ type: 'REQUEST', content: 'question' }]) },
+  };
+  const rowsRead = readExport(writeExport(root, 'conversations.json', [branched, selected]));
+  assert.deepEqual(rowsRead.map((row) => row.id), ['deep-one', 'deep-two']);
+  assert.ok(rowsRead.every((row) => row.format === require('../kit/import/deepSeekWebExport')));
+  assert.deepEqual(said(rowsRead[0].messages), [
+    'user: question', 'assistant: newest version', 'user: follow up', 'assistant: plain content',
+  ]);
+  assert.equal(rowsRead[0].messages[0].timestamp, '2026-02-09T07:17:15.356Z');
+  assert.equal(rowsRead[0].createdAt, '2026-02-09T07:17:15.356Z');
+  assert.equal(rowsRead[0].updatedAt, '2026-02-10T00:00:00.000Z');
+  assert.deepEqual(said(rowsRead[1].messages), ['user: question', 'assistant: EARLIER VERSION']);
+});
+
+test('a DeepSeek reply made only of TEXT fragments, with no author, is the assistant', (t) => {
+  const root = temporaryRoot(t);
+  const conversation = {
+    id: 'deep-text', title: 'text', inserted_at: '2026-02-02T00:00:00Z',
+    mapping: {
+      root: deepSeekNode(null, ['q'], null),
+      q: deepSeekNode('root', ['a'], [{ type: 'REQUEST', content: 'q' }]),
+      a: deepSeekNode('q', [], [{ type: 'TEXT', content: 'text answer' }]),
+    },
+  };
+  const [row] = readExport(writeExport(root, 'conversations.json', [conversation]));
+  assert.deepEqual(said(row.messages), ['user: q', 'assistant: text answer']);
+});
+
+test('a Claude message that is only whitespace is dropped like an empty one', () => {
+  assert.deepEqual(messagesWithTexts(['question', '  \n ', 'more']).map((message) => `${message.role}: ${message.text}`), [
+    'user: question\n\nmore',
+  ]);
+});
+
+test('a Grok export reads only its conversations array, walks back from the leaf, and sorts unbranched replies by time', (t) => {
+  const root = temporaryRoot(t);
+  const response = (fields) => ({ response: fields });
+  const grok = {
+    projects: [{ id: 'NOT A CONVERSATION' }],
+    conversations: [
+      {
+        conversation: { id: 'grok-branched', title: 'Branched', create_time: '2026-01-01T00:00:00Z', modify_time: { $date: { $numberLong: '1767312000000' } }, leaf_response_id: 'r4' },
+        responses: [
+          response({ _id: 'r1', sender: 'human', message: 'question', create_time: '2026-01-01T00:00:01Z' }),
+          response({ _id: 'r2', parent_response_id: 'r1', sender: 'ASSISTANT', message: 'REGENERATED AWAY', create_time: '2026-01-01T00:00:02Z' }),
+          response({ _id: 'r3', parent_response_id: 'r1', sender: 'ASSISTANT', message: 'kept answer', create_time: '2026-01-01T00:00:03Z' }),
+          response({ _id: 'r4', parent_response_id: 'r3', sender: 'system', message: 'UNKNOWN SENDER', create_time: '2026-01-01T00:00:04Z' }),
+        ],
+      },
+      {
+        conversation: { id: 'grok-flat', title: 'Flat', create_time: 1767225600000 },
+        responses: [
+          response({ _id: 'f3', sender: 'assistant', message: 'third', create_time: { $date: { $numberLong: '1767225603000' } } }),
+          response({ _id: 'f1', sender: 'human', message: 'first', create_time: '2026-01-01T00:00:01Z' }),
+          response({ _id: 'f2', sender: 'assistant', message: 'second', create_time: 1767225602000 }),
+        ],
+      },
+      {
+        conversation: { id: 'grok-no-leaf', title: 'No leaf' },
+        responses: [
+          response({ _id: 'n1', sender: 'human', message: 'q', create_time: '2026-01-01T00:00:01Z' }),
+          response({ _id: 'n2', parent_response_id: 'n1', sender: 'assistant', message: 'late leaf', create_time: '2026-01-01T00:00:09Z' }),
+          response({ _id: 'n3', parent_response_id: 'n1', sender: 'assistant', message: 'EARLY LEAF', create_time: '2026-01-01T00:00:05Z' }),
+        ],
+      },
+    ],
+    settings: { nested: [{ conversation: {}, responses: [] }] },
+  };
+  const rowsRead = readExport(writeExport(root, 'prod-grok-backend.json', grok));
+  assert.deepEqual(rowsRead.map((row) => row.id), ['grok-branched', 'grok-flat', 'grok-no-leaf']);
+  assert.ok(rowsRead.every((row) => row.format === require('../kit/import/grokWebExport')));
+  assert.deepEqual(said(rowsRead[0].messages), ['user: question', 'assistant: kept answer']);
+  assert.equal(rowsRead[0].updatedAt, '2026-01-02T00:00:00.000Z');
+  assert.deepEqual(said(rowsRead[1].messages), ['user: first', 'assistant: second\n\nthird']);
+  assert.equal(rowsRead[1].createdAt, '2026-01-01T00:00:00.000Z');
+  assert.deepEqual(said(rowsRead[2].messages), ['user: q', 'assistant: late leaf']);
+
+  const twice = JSON.stringify(grok).replace('"settings"', `"conversations":${JSON.stringify(grok.conversations)},"settings"`);
+  assert.equal(readExport(writeExport(root, 'two-arrays.json', twice)), null);
+});
+
+test('a JSONL, JSON array, Markdown or text dialogue is one conversation titled by its file name', (t) => {
+  const root = temporaryRoot(t);
+  const jsonl = [
+    { role: 'system', content: 'SYSTEM' },
+    { role: 'User', content: 'hello', timestamp: '2026-03-01T00:00:00Z' },
+    { role: 'assistant', content: [{ type: 'text', text: 'hi' }, { type: 'image_url' }], created_at: 1_772_323_201 },
+    { role: 'tool', content: 'TOOL' },
+    { role: 'bot', parts: ['part one', 'part two'] },
+  ].map((record) => JSON.stringify(record)).join('\r\n');
+  const [lines] = readExport(writeExport(root, 'my chat.jsonl', `\n${jsonl}\n\n`));
+  assert.deepEqual({ id: lines.id, title: lines.title, createdAt: lines.createdAt, range: lines.range }, {
+    id: null, title: 'my chat', createdAt: MODIFIED_AT, range: null,
+  });
+  assert.deepEqual(said(lines.messages), ['user: hello', 'assistant: hi\n\npart one\n\npart two']);
+  assert.deepEqual(lines.messages.map((message) => message.timestamp), ['2026-03-01T00:00:00.000Z', '2026-03-01T00:00:01.000Z']);
+
+  const [array] = readExport(writeExport(root, 'array.json', [{ role: 'human', text: 'q' }, { role: 'ai', content: { text: 'a' } }]));
+  assert.deepEqual(said(array.messages), ['user: q', 'assistant: a']);
+
+  const markdown = [
+    '# Exported chat', '', 'Intro line before any speaker.', '',
+    '**User:** first line', 'second line', '', '```', 'Assistant: inside a code block', '```', '', '---', '',
+    '## Assistant', 'the answer', '', '---', '',
+    '用户：中文问题', '助手： 中文回答', '---', '',
+  ].join('\n');
+  const [md] = readExport(writeExport(root, 'notes.md', markdown));
+  assert.deepEqual(said(md.messages), [
+    'user: first line\nsecond line\n\n```\nAssistant: inside a code block\n```',
+    'assistant: the answer',
+    'user: 中文问题',
+    'assistant: 中文回答',
+  ]);
+  const [page] = readExport(writeExport(root, 'page.txt', 'You said:\nhello there\nChatGPT said:\nhi back\n'));
+  assert.deepEqual(said(page.messages), ['user: hello there', 'assistant: hi back']);
+  assert.equal(page.messageCount, 2);
+});
+
+test('files no reader recognizes are refused instead of listing something wrong', (t) => {
+  const root = temporaryRoot(t);
+  const refused = {
+    'empty.json': '',
+    'blank.txt': '\n\n',
+    'object.json': { conversations: 'none' },
+    'unknown-array.json': [{ header: 'Gemini Apps', title: 'Used Gemini Apps' }],
+    'empty-array.json': [],
+    'unknown-role.jsonl': '{"role":"user","content":"q"}\n{"role":"narrator","content":"x"}\n',
+    'one-side.jsonl': '{"role":"user","content":"q"}\n',
+    'no-role.jsonl': '{"type":"user","message":{"role":"user","content":"q"}}\n{"type":"assistant","message":{"role":"assistant","content":"a"}}\n',
+    'plain.md': '# Notes\n\nSome text without speakers.\n',
+    'only-code.md': '```\nUser: q\nAssistant: a\n```\n',
+    'mixed.json': [{ uuid: 'c', chat_messages: [] }, { id: 'g', mapping: {} }],
+  };
+  for (const [name, content] of Object.entries(refused)) {
+    assert.equal(readExport(writeExport(root, name, content)), null, name);
+  }
+});
+
+test('the generic web-export readers name no provider; providers live in their own descriptors', () => {
+  for (const name of [
+    'readWebExport', 'readWebExportConversation', 'exportElementRanges', 'wholeFileMessages', 'messagesFromRecords',
+    'joinTurns', 'contentText', 'exportText', 'exportTime', 'unixSecondsTime', 'mappingNode', 'mappingPathTo', 'parseJson',
+    'isObject', 'readHandleFromStart',
+  ]) {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'kit', 'import', `${name}.js`), 'utf8');
+    assert.doesNotMatch(source, /claude|chatgpt|openai|gemini|deepseek|grok/i, name);
+  }
 });

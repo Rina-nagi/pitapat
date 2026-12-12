@@ -44,9 +44,7 @@ function scrubSecrets(value, secrets) {
     if (typeof node === 'string') return clean(node);
     if (Array.isArray(node)) return node.map(walk);
     if (node && typeof node === 'object') {
-      const out = {};
-      for (const [field, item] of Object.entries(node)) out[clean(field)] = walk(item);
-      return out;
+      return Object.fromEntries(Object.entries(node).map(([field, item]) => [clean(field), walk(item)]));
     }
     return node;
   };

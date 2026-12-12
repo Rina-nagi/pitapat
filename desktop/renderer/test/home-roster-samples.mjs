@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
+import { viteFileUrl } from './vite-file-url.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), require = createRequire(import.meta.url);
 const { build } = require('esbuild');
 
@@ -18,8 +19,8 @@ export async function renderHomeRosterSamples(repo, output, label) {
     for (const platform of ['desktop', 'mobile']) {
       const dir = path.join(scene, platform); mkdirSync(dir);
       const crew = `import{groupSampleData}from ${JSON.stringify(path.join(here, 'group-sample-data.mjs'))};const data=groupSampleData();for(const name of ['saveProfileAvatar','saveProfileName','saveAvatar','saveName','refreshOrders','setNotice','abort','loadSessions','refreshCrew','answerApproval','answerMeeting','readOlder','readOlderGroup','noteKeep','noteKeepGroup'])data[name]=()=>{};data.listCommands=async()=>[];data.send=()=>{throw Error('Samples must not send messages')};export default()=>data;`;
-      const source = `const devices=[{id:${JSON.stringify(platform === 'mobile' ? 'home' : 'local')},kind:${JSON.stringify(platform === 'mobile' ? 'web' : 'local')},name:'家群名册样张',baseUrl:location.origin,state:'ready',enabled:true,capabilities:[]}];const session={phase:'connected',revision:1};export const deviceSource={${platform === 'mobile' ? "kind:'web',origin:location.origin," : ''}devices:()=>devices,offers:()=>[],subscribe:()=>()=>{},connection:async()=>({baseUrl:location.origin,token:'fixture-roster-samples'}),localBridge:()=>undefined,session:()=>session,start(){},retry(){}};export const createWebDeviceSource=()=>deviceSource;`;
-      await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'home-roster-boundaries', setup(builder) {
+      const source = `const devices=[{id:${JSON.stringify(platform === 'mobile' ? 'home' : 'local')},kind:${JSON.stringify(platform === 'mobile' ? 'web' : 'local')},name:'家群名册样张',baseUrl:location.origin,state:'ready',enabled:true,capabilities:[]}];const session={phase:'connected',revision:1};export const deviceSource={${platform === 'mobile' ? "kind:'web',origin:location.origin," : ''}devices:()=>devices,offers:()=>[],subscribe:()=>()=>{},connection:async()=>({baseUrl:location.origin,token:'fixture-roster-samples'}),localBridge:()=>({onOpenVoiceSettings:()=>()=>{}}),session:()=>session,start(){},retry(){}};export const createWebDeviceSource=()=>deviceSource;`;
+      await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'home-roster-boundaries', setup(builder) {
         builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
         builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/(?:deviceSource|webDeviceSource)\.js$/ }, () => ({ path: 'source', namespace: 'fixture' }));

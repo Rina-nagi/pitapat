@@ -11,9 +11,10 @@ const notarizeMac = require('../desktop/scripts/notarize-mac.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const version = require('../package.json').version;
+const NOTCH_HELPER = 'desktop/notch/dist/MousecrewNotch';
 const stageSource = fs.readFileSync(path.join(ROOT, 'desktop/scripts/stage-package.cjs'), 'utf8');
 
-function fixture(t) {
+function fixture(t, platform = process.platform) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pack-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const root = path.join(base, 'source');
@@ -29,6 +30,10 @@ function fixture(t) {
   for (const directory of ['src', 'kit', 'skills', 'bin', 'desktop/main', 'desktop/preload', 'desktop/renderer/dist', 'desktop/renderer/dist-mobile']) write(`${directory}/entry`, directory);
   write('desktop/package.json', JSON.stringify({ name: 'source-desktop', dependencies: { 'node-pty': '1.1.0' }, devDependencies: { react: 'test-only' }, scripts: { start: 'not shipped' } }));
   write('desktop/package-lock.json', '{}');
+  if (platform === 'darwin') {
+    write(NOTCH_HELPER, binaryHeader('darwin', 'arm64'));
+    fs.chmodSync(path.join(root, NOTCH_HELPER), 0o755);
+  }
   return { base, root };
 }
 
@@ -124,7 +129,7 @@ test('one runtime identity feeds builder and versions derive only from the root 
   assert.equal(builder.extraMetadata.version, version);
   assert.equal(builder.asar, true);
   assert.deepEqual(builder.asarUnpack, ['src/**/*', 'kit/**/*', 'bin/**/*', 'node_modules/**/*',
-    'desktop/renderer/dist-mobile/**/*', 'package.json', '**/*.node', '**/node-pty/prebuilds/**']);
+    'desktop/renderer/dist-mobile/**/*', 'desktop/notch/dist/**/*', 'package.json', '**/*.node', '**/node-pty/prebuilds/**']);
   assert.equal(builder.npmRebuild, false);
   assert.equal(builder.publish[0].provider, 'github');
   assert.equal(builder.publish[0].owner, 'Rina-nagi');
@@ -217,7 +222,10 @@ test('one content check protects the pre-sign hook and final package including a
     ['missing-notices', root => fs.rmSync(path.join(root, 'desktop/renderer/dist-mobile/THIRD-PARTY-NOTICES.txt')), /Missing third-party notices: desktop\/renderer\/dist-mobile\//],
     ['empty-notices', root => fs.writeFileSync(path.join(root, 'desktop/renderer/dist/THIRD-PARTY-NOTICES.txt'), '\n'), /Missing third-party notices: desktop\/renderer\/dist\//],
   ];
-  if (process.platform === 'darwin') cases.push(['helper-not-executable', root => fs.chmodSync(path.join(root, `desktop/node_modules/node-pty/prebuilds/${target}/spawn-helper`), 0o644), /must be executable/]);
+  if (process.platform === 'darwin') cases.push(['helper-not-executable', root => fs.chmodSync(path.join(root, `desktop/node_modules/node-pty/prebuilds/${target}/spawn-helper`), 0o644), /must be executable/],
+    ['missing-notch-helper', root => fs.rmSync(path.join(root, NOTCH_HELPER)), /Missing unpacked notch helper/],
+    ['notch-helper-not-executable', root => fs.chmodSync(path.join(root, NOTCH_HELPER), 0o644), /notch helper must be executable/],
+    ['notch-helper-x64', root => fs.writeFileSync(path.join(root, NOTCH_HELPER), binaryHeader('darwin', 'x64')), /arm64 Mach-O/]);
   for (const [name, alter, message] of cases) {
     const copy = path.join(base, name);
     fs.cpSync(stage, copy, { recursive: true });
@@ -281,6 +289,17 @@ test('one staging program includes bin, root production dependencies and both di
   const prebuilds = path.join(destination, 'desktop/node_modules/node-pty/prebuilds');
   assert.deepEqual(fs.readdirSync(prebuilds), [`${process.platform}-${process.arch}`]);
   if (process.platform === 'darwin') assert.ok(fs.statSync(path.join(prebuilds, `${process.platform}-${process.arch}`, 'spawn-helper')).mode & 0o111);
+  if (process.platform === 'darwin') assert.ok(fs.statSync(path.join(destination, NOTCH_HELPER)).mode & 0o111);
+  else assert.equal(fs.existsSync(path.join(destination, 'desktop/notch')), false);
+});
+
+test('a Mac package refuses to stage without the notch helper', { skip: process.platform !== 'darwin' }, t => {
+  const { base, root } = fixture(t);
+  fs.rmSync(path.join(root, NOTCH_HELPER));
+  const calls = [];
+  const stage = stageFixture(root, productionInstall(calls, true));
+  assert.throws(() => stage({ destination: path.join(base, 'stage'), platform: 'darwin', arch: process.arch, npmCli: process.execPath }), /Missing desktop\/notch\/dist\/MousecrewNotch/);
+  assert.equal(calls.length, 0);
 });
 
 test('missing target native prebuild fails before removing the other platform', { skip: !['darwin', 'win32'].includes(process.platform) }, t => {
@@ -293,7 +312,7 @@ test('missing target native prebuild fails before removing the other platform', 
 
 test('both staging entry paths prune foreign native directories and reject unexpected foreign binary headers', t => {
   for (const [platform, arch] of [['darwin', 'arm64'], ['win32', 'x64']]) {
-    const { base, root } = fixture(t);
+    const { base, root } = fixture(t, platform);
     const target = { platform, arch, execPath: process.execPath };
     const install = (executable, args, options) => {
       productionInstall([], true, target)(executable, args, options);

@@ -1,13 +1,15 @@
 'use strict';
 
 const { createSay } = require('./logbook');
+const { capabilitiesFor } = require('./runner-capabilities');
 
 const CALLER = 'watchdog-followup';
 
 // 打断那条路：pi 和这个窗口的后台任务都还在，但前台那条命令已经停掉了（照实说）。
 // 整窗杀那条路：清掉了几个后台任务也要说清（0 个不提）。
-function followupMessage(event) {
-  const long = '要长等的命令放 background_run';
+function followupMessage(event, runner) {
+  const tool = capabilitiesFor(runner).backgroundRunTool;
+  const long = tool ? `要长等的命令放 ${tool}` : '';
   if (event.interrupted) {
     return `上一轮被打断了：最后那条命令 ${event.minutes} 分钟没输出、已经停掉；后台任务都还在。${long}`;
   }
@@ -61,7 +63,7 @@ function createWatchdogFollowup({ manager, logger = null, logbook = null }) {
     const entry = { pending: true, cancelled: false, interrupted: !!event.interrupted, started: false };
     windows.set(agent, entry);
     episodes.set(agent, entry);
-    const message = followupMessage(event);
+    const message = followupMessage(event, manager.get(agent).runner);
     const options = {
       showReply: true,
       caller: CALLER,

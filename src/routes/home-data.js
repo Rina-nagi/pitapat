@@ -1,13 +1,14 @@
 const express = require('express');
 const { createMousecrewHomeDataRouter } = require('./home-data-mousecrew');
 const { authenticatedAgent } = require('../lib/require-token');
+const { requireReadView } = require('../lib/read-view-guard');
 const { homeAskDm } = require('../lib/ask-dm');
 const { createHomeReadCache } = require('../lib/home-read-cache');
 const { forwardOrders } = require('../lib/home-order-forward');
 const { homeThreadQuery, homeThreadPage, homeThreadDetailQuery, homeMapQuery } = require('../lib/home-thread-query');
 const { checkLogIntent, checkSet } = require('../lib/thread-rules');
 const {
-  askListAccess, threadAccess, threadListAccess, visibleThreadRows, visibilityScope,
+  askListAccess, threadAccess, threadListAccess, visibilityScope,
 } = require('../lib/thread-visibility');
 const {
   createHomeProject,
@@ -51,7 +52,7 @@ function createHomeDataRouter({ homeBridge, humanField, manager, requireToken, m
   const mousecrew = homeBridge?.config?.kind === 'mousecrew';
   // 经家桥转发的读都过这一份：手上有一份就先回，同时去家里取新的（见 home-read-cache）。
   const reads = createHomeReadCache();
-  router.use((req, res, next) => homeBridge ? requireToken(req, res, next) : next('router'));
+  router.use((req, res, next) => homeBridge ? requireToken(req, res, next) : next('router'), requireReadView);
   // 「手上有上一份就先回」只给界面和手机页（server / phone）。鼠的工具（scoped）和设备（device）
   // 永远去家里拿新的：鼠是照读到的状态动手的，给一份旧的它会以为刚写的那下没成、再写一次。
   router.use((req, res, next) => {
@@ -163,20 +164,6 @@ function createHomeDataRouter({ homeBridge, humanField, manager, requireToken, m
     return res.status(400).json({ error: verdict.error, detail: verdict.detail || undefined });
   }
 
-  function visibleHomeRows(req, rows) {
-    rows = visibleThreadRows(req, manager, rows, { homeOnly: true });
-    if (req.query.owner) {
-      const window = manager.get(req.query.owner);
-      const owners = window
-        ? (window.workspaceIdentity
-          ? [window.workspaceIdentity.id, window.workspaceIdentity.name,
-            ...window.workspaceIdentity.aliases].filter(Boolean) : [])
-        : [req.query.owner];
-      rows = rows.filter((row) => owners.includes(row.owner));
-    }
-    return rows;
-  }
-
   // 裸 check 的门在本地就关了：勾要带证据走 /log，不转发。
   router.post('/api/threads/:name/plan/:idx/check', (_req, res) => (
     res.status(400).json({ error: 'use_log_check', detail: '勾走 POST /api/threads/:name/log 带 check 和 evidence' })
@@ -190,9 +177,7 @@ function createHomeDataRouter({ homeBridge, humanField, manager, requireToken, m
     }
     const query = homeThreadQuery(req.query, manager, visibilityScope(req, manager, { homeOnly: true }), mousecrew);
     if (query.empty) return res.json(query.empty);
-    return forward(res, 'get', query.endpoint, undefined, payload => query.modern
-      ? homeThreadPage(payload, mousecrew ? row => row : localThread)
-      : visibleHomeRows(req, mousecrew ? payload : Array.isArray(payload?.threads) ? payload.threads.map(localThread) : []));
+    return forward(res, 'get', query.endpoint, undefined, payload => homeThreadPage(payload, mousecrew ? row => row : localThread));
   };
   if (mousecrew) return router.use(createMousecrewHomeDataRouter({ manager, identity, forward, homeFailure,
     readThreads, visibleHomeThread, threadWrite, refuse, homeBridge }));

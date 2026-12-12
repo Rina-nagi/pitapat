@@ -179,7 +179,7 @@ Content-Type: application/json
 
 - 后台**不核**型号在不在上面那份清单里，写错了这一步也回 200。要防写错，在你自己的界面上从清单里挑。
 - 成功回包带这次改了的字段，另外总带 `restart`；换型号或改 `autoWash` 时还带 `autoWash`、`washRule`、`autoWashActive`。`restart.queued` 是 `true`：窗口正忙，等这一轮（和它的后台任务）忙完才用新设置重开；`false`：不用排队，新设置已经交给窗口（窗口没起着的，下次起的时候用上）；这不代表新型号已经起来、能用。
-- 正文是空的 `{}`、带了不认得的字段名、或者 `permissions`、`localMcp`、`lifetick` 这类开关的值不对（比如 `permissions` 写了 `ask`、`never` 以外的），都回同一句 400 `settings accepts …`，这句不指明是哪一项错。别的出错（档位不在这扇窗口支持的范围里、这扇窗口不能换型号、`wakeItems` 或 `autoWash` 写得不对）回 400，各带各的一句话。窗口编号不存在回 404；窗口的 `transport` 不是 `local`（`GET /api/v1/agents/status` 里能看到）回 409 `window_not_local`；改 `autoCompact` 时窗口设置正好被别处改了也回 409，重新读一遍再试。
+- 正文是空的 `{}`、带了不认得的字段名（包括已经不用的 `localMcp`）、或者 `permissions`、`kimiCu`、`lifetick` 这类开关的值不对（比如 `permissions` 写了 `ask`、`never` 以外的），都回同一句 400 `settings accepts …`，这句不指明是哪一项错。别的出错（档位不在这扇窗口支持的范围里、这扇窗口不能换型号、`wakeItems` 或 `autoWash` 写得不对）回 400，各带各的一句话。窗口编号不存在回 404；窗口的 `transport` 不是 `local`（`GET /api/v1/agents/status` 里能看到）回 409 `window_not_local`；改 `autoCompact` 时窗口设置正好被别处改了也回 409，重新读一遍再试。
 - 档位能选哪几个跟着服务商：Claude 窗口是 `low`、`medium`、`high`、`xhigh`、`max`（没有 `off`、`minimal`）；pi 窗口是 `off`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`，具体某个型号支持哪几档看上面清单里它的 `thinkingLevels`；Kiro、Antigravity 窗口不能设档位，只能留空。空串 `""` 永远可以，意思是用默认。
 - 换回默认写空串 `""`。型号能不能清空看 `capabilities.modelRequired`：是 `true` 的窗口（pi 窗口）型号不能清空，`model` 写 `""` 回 400 `请输入模型名称。`；它的档位照样能写 `""`。写 `null` 回 400：`model` 是 `null` 回 `Model must be a model ID.`，`effort` 是 `null` 回 `Choose a supported effort level.`（两个都写 `null` 时回前一句）。
 - 同一个口子还能改别的设置（权限、闲时叫醒这些），能带哪些字段看参考。

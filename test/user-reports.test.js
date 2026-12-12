@@ -58,6 +58,21 @@ test('a quota-held main agent reports the quota reset, not cybersecurity, and pe
   assert.ok(reopened.list().find(item => item.kind === 'report').body.includes(`主 agent 额度用完 · ${reset} 重置`));
 });
 
+test('a repeated once key opens no second user report, push or main-agent delivery', async t => {
+  const ctx = rig(t);
+  const report = createHomeFailureReporter({
+    manager: ctx.subject.manager, mainAgent: ctx.subject.mainAgent, userReports: ctx.subject,
+  });
+  const once = { key: 'quota:codex/:2026-12-12T02:57:10.000Z', until: Date.now() + 60_000 };
+  await report('worker', '第一扇', { caller: 'quota-hold', eventName: '额度用完停到重置', once });
+  await report('main-side', '第二扇', { caller: 'quota-hold', eventName: '额度用完停到重置', once });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(ctx.deliveries.length, 1);
+  assert.match(ctx.deliveries[0][1], /第一扇/);
+  assert.equal(ctx.pushes.length, 1);
+  assert.equal(ctx.subject.list().filter(item => item.kind === 'report').length, 1);
+});
+
 test('one open report is keyed by window and caller, while another caller opens another report', async t => {
   const ctx = rig(t);
   const first = ctx.subject.beginFailure({ agent: 'worker', caller: 'wash-failure', eventName: '洗脸失败', message: 'first' });
@@ -159,6 +174,98 @@ test('a configured home bridge bypasses user records and preserves the old group
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(posted, [['worker-space', '@主理鼠 @用户 原来的报告正文', true]]);
   assert.equal(ctx.pushes.length, 0);
+});
+
+const settled = async () => { for (let n = 0; n < 10; n++) await new Promise(resolve => setImmediate(resolve)); };
+
+function homeReporter(ctx, { mainAgentMention = null, humanMention = null, reportGroup = async () => {} } = {}) {
+  const posted = [];
+  const report = createHomeFailureReporter({
+    manager: ctx.subject.manager, mainAgent: ctx.subject.mainAgent, userReports: ctx.subject,
+    homeBridge: { config: { mainAgentMention, humanMention },
+      async reportGroup(...args) { posted.push(args); return reportGroup(...args); } },
+  });
+  ctx.windows.get('worker').workspaceIdentity = { id: 'worker-space' };
+  ctx.windows.get('main-side').workspaceIdentity = { id: 'main-space' };
+  return { report, posted };
+}
+
+const localReports = ctx => ctx.subject.list().filter(item => item.kind === 'report');
+
+test('home bridge: a report with no main agent and nobody to mention becomes a local user report', async t => {
+  const ctx = rig(t, { mainProblem: 'missing' });
+  const { report, posted } = homeReporter(ctx);
+  await report('worker', '没人收的报告', { eventName: '看门狗放弃' });
+  await settled();
+  assert.deepEqual(posted, []);
+  assert.equal(localReports(ctx).length, 1);
+  assert.equal(ctx.pushes.length, 1, 'configured phone push follows the local report');
+  assert.equal(ctx.deliveries.length, 0);
+});
+
+test('home bridge: the main agent skipping its own workspace keeps the report locally', async t => {
+  const ctx = rig(t);
+  const { report, posted } = homeReporter(ctx, { mainAgentMention: '主理鼠', humanMention: '用户' });
+  await report('main-side', '主 agent 自己那块出事', { caller: 'gave-up-report', skipOwn: 'workspace', eventName: '看门狗放弃' });
+  await settled();
+  assert.deepEqual(posted, []);
+  assert.equal(ctx.deliveries.length, 0);
+  assert.equal(localReports(ctx).length, 1);
+});
+
+test('home bridge: a failed main-agent delivery is kept locally and never delivered a second time', async t => {
+  const ctx = rig(t);
+  ctx.subject.manager.sendBackgroundMessage = async (...args) => {
+    ctx.deliveries.push(args);
+    throw Object.assign(new Error('queue closed'), { code: 'QUEUE_CLOSED' });
+  };
+  const { report, posted } = homeReporter(ctx, { humanMention: '用户' });
+  await report('worker', '递不进去的报告', { eventName: '看门狗放弃' });
+  await settled();
+  assert.deepEqual(posted, []);
+  assert.equal(ctx.deliveries.length, 1, 'the main agent is asked once only');
+  assert.equal(localReports(ctx).length, 1);
+  assert.equal(ctx.pushes.length, 1);
+});
+
+test('home bridge: a group post that fails is kept locally', async t => {
+  const ctx = rig(t, { mainProblem: 'missing' });
+  const { report, posted } = homeReporter(ctx, { mainAgentMention: '主理鼠',
+    reportGroup: async () => { throw Object.assign(new Error('bridge down'), { code: 'ECONNREFUSED' }); } });
+  await report('worker', '群里没发出去的报告', { eventName: '看门狗放弃' });
+  await settled();
+  assert.equal(posted.length, 1);
+  assert.equal(localReports(ctx).length, 1);
+});
+
+test('home bridge: a main-agent turn that started counts as delivered even if that turn fails later', async t => {
+  const ctx = rig(t);
+  ctx.subject.manager.sendBackgroundMessage = async (...args) => {
+    ctx.deliveries.push(args);
+    args[2].onStart('main-session');
+    throw new Error('the main agent turn failed afterwards');
+  };
+  const { report } = homeReporter(ctx);
+  await report('worker', '主 agent 读到了的报告', { eventName: '看门狗放弃' });
+  await settled();
+  assert.equal(ctx.deliveries.length, 1);
+  assert.equal(localReports(ctx).length, 0);
+  assert.equal(ctx.pushes.length, 0);
+});
+
+test('home bridge: a report the main agent received or the group got adds no local report', async t => {
+  const delivered = rig(t);
+  await homeReporter(delivered).report('worker', '主 agent 收到的报告', { eventName: '看门狗放弃' });
+  const grouped = rig(t, { mainProblem: 'missing' });
+  const { report, posted } = homeReporter(grouped, { mainAgentMention: '主理鼠' });
+  await report('worker', '群里收到的报告', { eventName: '看门狗放弃' });
+  await settled();
+  assert.equal(delivered.deliveries.length, 1);
+  assert.equal(posted.length, 1);
+  for (const ctx of [delivered, grouped]) {
+    assert.equal(localReports(ctx).length, 0);
+    assert.equal(ctx.pushes.length, 0);
+  }
 });
 
 test('reports nobody can close push every time and are closed once pushed', async t => {

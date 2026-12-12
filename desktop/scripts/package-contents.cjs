@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const asar = require('@electron/asar');
+const nativeBinary = require('./native-binary.cjs');
 const { version } = require('../../package.json');
 
 // 打 asar 以后 <resources>/app 这个目录不存在：Electron 那一半在 app.asar 里，后台那一半在
@@ -67,6 +68,15 @@ function checkNotices(layout) {
   }
 }
 
+const NOTCH_HELPER = 'desktop/notch/dist/MousecrewNotch';
+
+function checkNotchHelper(layout) {
+  const file = path.join(layout.unpacked, NOTCH_HELPER);
+  assert.ok(fs.existsSync(file), `Missing unpacked notch helper: ${NOTCH_HELPER}`);
+  assert.ok(fs.statSync(file).mode & 0o111, 'The notch helper must be executable.');
+  assert.deepEqual(nativeBinary(file), { platform: 'darwin', arches: ['arm64'] }, 'The notch helper must be an arm64 Mach-O.');
+}
+
 function packageContents({ resources, runtime, stage, platform, arch }) {
   checkUpdateFeed(resources);
   const layout = runtimeLayout(runtime);
@@ -117,6 +127,7 @@ function packageContents({ resources, runtime, stage, platform, arch }) {
   const prebuilds = path.join(dependencies, 'node-pty/prebuilds');
   assert.deepEqual(layout.list(prebuilds), [`${platform}-${arch}`], 'node-pty must contain only the target prebuild.');
   if (platform === 'darwin') assert.ok(layout.mode(path.join(prebuilds, `${platform}-${arch}`, 'spawn-helper')) & 0o111, 'Mac spawn-helper must be executable.');
+  if (platform === 'darwin') checkNotchHelper(layout);
   if (platform === 'win32') {
     for (const entry of ['conpty/conpty.dll', 'conpty/OpenConsole.exe']) {
       assert.ok(layout.exists(path.join(prebuilds, `${platform}-${arch}`, entry)), `node-pty must ship ${entry}; the Windows terminal loads it from beside the .node file.`);

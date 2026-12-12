@@ -39,6 +39,7 @@
 
 ### 门口
 
+- src/lib/read-view-guard.js
 - src/lib/human-review-hold-response.js
 - src/lib/mouse-replacement.js
 - src/lib/order-window-guard.js
@@ -76,6 +77,8 @@
 - src/lib/dm-message-writer.js
 - src/lib/RoundBoundaryRecorder.js
 - src/routes/window-avatar.js
+- src/routes/window-call-background.js
+- src/routes/calls.js
 - src/routes/worktree-sweep.js
 - src/routes/background-tasks.js
 - src/routes/conversation-flow.js
@@ -99,6 +102,7 @@
 - src/routes/memory.js
 - src/routes/external-memory.js
 - src/routes/memory-vector-settings.js
+- src/routes/voice.js
 - src/routes/login.js
 - src/routes/logs.js
 - src/routes/asks.js
@@ -125,10 +129,30 @@
 - src/routes/workspaces.js
 - src/routes/workspace-docs.js
 - src/routes/workspace-hooks.js
+- src/ws/upgrades.js
 - src/server.js
 
 ### 小机的工具口
 
+- src/lib/mountAgentMcp.js
+- src/lib/external-mcp-mount.js
+- src/lib/external-mcp-import.js
+- src/lib/external-mcp-entry.js
+- src/lib/external-mcp-failure.js
+- src/lib/ExternalMcpStore.js
+- src/lib/ExternalMcpCommandTransport.js
+- src/lib/ExternalMcpToolTransport.js
+- src/lib/ExternalMcpClient.js
+- src/lib/ExternalMcpUrlClient.js
+- src/lib/ExternalMcpHub.js
+- src/lib/ExternalMcpAuthorization.js
+- src/lib/ExternalMcpTokens.js
+- src/lib/external-mcp-oauth-protocol.js
+- src/oauth-site/oauth/client.json
+- src/routes/external-mcp-authorization.js
+- src/routes/external-mcp-settings.js
+- src/routes/external-mcp.js
+- src/routes/background-mcp.js
 - src/lib/BrowserCommandClient.js
 - src/lib/BrowserMcp.js
 - src/lib/crew-status-view.js
@@ -145,6 +169,25 @@
 - src/routes/todo-mcp.js
 
 ### 外面的线
+
+- src/lib/voice-service.js
+- src/lib/elevenlabs-voices.js
+- src/lib/elevenlabs-speaker.js
+- src/lib/speech-text.js
+- src/lib/voice-segment.js
+- src/lib/workspace-voice.js
+- src/lib/voice-listener.js
+- src/lib/elevenlabs.js
+- src/lib/minimax.js
+- src/lib/minimax-voices.js
+- src/lib/minimax-speaker.js
+- src/lib/voice-providers.js
+- src/lib/call-tickets.js
+- src/lib/calls.js
+- src/lib/call-session.js
+- src/lib/call-line.js
+- src/lib/call-voice.js
+- src/lib/call-latency.js
 
 - src/lib/home-thread-query.js
 - src/lib/home-files-sync.js
@@ -243,6 +286,7 @@
 - src/lib/user-reports.js
 - src/lib/wash-failure.js
 - src/ws/remote-bridge.js
+- src/ws/call-socket.js
 
 ### 干活的账
 
@@ -348,6 +392,7 @@
 #### 窗口起停
 
 - src/lib/agent-manager.js
+- src/lib/external-mcp-shutdown.js
 - src/lib/companion-relay-stop.js
 - src/lib/agent-runtime.js
 - src/lib/session-registration.js
@@ -365,6 +410,7 @@
 - src/lib/ready-handshake.js
 - src/lib/auto-wash.js
 - src/lib/auto-wash-scheduler.js
+- src/lib/auto-wash-pause.js
 - src/lib/background-message.js
 - src/lib/pi-background-wake.js
 - src/lib/claudeTurn.js
@@ -414,6 +460,8 @@
 
 #### 脑子那头
 
+- src/lib/runners/AppBackgroundTasks.js
+- src/lib/runners/background-signal.js
 - src/lib/external-memory.js
 - src/lib/external-memory-prompt.js
 - src/lib/citation-marker-filter.js
@@ -421,7 +469,10 @@
 - src/lib/claude-wash-reminder.js
 - src/lib/pi-session-file.js
 - src/lib/runners/acp.js
+- src/lib/runners/acp-cooldown.js
+- src/lib/runners/acp-prompt-retry.js
 - src/lib/runners/acp-error-message.js
+- src/lib/runners/acp-effort.js
 - src/lib/runners/acp-kiro-agent.js
 - src/lib/runners/acp-home.js
 - src/lib/runners/acp-kiro-workspace-hooks.js
@@ -484,6 +535,10 @@
 
 #### 登录和额度
 
+- src/lib/AcpModelCatalog.js
+- src/lib/acp-antigravity-models.js
+- src/lib/acp-kiro-catalog.js
+- src/lib/acp-kiro-models.js
 - src/lib/acp-terminal-command.js
 - src/lib/acp-login-table.js
 - src/lib/acp-providers.js
@@ -547,6 +602,7 @@
 - src/lib/resume-round.js
 - src/lib/side-threads.js
 - src/lib/side-timing.js
+- src/lib/midSessionChange.js
 - src/lib/side-window.js
 - src/lib/side-window-page.js
 - src/lib/uncollected-windows.js
@@ -592,6 +648,7 @@
 - src/lib/retract-backup-worker.js
 - src/lib/retract-traces.js
 - src/lib/session-wash.js
+- src/lib/wash-opening.js
 - src/lib/session-handoff.js
 - src/lib/brain-switch.js
 - src/lib/brain-switch-carry.js
@@ -721,6 +778,7 @@
 - src/lib/main-thread-stall-capture.js
 - src/lib/main-thread-stall-record.js
 - src/lib/main-thread-stall-policy.js
+- src/lib/startup-timing.js
 - src/lib/run-command.js
 - src/lib/logbook-retract.js
 - src/lib/machine-identity.js
@@ -761,6 +819,8 @@
 - src/lib/workspace-archive.js
 - src/lib/workspace-avatar-migration.js
 - src/lib/workspace-avatar-path.js
+- src/lib/workspace-call-background-path.js
+- src/lib/call-background-png.js
 - src/lib/workspace-companion-migration.js
 - src/lib/workspace-identity-migration.js
 - src/lib/workspace-validation.js
@@ -769,6 +829,13 @@
 - src/lib/thread-two-kinds-local.js
 - src/lib/tailnetDispatcher.js
 - src/lib/outbound-request.js
+- src/lib/voice-settings.js
+- src/lib/voice-model-files.js
+- src/lib/voice-models.js
+- src/lib/voice-process.js
+- src/lib/voice-worker.js
+- src/lib/voice-engine.js
+- src/lib/voice-tuning.js
 - src/lib/request-budget.js
 
 ## 欠账表

@@ -88,7 +88,7 @@ window.memoryFixture={calls:[],clipboardFake:true};
 const prompt='这是一份合成样张提示词：请把你记得的事一行一条列出来，原话不改，带上触发词。';
 Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.memoryFixture.copied=value===prompt;}}});
 export const devices=[{id:'local',kind:'local',name:'这台电脑',state:'ready',enabled:true,capabilities:['login']}];
-export const bridge={};
+export const bridge={onOpenVoiceSettings:()=>()=>{},};
 export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge};
 export const createDeviceClient=()=>({deviceId:'local',device:()=>devices[0],revision:()=>0,key:(...parts)=>parts.join(':'),subscribe:()=>()=>{},dispose(){},bridge,
 readGroupNames:async()=>({app:'工单群',home:'家里的群'}),

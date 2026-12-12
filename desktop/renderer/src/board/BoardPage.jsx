@@ -84,7 +84,7 @@ export default function BoardPage({
   if (layer === 'queued') crumbs.push('排队中的窗');
   if (layer === 'pending') crumbs.push('待拍板');
   const ungrouped = state.registryMode === 'local' || state.registryMode === 'readonly'
-    ? ungroupedItems(state.projects, state.counts, state.blankThreads, orders) : null;
+    ? ungroupedItems(state.projects, state.counts, orders) : null;
   const totals = boardTotals(state.projects, state.counts);
 
   return <ProjectDropZone api={api} active={active} isLocal={isLocal} bridge={bridge} canCreate={writable || projectCreate} canManage={writable} showControls={layer === 'projects'} onAdd={initial => setProjectDialog({ kind: 'create', initial })} onNotice={onNotice}>

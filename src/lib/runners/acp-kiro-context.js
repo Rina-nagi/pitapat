@@ -14,7 +14,7 @@ class KiroContext {
     this.percentage = null;
     this.login = new KiroLogin({ locator: { locate: async () => command }, execFileImpl });
     this.emit({ type: 'context', tokens: null, window: null, final: true });
-    this.reading = this.login.listModels().then(models => {
+    this.reading = this.login.listCatalog().then(models => {
       if (this.closed) return;
       this.models = models;
       this.publish();

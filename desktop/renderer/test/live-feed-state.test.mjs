@@ -126,7 +126,7 @@ function liveStore({ capabilities = ['agent-live-feed'], activeId = 'one' } = {}
     activeId: () => activeId, isAvailable: () => true, bumpVersion: noop, bumpState: noop,
     roundWrites: { current: new Map() },
     hooks: { loadHistory: id => reads.push(['history', id]), loadRounds: noop, loadTodo: noop, loadBackgroundTasks: noop, loadSessions: noop,
-      loadStatus: noop, loadWorkspaces: noop, roomReads: { invalidate: noop, invalidateRounds: noop }, readInterjections: async () => {},
+      loadStatus: noop, loadWorkspaces: noop, roomReads: { invalidate: noop, invalidateRounds: noop, resetRounds: noop }, readInterjections: async () => {},
       removeRounds: (id, ids, removal) => live.update(id, room => removeRoundMessages(room, ids, false, removal)),
       delayedHistory: noop, mergeQuota: noop, companionRelay: noop },
   });

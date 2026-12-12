@@ -76,13 +76,14 @@ test('thread watch routes enforce identity, visibility, limits, listing, and can
   for (let i = 1; i <= 4; i += 1) assert.equal((await watch(tokenA, `限额线${i}`)).status, 201);
   assert.deepEqual(await watch(tokenA, '限额线5'), { status: 409, body: { error: 'watch_limit' } });
 
-  const ownList = await call('GET', '/api/thread-watches', undefined, { token: tokenA });
+  assert.equal((await call('GET', '/api/thread-watches', undefined, { token: tokenA })).body.code, 'watches_needs_view');
+  const ownList = await call('GET', '/api/thread-watches?open=1', undefined, { token: tokenA });
   assert.equal(ownList.status, 200);
   assert.equal(ownList.body.length, 5);
   assert.equal(ownList.body.every((row) => row.owner === 'mouse-a'), true);
   assert.deepEqual(ownList.body.map((row) => row.id), [...ownList.body.map((row) => row.id)].sort((a, b) => b - a));
-  assert.deepEqual(await call('GET', '/api/thread-watches', undefined, { token: tokenB }), { status: 200, body: [] });
-  assert.equal((await call('GET', '/api/thread-watches')).body.length, 5);
+  assert.deepEqual(await call('GET', '/api/thread-watches?open=1', undefined, { token: tokenB }), { status: 200, body: [] });
+  assert.equal((await call('GET', '/api/thread-watches?open=1')).body.length, 5);
   assert.deepEqual(await call('DELETE', `/api/thread-watches/${encodeURIComponent('别名主人')}`, undefined, { token: tokenB }), {
     status: 404, body: { error: 'no_active_watch' },
   });
@@ -100,13 +101,13 @@ test('thread watch routes enforce identity, visibility, limits, listing, and can
   const code = (await call('POST', '/api/phone/codes')).body.code;
   const paired = await call('POST', '/api/phone/pair', { code, name: 'watch phone' }, { token: null });
   const phoneToken = paired.body.token;
-  assert.deepEqual(await call('GET', '/api/thread-watches', undefined, { token: phoneToken }), {
+  assert.deepEqual(await call('GET', '/api/thread-watches?open=1', undefined, { token: phoneToken }), {
     status: 403, body: { error: 'forbidden' },
   });
   assert.deepEqual(await call('DELETE', `/api/thread-watches/${encodeURIComponent('空 格·中文')}`, undefined, { token: phoneToken }), {
     status: 403, body: { error: 'forbidden' },
   });
-  assert.equal((await call('GET', '/api/thread-watches')).body.length, 7);
+  assert.equal((await call('GET', '/api/thread-watches?open=1')).body.length, 7);
   const removed = await call('DELETE', `/api/thread-watches/${encodeURIComponent('空 格·中文')}`);
   assert.deepEqual({ status: removed.status, state: removed.body.state, why: removed.body.ended_why }, {
     status: 200, state: 'stopped', why: 'unwatched',
@@ -115,8 +116,8 @@ test('thread watch routes enforce identity, visibility, limits, listing, and can
     .split('\n').filter(Boolean).map((line) => JSON.parse(line))
     .filter((line) => line.kind === 'thread-watch');
   assert.equal(watchLogs.some((line) => line.text.includes('盯梢停了：线「空 格·中文」（unwatched）')), true);
-  const afterDelete = await call('GET', '/api/thread-watches');
-  assert.equal(afterDelete.body.find((row) => row.thread === '空 格·中文').state, 'stopped');
+  const afterDelete = await call('GET', '/api/thread-watches?ended=1&limit=20');
+  assert.equal(afterDelete.body.watches.find((row) => row.thread === '空 格·中文').state, 'stopped');
 
   const external = await call('POST', '/api/agent/main-a/chat', { message: 'watch injection', delivery: 'watch' });
   assert.deepEqual(external, {

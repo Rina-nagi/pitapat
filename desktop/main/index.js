@@ -1,19 +1,30 @@
 const path = require('node:path');
+const fs = require('node:fs/promises');
+const { spawn } = require('node:child_process');
 const identity = require('./AppIdentity');
 const AppUpdates = require('./AppUpdates');
 const AppLoginItem = require('./AppLoginItem');
 const registerAppSettingsHandlers = require('./registerAppSettingsHandlers');
+const registerCallHandlers = require('./registerCallHandlers');
+const registerProfileHandlers = require('./registerProfileHandlers');
+const openMicrophoneSettings = require('./openMicrophoneSettings');
+const microphoneAccess = require('./microphoneAccess');
 const prepareUserDataDirectory = require('./prepareUserDataDirectory');
-const { app, dialog, ipcMain, Menu, net, shell, WebContentsView } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, net, shell, systemPreferences, WebContentsView } = require('electron');
 const appInstallVersion = require('./appInstallVersion');
 const AvatarImageConverter = require('./AvatarImageConverter');
 const BrowserController = require('./BrowserController');
+const CallCapsule = require('./CallCapsule');
+const CallMini = require('./CallMini');
+const CallNotch = require('./CallNotch');
+const CallWindow = require('./CallWindow');
 const browserIpc = require('./browserIpc');
 const buildMenu = require('./buildMenu');
 const buildCompressPrompt = require('../../kit/import/buildCompressPrompt');
 const ClaudeCompressor = require('./ClaudeCompressor');
 const ClaudeExecutable = require('./ClaudeExecutable');
 const DeviceLoginLink = require('./DeviceLoginLink');
+const registerLoginLinkHandlers = require('./registerLoginLinkHandlers');
 const DeviceRegistry = require('./DeviceRegistry');
 const DeviceService = require('./DeviceService');
 const ImportService = require('./ImportService');
@@ -46,6 +57,7 @@ let terminals;
 let phoneServe;
 let phoneDoor;
 let hub;
+let callWindow;
 let memberSync;
 let memberOffer;
 let removeMemberStatus;
@@ -175,6 +187,7 @@ function startApplication() {
       mainWindow: () => server.window,
       sendEvent: (deviceList) => {
         phoneDoor?.changed(deviceList);
+        callWindow?.devicesChanged(deviceList);
         if (server.window && !server.window.isDestroyed()) {
           server.window.webContents.send('devices:event', deviceList);
         }
@@ -265,9 +278,9 @@ function startApplication() {
     ipcMain.handle('device-link:leave', linkHandler(() => deviceLink.leave()));
     const conversationExport = new ConversationExport({ dialog, connection: () => server.connection(), mainWindow: () => server.window });
     ipcMain.handle('conversation:export', (event, input) => conversationExport.export(event, input));
-    ipcMain.handle('import:pick-file', () => imports.pickImportFile());
-    ipcMain.handle('import:list-web', (_event, filePath, cursor) => (
-      imports.listWebConversations(filePath, cursor)
+    ipcMain.handle('import:pick-files', () => imports.pickImportFiles());
+    ipcMain.handle('import:list-web', (_event, filePaths, cursor) => (
+      imports.listWebConversations(filePaths, cursor)
     ));
     ipcMain.handle('import:list-cli', (_event, source, windowId, cursor) => (
       imports.listCliSessions(source, windowId, cursor)
@@ -275,9 +288,7 @@ function startApplication() {
     ipcMain.handle('import:plan', (_event, args) => imports.planImport(args));
     ipcMain.handle('import:conversation', (_event, args) => imports.importConversation(args));
     ipcMain.handle('import:cancel-compression', () => imports.cancelCompression());
-    ipcMain.handle('login:open-device-link', deviceHandler((event, deviceId, url) => (
-      deviceLoginLink.open(event, deviceId, url)
-    )));
+    registerLoginLinkHandlers({ ipcMain, deviceHandler, link: deviceLoginLink });
     ipcMain.handle('app:focus-main-window', focusMainWindow);
     ipcMain.handle('login:pick-directory', async (_event, defaultPath) => {
       const result = await dialog.showOpenDialog(server.window, {
@@ -298,20 +309,13 @@ function startApplication() {
     });
     const avatarImageConverter = new AvatarImageConverter();
     ipcMain.handle('avatar:convert-image', (_event, bytes, maxEdge) => avatarImageConverter.convert(bytes, maxEdge));
-    const profileChanged = action => (...args) => {
-      const result = action(...args);
-      if (result?.ok !== false && server.window && !server.window.isDestroyed()) server.window.webContents.send('profile:changed');
-      return result;
-    };
-    ipcMain.handle('profile:get', () => profile.getProfile());
-    ipcMain.handle('profile:set-name', profileChanged((_event, name) => profile.setProfileName(name)));
-    ipcMain.handle('profile:set-avatar', profileChanged((_event, bytes) => profile.setProfileAvatar(bytes)));
-    ipcMain.handle('profile:clear-avatar', profileChanged(() => profile.clearProfileAvatar()));
-    ipcMain.handle('profile:get-sidebar', () => profile.getSidebarProfile());
-    ipcMain.handle('profile:set-sidebar-name', profileChanged((_event, name) => profile.setSidebarName(name)));
-    ipcMain.handle('profile:set-sidebar-avatar', profileChanged((_event, bytes) => profile.setSidebarAvatar(bytes)));
-    ipcMain.handle('profile:clear-sidebar-avatar', profileChanged(() => profile.clearSidebarAvatar()));
-    ipcMain.handle('profile:set-sync', profileChanged((_event, synced) => profile.setProfileSync(synced)));
+    registerProfileHandlers({ ipcMain, profile, mainWindow: () => server.window });
+    callWindow = new CallWindow({ mini: new CallMini({ app, focusedWindow: () => BrowserWindow.getFocusedWindow(),
+      openNotch: (_main, handlers) => CallNotch.launch({ ...handlers, platform: process.platform, executable: CallNotch.EXECUTABLE, spawn }),
+      openCapsule: (mainWindow, handlers) => new CallCapsule({ mainWindow, page: 'call.html', ...handlers }) }) });
+    registerCallHandlers({ ipcMain, devices, callWindow, mainWindow: () => server.window, focusMainWindow, dialog, fs,
+      openMicrophoneSettings: () => openMicrophoneSettings({ platform: process.platform, shell, spawn }),
+      microphoneAccess: () => microphoneAccess({ platform: process.platform, systemPreferences }) });
     ipcMain.handle('phone-serve:status', () => phoneServe.status());
     ipcMain.handle('phone-serve:enable', () => phoneServe.enable());
     ipcMain.handle('kimi-cu:install', () => kimiCuInstaller.install());
@@ -333,7 +337,7 @@ function startApplication() {
       terminals.resize(event, id, cols, rows)
     )));
     ipcMain.handle('terminal:close', terminalHandler((event, id) => terminals.close(event, id)));
-    Menu.setApplicationMenu(buildMenu(server));
+    Menu.setApplicationMenu(buildMenu(server, callWindow));
     try {
       await server.prepare();
       server.launch();
@@ -381,6 +385,7 @@ function startApplication() {
     browser?.destroy();
     quitCleanup = Promise.all([
       Promise.resolve(stopping),
+      Promise.resolve(callWindow?.hangUp()),
       Promise.resolve(terminals?.destroy?.()),
       Promise.resolve(memberSync?.destroy?.()).then(() => hub?.destroy?.()).then(() => devices?.destroy?.()),
     ]).finally(() => {

@@ -5,6 +5,8 @@ import './tooltip.css';
 const after = (theirs, own) => event => { theirs?.(event); own(event); };
 const within = (value, low, high) => Math.max(low, Math.min(value, high));
 let hideShown = null;
+// 手机页手指模式下 WebKit 会把脚本挪过来的焦点（开关弹层）也算成可见焦点，那时不弹。
+export const shownFocus = ':focus-visible:not(:root[data-mobile-input=pointer] *)';
 
 function place(tip, anchor, side) {
   const style = getComputedStyle(tip);
@@ -62,7 +64,7 @@ export function useTooltip(side = 'below') {
       }),
       onPointerLeave: after(props.onPointerLeave, hide),
       onPointerDown: after(props.onPointerDown, hide),
-      onFocus: after(props.onFocus, event => { if (event.target.matches(':focus-visible')) show(event.currentTarget); }),
+      onFocus: after(props.onFocus, event => { if (event.target.matches(shownFocus)) show(event.currentTarget); }),
       onBlur: after(props.onBlur, hide),
       onKeyDown: after(props.onKeyDown, event => { if (event.key === 'Escape') hide(); }),
     }),

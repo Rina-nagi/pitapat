@@ -134,8 +134,12 @@ test('refused migration: thread writes get one 400, reads work, other paths unaf
   }
 
   // ---- reads still work ----
-  const list = await call('GET', '/api/threads');
+  const whole = await call('GET', '/api/threads');
+  assert.equal(whole.status, 400);
+  assert.equal(whole.body.code, 'list_needs_page');
+  const list = await call('GET', '/api/threads?limit=50');
   assert.equal(list.status, 200);
+  assert.deepEqual(list.body.threads.map(row => row.name).sort(), ['dangling', 'done-old']);
   const detail = await call('GET', '/api/threads/done-old');
   assert.equal(detail.status, 200, JSON.stringify(detail.body));
   const detailRow = detail.body?.data ?? detail.body?.thread ?? detail.body;

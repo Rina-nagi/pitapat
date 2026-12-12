@@ -42,6 +42,7 @@
   "status": ["看大家", "在干嘛", "窗口状态"],
   "brain_list": ["脑子", "模型", "计费"],
   "workspace_brain_set": ["工作区脑子", "默认模型"],
+  "workspace_voice_set": ["设成我的声音", "声音", "音色", "11lab", "ElevenLabs", "MiniMax", "voice"],
   "side_window_open": ["副窗", "开副窗"],
   "main_window_open": ["主窗", "开主窗"],
   "main_window_message": ["递话", "副窗", "主窗"],

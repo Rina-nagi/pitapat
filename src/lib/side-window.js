@@ -18,6 +18,7 @@ const { metadata: handoffMetadata, replaceWithHeader } = require('./handoff-file
 const { buildIdentity, mouseNameOf } = require('./identity');
 const { windowBrain } = require('./order-brain');
 const { pickSides, collectedPage, collectedCount, collectedClock } = require('./side-window-page');
+const midSessionChange = require('./midSessionChange');
 
 const SIDE_IDLE_MS = 60 * 60 * 1000;
 const COLLECT_TIMEOUT_MS = 5 * 60 * 1000;
@@ -35,10 +36,27 @@ function homeIdFor(parentHomeId, windowId) {
   return `${parentHomeId}-s${windowId.replaceAll('-', '').slice(0, 8)}`;
 }
 
+function suffixedMainId(baseId, windowId) {
+  const suffix = `-m${createHash('sha256').update(windowId, 'utf8').digest('hex').slice(0, 8)}`;
+  return `${baseId.slice(0, 64 - suffix.length)}${suffix}`;
+}
+
 function mainHomeIdentityFor(homeIdentity, windowId, mains) {
   if (!mains.some(window => window.homeIdentity?.id === homeIdentity.id)) return { ...homeIdentity };
-  const suffix = `-m${createHash('sha256').update(windowId, 'utf8').digest('hex').slice(0, 8)}`;
-  return { id: `${homeIdentity.id.slice(0, 64 - suffix.length)}${suffix}`, aliases: [] };
+  return { id: suffixedMainId(homeIdentity.id, windowId), aliases: [] };
+}
+
+// The address `window` gets under workspace identity `to`, when its current
+// one is exactly what the formulas above derive from `from`; null for any other
+// address (typed by hand, or derived under some earlier identity).
+function rederivedHomeIdentity(window, from, to) {
+  const id = window.homeIdentity?.id;
+  if (!id || !from?.id || !to?.id) return null;
+  if (window.side) {
+    return id === homeIdFor(from.id, window.id) ? { ...window.homeIdentity, id: homeIdFor(to.id, window.id) } : null;
+  }
+  if (id === from.id) return { ...to };
+  return id === suffixedMainId(from.id, window.id) ? { id: suffixedMainId(to.id, window.id), aliases: [] } : null;
 }
 
 function rawOf(roster, id) {
@@ -102,8 +120,6 @@ async function briefingContext(threads, { parent, branchThread, parentThread, si
     groupReplyHint,
   };
 }
-
-function midSessionChange(rt) { return !!rt?.sessionChangeActive && !rt.sessionChangeIsGreeting; }
 
 function withTimeout(work, timeoutMs) {
   let timer;
@@ -439,4 +455,6 @@ function createSideWindows({ manager, rosterStore, store, homeBridge, logbook,
   };
 }
 
-module.exports = { createSideWindows, sideDisplayName, homeIdFor, mainHomeIdentityFor, SIDE_IDLE_MS, briefingContext };
+module.exports = {
+  createSideWindows, sideDisplayName, homeIdFor, mainHomeIdentityFor, rederivedHomeIdentity, SIDE_IDLE_MS, briefingContext,
+};

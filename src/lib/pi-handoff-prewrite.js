@@ -12,6 +12,8 @@ const { compactBlocks } = require('./session-index');
 const { collectPending } = require('./compact-thread-log');
 const { metadata: handoffMetadata, writeWithHeader } = require('./handoff-file');
 const { fixPrompt, loadPrompt, validate } = require('./pi-handoff-content');
+const { sessionStaleReason } = require('./session-handoff');
+const readSessionTail = require('../../kit/import/readSessionTail');
 const {
   WORK_APPROVAL_POLICY,
   READ_ONLY_APPROVAL_POLICY,
@@ -40,6 +42,7 @@ class PiHandoffPrewrite extends HandoffPrewrite {
     this.diagnostics = new PiHandoffDiagnostics();
     this.threadRowsTimeoutMs = deps.threadRowsTimeoutMs ?? THREAD_ROWS_TIMEOUT_MS;
     this.forkSource = deps.forkSource || new PiHandoffForkSource({ fs: this.fs });
+    this.readSessionTail = deps.readSessionTail || readSessionTail;
   }
 
   privateRoot(cfg) {
@@ -132,6 +135,10 @@ class PiHandoffPrewrite extends HandoffPrewrite {
     if (status.sessionId !== record.sessionId) return '会话已变';
     if (status.compactions !== record.compactions) return '分叉后发生过压缩';
     return null;
+  }
+
+  staleReason(_runtime, record) {
+    return sessionStaleReason({ fsImpl: this.fs, config: this.cfg, record, read: this.readSessionTail });
   }
 
   retainFailureRecord(record) {

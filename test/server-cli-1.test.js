@@ -84,6 +84,7 @@ test('run provisions one data directory, serves immediately, refuses a second ow
 
   const firstExit = await first.stop();
   assert.equal(firstExit.code, 0, firstExit.stderr);
+  assert.doesNotMatch(firstExit.stderr, /MaxListenersExceededWarning/);
   assert.equal(fs.existsSync(path.join(dataDir, 'server.json')), false);
   assert.equal(fs.readFileSync(failureFile(dataDir), 'utf8'), previousFailure);
 
@@ -96,6 +97,7 @@ test('run provisions one data directory, serves immediately, refuses a second ow
   assert.equal(fs.statSync(tokenFile).mtimeMs, tokenMtime);
   const secondExit = await second.stop();
   assert.equal(secondExit.code, 0, secondExit.stderr);
+  assert.doesNotMatch(secondExit.stderr, /MaxListenersExceededWarning/);
   assert.equal(fs.existsSync(failureFile(dataDir)), false);
 });
 

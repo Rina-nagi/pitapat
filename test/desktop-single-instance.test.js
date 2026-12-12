@@ -70,6 +70,11 @@ function runMain({ lock, platform = 'darwin', prepare = 'ok', packaged = false }
       if (name === './DeviceService') return class extends Inert { hubDevices() { return []; } setLinkService() {} setMemberKeyStore() {} };
       if (name === './DeviceLinkService') return class extends Inert { setMemberOffer() {} };
       if (name === './registerDeviceHandlers') return require('../desktop/main/registerDeviceHandlers');
+      if (name === './registerProfileHandlers') return require('../desktop/main/registerProfileHandlers');
+      if (name === './registerCallHandlers') return require('../desktop/main/registerCallHandlers');
+      if (name === './openMicrophoneSettings') return require('../desktop/main/openMicrophoneSettings');
+      if (name === './registerLoginLinkHandlers') return require('../desktop/main/registerLoginLinkHandlers');
+      if (name === './CallWindow') return class { devicesChanged() {} hangUp() {} };
       if (name === './RemotePhoneDoor') return class extends Inert { changed() {} };
       if (name === './buildMenu') return () => [];
       if (name === './prepareUserDataDirectory') {

@@ -2,19 +2,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const claudeHome = require('../../kit/import/claudeHome');
 const codexHome = require('../../kit/import/codexHome');
-const readClaudeWebExport = require('../../kit/import/readClaudeWebExport');
+const readWebExport = require('../../kit/import/readWebExport');
+const readWebExportConversation = require('../../kit/import/readWebExportConversation');
 const readClaudeCodeConversation = require('../../kit/import/readClaudeCodeConversation');
 const readCodexConversation = require('../../kit/import/readCodexConversation');
 const readPiConversation = require('../../kit/import/readPiConversation');
 const listClaudeCodeSessions = require('../../kit/import/listClaudeCodeSessions');
 const listCodexSessions = require('../../kit/import/listCodexSessions');
 const listPiSessions = require('../../kit/import/listPiSessions');
-const flattenClaudeWebConversation = require('../../kit/import/flattenClaudeWebConversation');
 const planImport = require('../../kit/import/planImport');
 const chunkCompressionMessages = require('../../kit/import/chunkCompressionMessages');
 const toPiSession = require('../../kit/import/toPiSession');
 const toClaudeCodeSession = require('../../kit/import/toClaudeCodeSession');
 const compressChunks = require('./compressChunks');
+const WebExportFiles = require('./WebExportFiles');
 
 const PAGE_SIZE = 10;
 const SOURCES = ['web', 'claude-code', 'codex', 'pi'];
@@ -24,31 +25,27 @@ const READERS = {
   pi: readPiConversation,
 };
 const DEFAULT_KIT = {
-  readClaudeWebExport,
+  readWebExport,
+  readWebExportConversation,
   listClaudeCodeSessions,
   listCodexSessions,
   listPiSessions,
-  flattenClaudeWebConversation,
   planImport,
   chunkCompressionMessages,
   toPiSession,
   toClaudeCodeSession,
 };
 
-function sliceConversation(handle, { start, end }) {
-  const bytes = Buffer.alloc(end - start);
-  fs.readSync(handle, bytes, 0, bytes.length, start);
-  try {
-    return JSON.parse(bytes.toString('utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function nonEmptyString(value, name) {
   if (typeof value !== 'string' || !value.trim()) {
     throw new TypeError(`${name} must be a non-empty string`);
   }
+  return value;
+}
+
+function nonEmptyPaths(value) {
+  if (!Array.isArray(value) || value.length === 0) throw new TypeError('filePaths must be a non-empty array');
+  value.forEach((filePath) => nonEmptyString(filePath, 'filePaths entry'));
   return value;
 }
 
@@ -128,7 +125,7 @@ class ImportService {
     this.piCompressor = piCompressor;
     this.sendEvent = sendEvent;
     this.activeCompression = null;
-    this.exportSummary = null;
+    this.webFiles = new WebExportFiles(kit);
   }
 
   async _request(method, route, body) {
@@ -160,22 +157,6 @@ class ImportService {
   async _window(windowId) {
     const id = nonEmptyString(windowId, 'windowId');
     return this._request('GET', `/api/agents/${encodeURIComponent(id)}/seat`);
-  }
-
-  _webConversation(filePath, uuid) {
-    nonEmptyString(filePath, 'filePath');
-    nonEmptyString(uuid, 'uuid');
-    const conversation = this._withExport(filePath, (handle) => {
-      const range = this._exportSummary(filePath, handle).ranges.get(uuid);
-      if (!range) throw new Error(`在所选导出文件中找不到会话 ${uuid}。`);
-      const sliced = sliceConversation(handle, range);
-      if (sliced?.uuid === uuid) return sliced;
-      throw new Error('所选导出文件刚刚变过，请重新选一次这条会话。');
-    });
-    return {
-      title: typeof conversation.name === 'string' ? conversation.name : null,
-      messages: this.kit.flattenClaudeWebConversation(conversation),
-    };
   }
 
   _unsupported(message) {
@@ -215,40 +196,31 @@ class ImportService {
     return { ok: true, sessionId: result.sessionId };
   }
 
-  async pickImportFile() {
+  async pickImportFiles() {
     const result = await this.dialog.showOpenDialog({
       title: '导入对话',
-      properties: ['openFile'],
-      filters: [{ name: 'JSON files', extensions: ['json'] }],
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: '聊天记录', extensions: ['json', 'jsonl', 'md', 'markdown', 'txt'] }],
     });
-    return result.canceled ? null : (result.filePaths[0] || null);
+    return result.canceled || result.filePaths.length === 0 ? null : result.filePaths;
   }
 
-  _withExport(filePath, use) {
-    const handle = fs.openSync(filePath, 'r');
-    try {
-      return use(handle);
-    } finally {
-      fs.closeSync(handle);
-    }
-  }
-
-  _exportSummary(filePath, handle) {
-    const stat = fs.fstatSync(handle);
-    const key = [filePath, stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join('\u0000');
-    if (this.exportSummary?.key === key) return this.exportSummary;
-    const summary = this.kit.readClaudeWebExport(handle);
-    this.exportSummary = { key, total: summary.total, items: summary.items, ranges: summary.ranges };
-    return this.exportSummary;
-  }
-
-  listWebConversations(filePath, cursor = null) {
-    nonEmptyString(filePath, 'filePath');
-    const { total, items } = this._withExport(filePath, (handle) => this._exportSummary(filePath, handle));
+  listWebConversations(filePaths, cursor = null) {
+    const listed = this.webFiles.list(nonEmptyPaths(filePaths));
+    if (listed.unsupported) return this._unsupported(`「${listed.unsupported}」这个文件的格式还不支持。`);
     const start = webCursor(cursor);
+    const total = listed.rows.length;
     return {
       total,
-      items: items.slice(start, start + PAGE_SIZE),
+      items: listed.rows.slice(start, start + PAGE_SIZE).map((row) => ({
+        uuid: row.uuid,
+        filePath: row.filePath,
+        title: row.title,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        messageCount: row.messageCount,
+        estimatedTokens: row.estimatedTokens,
+      })),
       nextCursor: start + PAGE_SIZE < total ? start + PAGE_SIZE : null,
     };
   }
@@ -321,7 +293,10 @@ class ImportService {
 
   async _readSource(args) {
     if (args.source === 'web') {
-      const { title, messages } = this._webConversation(args.filePath, args.uuid);
+      const { title, messages } = this.webFiles.conversation(
+        nonEmptyString(args.filePath, 'filePath'),
+        nonEmptyString(args.uuid, 'uuid'),
+      );
       return { title, messages, skipped: {} };
     }
     if (args.title !== undefined && args.title !== null && typeof args.title !== 'string') {

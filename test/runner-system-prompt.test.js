@@ -117,8 +117,10 @@ for (const userState of ['missing', 'empty', 'ready']) {
       assert.deepEqual(pi.append, [generatedManualPath(state.cfg), ...MANUAL_BY_MODE[COMPACT_KIND.WORK]]);
       assert.equal(fs.readFileSync(pi.append[0], 'utf8'), joinedSections([commonHabits(false), residentManual(false)]),
         'Pi 追加段第一格是不提 CLAUDE.md 的那一版习惯和常驻手册');
-      assert.equal(buildAcpSystemPrompt(state.cfg),
-        joinedSections([...persona, commonHabits(false), residentManual(false), ...attachedManual()]), 'ACP 不带第三段');
+      const expected = joinedSections([...persona, commonHabits(false), residentManual(false), ...attachedManual()]);
+      const acp = buildAcpSystemPrompt(state.cfg);
+      assert.equal(acp.slice(0, expected.length), expected, 'ACP 不带第三段');
+      assert.match(acp.slice(expected.length), /^\n\n长时间或可能长静默的命令用 App 的 background_run；[^\n]+$/);
     });
   }
 }
@@ -229,7 +231,7 @@ for (const row of [
     const acp = buildAcpSystemPrompt(state.cfg);
     assert.equal(acp.includes('A-WORK'), row.piAgents, 'ACP 接上非空的 AGENTS.md');
     assert.equal(acp.includes('C-USER'), false, 'ACP 不接 CLAUDE.md');
-    if (row.piAgents) assert.ok(acp.endsWith('A-WORK'), 'AGENTS.md 接在最后');
+    if (row.piAgents) assertOrder(acp, ['A-WORK', '长时间或可能长静默的命令用 App 的 background_run']);
 
     for (const [name, original] of before) {
       const file = path.join(state.workDir, name);

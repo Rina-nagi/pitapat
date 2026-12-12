@@ -16,7 +16,7 @@ async function authorizeLoginWindow({ pi, claude, acp, windowStartup }, args, { 
     if (!status.loggedIn) {
       throw acpError(`${name} 没登录，请先在终端登录，再重新读取登录状态。`, 'acp_not_logged_in', provider);
     }
-    if ((options.model || args.modelId) && !(await owner.listModels()).some(item => item.id === (options.model || args.modelId))) {
+    if ((options.model || args.modelId) && !owner.acceptsModel?.(options.model || args.modelId) && !(await owner.listModels()).some(item => item.id === (options.model || args.modelId))) {
       throw Object.assign(new TypeError(`${name} 没有这个型号，请重新读取型号清单。`), { code: 'acp_model_unknown', provider });
     }
     return { runner, ...windowRequestFor(runner, { provider, model: options.model || args.modelId }, { login: { acpWindowStartup: windowStartup } }) };

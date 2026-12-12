@@ -23,6 +23,7 @@ const GLOBALS = new Set([
   'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'getComputedStyle', 'matchMedia',
   'ResizeObserver', 'MutationObserver', 'IntersectionObserver', 'Image', 'ImageData', 'createImageBitmap', 'OffscreenCanvas',
   'Node', 'Element', 'HTMLElement', 'DOMParser', 'Range', 'NodeFilter', 'Highlight', 'CSS', 'CSSStyleSheet', 'alert', 'confirm', 'prompt', 'clients', 'registration',
+  'AudioContext', 'AudioWorkletNode', 'AudioWorkletProcessor', 'sampleRate', 'registerProcessor',
 ]);
 
 const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);

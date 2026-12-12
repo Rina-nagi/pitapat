@@ -2,7 +2,7 @@ const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const MOBILE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://*.ts.net:*; manifest-src 'self'; worker-src 'self'; frame-src 'self' https://*.ts.net:*; frame-ancestors 'none'";
+const MOBILE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://*.ts.net:* wss://*.ts.net:*; manifest-src 'self'; worker-src 'self'; frame-src 'self' https://*.ts.net:*; frame-ancestors 'none'";
 const CONTENT_TYPES = Object.freeze({
   '.css': 'text/css',
   '.html': 'text/html',

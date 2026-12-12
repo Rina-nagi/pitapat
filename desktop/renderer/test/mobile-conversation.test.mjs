@@ -10,11 +10,12 @@ import vm from 'node:vm';
 import { controlNodes as nodes, controlReact } from './control-fixture.mjs';
 import { applyAgentEvent } from '../src/messages.js';
 import { themeEnvironment } from './theme-environment.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const text = node => typeof node === 'string' || typeof node === 'number' ? String(node) : React.Children.toArray(node?.props?.children).map(text).join('');
 const codes = new Map();
 async function component(file, environment = {}) {
-  if (!codes.has(file)) codes.set(file, (await build({ entryPoints: [fileURLToPath(new URL(file, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom'], loader: { '.md': 'text', '.css': 'empty' }, plugins: [{ name: 'device-and-crew', setup(builder) {
+  if (!codes.has(file)) codes.set(file, (await build({ entryPoints: [fileURLToPath(new URL(file, import.meta.url))], bundle: true, platform: 'node', format: 'cjs', write: false, external: ['react', 'react-dom'], loader: { '.md': 'text', '.css': 'empty' }, plugins: [viteFileUrl, { name: 'device-and-crew', setup(builder) {
     if (!environment.realCrew) builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));
@@ -243,7 +244,7 @@ test('mobile history late completion does not navigate another window and settin
   const switching = h.nodes().find(n => n.props.onChangeSession).props.onChangeSession('previous');
   h.choose('two'); tab('终端看板'); finish(true); await switching;
   assert.equal(h.conversation().mobile, true);
-  const fields = { permissions: 'ask', launchReady: true, localMcp: true, idleShutdown: true, washRule: { modes: ['tokens'] }, autoWash: { enabled: false, by: 'tokens', limit: 200000 }, autoWashActive: false, autoCompact: true, autoCompactAvailable: true, compactKind: 'companion', lifetick: true, wakeMessage: 'same wake' };
+  const fields = { permissions: 'ask', launchReady: true, idleShutdown: true, washRule: { modes: ['tokens'] }, autoWash: { enabled: false, by: 'tokens', limit: 200000 }, autoWashActive: false, autoCompact: true, autoCompactAvailable: true, compactKind: 'companion', lifetick: true, wakeMessage: 'same wake' };
   Object.assign(h.crew.agents.two, fields); h.nodes().find(n => n.type?.name === 'MobileWindowMenu').props.onSettings();
   const settings = h.nodes().find(n => n.props.onSave); assert.equal(settings.props.mobile, true); assert.equal(settings.props.onChangeBrain, undefined); assert.equal(settings.props.onReadKimiCu, undefined);
   for (const [key, value] of Object.entries(fields)) assert.equal(settings.props[key], value, key);

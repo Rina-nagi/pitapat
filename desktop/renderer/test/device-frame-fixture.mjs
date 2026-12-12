@@ -9,7 +9,7 @@ export const crew = deviceSurfaceData(kind);
 crew.readWorkspaceArchives = async () => ({ archives: [] });
 crew.restoreWorkspace = async () => {};
 export default function useCrew(client, selected) { return { ...crew, approvalStream: selected }; }
-export const bridge = {
+export const bridge = {onOpenVoiceSettings: () => () => {}, 
   navigateBrowser: async () => {}, getBrowserState: async () => ({ url: 'about:blank', title: '' }), onBrowserState: () => noop,
   showBrowser: async () => {}, hideBrowser: async () => {}, setBrowserBounds: async () => {}, goBackBrowser: async () => {}, reloadBrowser: async () => {}, stopBrowser: async () => {},
   getPhoneServeStatus: async () => ({ state: 'ready', url: 'https://synthetic.example.test/m/' }),

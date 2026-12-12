@@ -7083,7 +7083,7 @@ test('logbook: a wedged turn is killed, logged, and the restart countdown is a l
   assert.equal(procs[0].killed, true);
   const killFlow = flows.find((event) => event.kind === 'process-error');
   assert.equal(killFlow.level, 'error');
-  assert.match(killFlow.text, /no output for 0min · process killed and restarted/);
+  assert.equal(killFlow.text, '0 分钟没等到模型回话，窗口已停掉重起');
   const countdown = logs.find((event) => event.kind === 'restart-scheduled');
   assert.match(countdown.message, /restarting in 2000ms \(attempt 1\)/);
   const turnEnd = logs.find((event) => event.kind === 'turn-end');

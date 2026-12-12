@@ -44,6 +44,8 @@ const check = (name, pass, info) => {
 const minLine = async () => process.platform !== 'win32' ? 44 : 44 - (Number.isInteger(await js('window.devicePixelRatio')) ? 0 : Math.ceil(1 / await js('window.devicePixelRatio') * 1000) / 1000);
 
 const tapEl = (selector, moveDx = 0) => js('(()=>{const el=document.querySelector(' + JSON.stringify(selector) + ');const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const mk=(type,tx)=>new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==="touchend"?[]:[new Touch({identifier:1,target:el,clientX:tx,clientY:y})],changedTouches:[new Touch({identifier:1,target:el,clientX:tx,clientY:y})]});el.dispatchEvent(mk("touchstart",x));if(' + moveDx + '!==0)el.dispatchEvent(mk("touchmove",x+' + moveDx + '));const end=mk("touchend",x+' + moveDx + ');el.dispatchEvent(end);return {defaultPrevented:end.defaultPrevented};})()');
+// iOS 合成点击：按下那一下先让输入框失焦，再按失焦以后的排版判这一下落在谁身上。
+const webkitTap = selector => js('(()=>{const b=document.querySelector(' + JSON.stringify(selector) + ');const r=b.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;b.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",clientX:x,clientY:y}));b.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerType:"touch",clientX:x,clientY:y}));const t=document.querySelector("textarea");t.blur();t.dispatchEvent(new FocusEvent("blur"));t.dispatchEvent(new FocusEvent("focusout",{bubbles:true}));const hit=document.elementFromPoint(x,y);hit.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,clientX:x,clientY:y}));return {hit:hit.closest("button")?.getAttribute("aria-label")||hit.className};})()');
 const blurField = () => js('(()=>{const t=document.querySelector("textarea");t.blur();t.dispatchEvent(new FocusEvent("blur"));t.dispatchEvent(new FocusEvent("focusout",{bubbles:true}));})()');
 
 const matchedPaddingBottom = async selector => {
@@ -157,10 +159,26 @@ app.whenReady().then(async () => {
       await js('document.querySelector("textarea").focus(); window.setViewport({height:454,width:390,offsetTop:390});');
       await delay(60);
       await blurField();
+      await delay(20);
       const atomicCheck = await js('({anims:document.querySelector(".mobile-composer").getAnimations().length,h:document.documentElement.style.getPropertyValue("--mobile-height"),top:document.documentElement.style.getPropertyValue("--mobile-top")})');
       check('offsetTop > 0 或非轻点聚焦收起直接原子归位不起动画', atomicCheck.anims === 0 && atomicCheck.h === '844px' && atomicCheck.top === '0px', atomicCheck);
       await js('window.setViewport({height:844,width:390,offsetTop:0})');
       await delay(60);
+
+      const sendOnce = async (way, open) => {
+        await js('window.sends=0; window.pwaProbe.set({page:"chat",draft:"点一下就发",attachments:[]})');
+        await delay(60);
+        await open();
+        const sent = await webkitTap('.mobile-composer .mobile-send');
+        await delay(20);
+        const after = await js('({sends:window.sends,h:document.documentElement.style.getPropertyValue("--mobile-height"),kb:document.documentElement.dataset.mobileKeyboard})');
+        check(way + '：打字时点一下发送键就发出去', after.sends === 1 && sent.hit === '发送', { sent, after });
+        await js('window.setViewport({height:844,width:390,offsetTop:0})');
+        await delay(400);
+        check(way + '：发完键盘照旧收起', await js('document.documentElement.dataset.mobileKeyboard===undefined && document.documentElement.style.getPropertyValue("--mobile-height")==="844px"'));
+      };
+      await sendOnce('点输入区打开的键盘', async () => { await tapEl('.mobile-composer textarea'); await delay(100); await js('window.setViewport({height:454,width:390,offsetTop:0})'); await wait('document.documentElement.dataset.mobileKeyboard==="open" && document.documentElement.dataset.mobileKbHideCaret===undefined'); });
+      await sendOnce('不是点输入区打开的键盘（按住输入区、切回来系统自己开）', async () => { await js('document.querySelector("textarea").focus(); window.setViewport({height:454,width:390,offsetTop:0})'); await wait('document.documentElement.dataset.mobileKeyboard==="open"'); });
 
       await tapEl('.mobile-composer textarea');
       await delay(100);
@@ -169,6 +187,7 @@ app.whenReady().then(async () => {
       await js('Object.defineProperty(document,"visibilityState",{value:"hidden",configurable:true});document.dispatchEvent(new Event("visibilitychange"));Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});document.dispatchEvent(new Event("visibilitychange"));');
       await delay(40);
       await blurField();
+      await delay(20);
       const bgAtomic = await js('({anims:document.querySelector(".mobile-composer").getAnimations().length,h:document.documentElement.style.getPropertyValue("--mobile-height")})');
       check('切后台再回来收键盘直接原子归位不起动画', bgAtomic.anims === 0 && bgAtomic.h === '844px', bgAtomic);
       await js('window.setViewport({height:844,width:390,offsetTop:0})');

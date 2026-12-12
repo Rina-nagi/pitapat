@@ -1,0 +1,19 @@
+.voice-settings{display:grid;gap:var(--space-6);min-width:0}
+.voice-settings>.ui-status-message{margin:0}
+.voice-block{display:grid;gap:var(--space-2);justify-items:start;min-width:0}
+.voice-block>h3{margin:0;font:var(--font-control)/var(--line-control) var(--ui);color:var(--ink)}
+.settings-section .voice-block p{margin:0}
+.voice-key-form{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);width:100%;max-width:32rem}
+.voice-key-form>.ui-field{display:contents}
+.voice-key-form .ui-field-control{flex:1 1 14rem;width:auto}
+.voice-key-form .ui-field-error{flex-basis:100%;order:1}
+.voice-block>.voice-model{max-width:32rem}
+.voice-line{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2) var(--space-3);min-width:0;font:var(--font-control)/var(--line-control) var(--ui)}
+.voice-line .voice-danger{margin-left:var(--space-4)}
+.voice-ok{color:var(--success-ink)}
+.voice-muted{color:var(--ink-muted)}
+.voice-progress{display:grid;gap:var(--space-1);width:100%;max-width:32rem}
+.voice-progress progress{width:100%;height:var(--space-2);border:0;border-radius:var(--radius-badge);overflow:hidden;accent-color:var(--ink-accent)}
+.voice-progress progress::-webkit-progress-bar{background:var(--line)}
+.voice-progress progress::-webkit-progress-value{background:var(--ink-accent)}
+.voice-progress span{font:var(--font-aux)/var(--line-aux) var(--ui);color:var(--ink-muted);font-variant-numeric:tabular-nums}

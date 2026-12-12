@@ -99,6 +99,6 @@ test('desktop and mobile import the same compact circle and neutral keyboard foc
   assert.match(read('../mobile/mobile-window.css'), /@import '\.\.\/src\/close-button\.css'/);
   const style = read('../src/close-button.css');
   assert.match(read('../mobile/mobile-controls.css'), /\.mobile-shell button\.close-button\.close-button\s*\{ --close-hit-size: var\(--control-touch-size\);/);
-  assert.match(style, /:focus-visible::before,[^{]*\{ border-color: var\(--ink-accent\);/);
+  assert.match(style, /:focus-visible:not\(:where\(:root\[data-mobile-input=pointer\] \*\)\)::before,[^{]*\{ border-color: var\(--ink-accent\);/);
   for (const file of ['../src/composer.css', '../src/login.css', '../mobile/mobile-conversation.css']) assert.doesNotMatch(read(file), /(?:\.remove-attachment|\.login-close)[^{]*\{[^}]*(?:border:|border-radius:|outline:)/);
 });

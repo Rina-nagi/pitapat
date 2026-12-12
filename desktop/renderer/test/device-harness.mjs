@@ -43,6 +43,7 @@ export async function deviceHarness({ localAndRemote = false, controlledSelectio
     async setDeviceEnabled(id, enabled) { bridgeCalls.push(['setDeviceEnabled', id, enabled]); devices = devices.map(device => device.id === id ? { ...device, enabled, state: enabled ? 'ready' : 'disabled' } : device); publish(); return { ok: true, value: undefined }; },
     listDevices: async () => ({ ok: true, value: devices }),
     onDevicesEvent(fn) { rosterEvent = fn; return () => {}; },
+    onOpenVoiceSettings: () => () => {},
     async connection(id) { connections.push(id); return { ok: true, value: { baseUrl: `http://127.0.0.1:${id === 'A' ? 41001 : 41002}`, token: `fixture-${id}` } }; },
   };
   const source = localAndRemote ? createDeviceSource(fixtureBridge) : {

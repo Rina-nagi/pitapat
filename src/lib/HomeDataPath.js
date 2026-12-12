@@ -5,7 +5,7 @@ const { parseQuery } = require('./message-search-query');
 const { historyOptions } = require('./message-history');
 
 const NATIVE_READS = [
-  [/^\/api\/threads$/, ['archived', 'space', 'owner', 'project', 'kind', 'parent', 'limit', 'cursor', 'status', 'mapped', 'thread', 'counts']],
+  [/^\/api\/threads$/, ['archived', 'space', 'owner', 'project', 'unassigned', 'kind', 'parent', 'limit', 'cursor', 'status', 'mapped', 'thread', 'counts']],
   [/^\/api\/threads\/[^/]+$/, ['discussion', 'log_cursor', 'part', 'paged', 'discussion_cursor']],
   [/^\/api\/asks$/, ['state', 'project', 'thread', 'space', 'include_archived', 'id', 'limit', 'cursor']],
   [/^\/api\/asks\/recipients$/, []],
@@ -38,7 +38,7 @@ const NATIVE_ROUTES = [
   ['POST', /^\/api\/agent\/[^/]+\/memory\/(?:add|search|recall|list|recall-log|update|remove|approve|import|move)$/],
 ];
 const EXTERNAL_READS = [
-  [/^\/api\/threads$/, ['bucket', 'q', 'space', 'project', 'kind', 'parent', 'include_archived', 'owner', 'status', 'mapped', 'thread', 'counts', 'limit', 'cursor']],
+  [/^\/api\/threads$/, ['bucket', 'q', 'space', 'project', 'unassigned', 'kind', 'parent', 'include_archived', 'owner', 'status', 'mapped', 'thread', 'counts', 'limit', 'cursor']],
   [/^\/api\/threads\/[^/]+$/, ['discussion', 'paged', 'log_cursor', 'part', 'discussion_cursor']],
   [/^\/api\/asks$/, ['state', 'project', 'thread', 'space', 'include_archived', 'id', 'limit', 'cursor']],
   [/^\/api\/orders$/, ['status', 'project_id', 'branch_id', 'thread', 'open', 'brief', 'ids', 'limit', 'cursor', 'q', 'assignee']],

@@ -31,7 +31,12 @@ async function fixture(t, kind = 'mousecrew') {
       if (forced) { res.statusCode = forced.status; return res.end(JSON.stringify(forced.body)); }
       const url = new URL(req.url, 'http://fixture');
       let result;
-      if (req.method === 'GET' && url.pathname === '/api/threads') result = rows;
+      if (req.method === 'GET' && url.pathname === '/api/threads') {
+        const owners = url.searchParams.getAll('owner');
+        const selected = rows.filter(row => (!owners.length || owners.includes(row.owner))
+          && (url.searchParams.get('space') === 'all' || row.space === (url.searchParams.get('space') || 'public')));
+        result = kind === 'mousecrew' ? { threads: selected, nextCursor: null } : selected;
+      }
       else if (req.method === 'GET' && url.pathname.startsWith('/api/threads/')) {
         result = url.pathname.endsWith('/private') ? rows[1] : LINE;
       } else if (req.method === 'GET' && url.pathname === '/api/orders' && url.searchParams.has('limit')) result = { orders: [order], nextCursor: null };
@@ -90,19 +95,20 @@ async function fixture(t, kind = 'mousecrew') {
   return { ctx, base, call, requests, refusals, order, rows, home };
 }
 
-test('mousecrew board reads native arrays and preserves native query and reply shapes', async t => {
+test('mousecrew board refuses retired arrays and preserves native paged query and reply shapes', async t => {
   const h = await fixture(t);
-  const query = '?archived=all&space=all&project=app&kind=main&parent=root';
+  assert.equal((await h.call('GET', '/api/threads')).status, 400);
+  const query = '?archived=all&space=all&project=app&kind=main&parent=root&limit=50';
   const listed = await h.call('GET', '/api/threads' + query);
   assert.equal(listed.status, 200);
-  assert.deepEqual(listed.body, h.rows);
+  assert.deepEqual(listed.body, { threads: h.rows, nextCursor: null });
   const forwarded = new URL(h.requests.at(-1).path, 'http://fixture');
   assert.equal(forwarded.pathname, '/api/threads');
   assert.deepEqual([...forwarded.searchParams].sort(), [...new URLSearchParams(query)].sort());
-  assert.deepEqual((await h.call('GET', '/api/threads?owner=main')).body, [LINE]);
-  assert.deepEqual((await h.call('GET', '/api/threads?owner=literal-owner')).body, [h.rows[2]]);
+  assert.deepEqual((await h.call('GET', '/api/threads?owner=main&limit=50')).body.threads, [LINE]);
+  assert.deepEqual((await h.call('GET', '/api/threads?owner=literal-owner&limit=50')).body.threads, [h.rows[2]]);
   assert.deepEqual((await h.call('GET', '/api/threads/delivery?discussion=1')).body, LINE);
-  for (const route of ['/api/maps/app', '/api/orders?status=assigned&project_id=app&assignee=home-mouse',
+  for (const route of ['/api/maps/app?root=1', '/api/orders?status=assigned&project_id=app&assignee=home-mouse',
     '/api/orders/APP-1?since=2&full=true', '/api/asks?state=open&space=public', '/api/asks/recipients', '/api/projects']) {
     const got = await h.call('GET', route);
     assert.equal(got.status, 200, route);
@@ -181,17 +187,18 @@ test('mousecrew native identity filters use the real home thread and order route
     project_id: project.id, assignee: 'home-mouse-side', actor: 'home-local' }, HOME_TOKEN, 200);
   assert.equal(h.ctx.identity.sameMouse('main', 'home-mouse-side'), false);
   assert.equal(home.identity.sameMouse('home-mouse', 'home-mouse-side'), true);
-  await t.test('owner is removed upstream and filtered by member home identity', async () => {
-    const query = `?owner=main&project=${project.id}&kind=main`;
+  await t.test('owner expands upstream to member home identity', async () => {
+    const query = `?owner=main&project=${project.id}&kind=main&limit=50`;
     const listed = await h.call('GET', '/api/threads' + query);
     assert.equal(listed.status, 200);
-    assert.deepEqual(listed.body.map(row => row.name).sort(), ['Native alias', 'Native member']);
+    assert.deepEqual(listed.body.threads.map(row => row.name).sort(), ['Native alias', 'Native member']);
     const forwarded = new URL(received.at(-1), 'http://fixture');
-    assert.equal(forwarded.searchParams.has('owner'), false);
+    assert.ok(forwarded.searchParams.getAll('owner').includes('home-mouse'));
+    assert.ok(forwarded.searchParams.getAll('owner').includes('Home mouse'));
     assert.equal(forwarded.searchParams.get('project'), project.id);
     assert.equal(forwarded.searchParams.get('kind'), 'main');
-    const other = await h.call('GET', '/api/threads?owner=local-mouse');
-    assert.deepEqual(other.body.map(row => row.name), ['Native other']);
+    const other = await h.call('GET', '/api/threads?owner=local-mouse&limit=50');
+    assert.deepEqual(other.body.threads.map(row => row.name), ['Native other']);
   });
   await t.test('assignee maps local window to home mouse and preserves unknown names', async () => {
     const route = `/api/orders?limit=50&assignee=main&project_id=${project.id}&status=${order.status}`;
@@ -336,7 +343,7 @@ test('mousecrew scoped windows and real crew delegation share the same native or
 
 test('mousecrew visibility remains local and raw 4xx and unavailable order reads do not mutate', async t => {
   const h = await fixture(t), token = h.ctx.scopedTokens.create('side');
-  assert.deepEqual((await h.call('GET', '/api/threads?space=public', undefined, 'side', token)).body, [LINE, h.rows[2]]);
+  assert.deepEqual((await h.call('GET', '/api/threads?space=public&limit=50', undefined, 'side', token)).body.threads, [LINE, h.rows[2]]);
   assert.equal((await h.call('GET', '/api/threads/private', undefined, 'side', token)).status, 404);
   h.refusals.set('/api/orders/APP-1', { status: 404, body: { error: { nested: 'missing' }, extra: true } });
   const count = h.requests.length;
@@ -363,7 +370,8 @@ test('mousecrew visibility remains local and raw 4xx and unavailable order reads
 
 test('the same native home with kind omitted still uses external translation and refuses orders', async t => {
   const h = await fixture(t, null);
-  assert.deepEqual((await h.call('GET', '/api/threads')).body, []);
+  assert.equal((await h.call('GET', '/api/threads')).status, 400);
+  assert.equal((await h.call('GET', '/api/threads?limit=50')).status, 502, 'native arrays are not an external paged payload');
   const before = h.requests.length;
   assert.deepEqual(await h.call('POST', '/api/orders/APP-1/accept', {}),
     { status: 409, body: { error: '自用版的单走 ~/task.sh（开单权和门都在那）：改用 ~/task.sh <动词> <单号> -s <你的名字>，动词是工具名去掉 order_、下划线换短横（order_comment → comment，order_audit_pass → audit-pass）。order_merged 没有对应：自用版过审和合并照旧是 audit-pass 一步。照这句换过去就是照报错改，不算绕过' } });

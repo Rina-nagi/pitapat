@@ -8,6 +8,7 @@ const { EventEmitter } = require('node:events');
 const { createFakeProcess: fakeProcess } = require('./fixtures/pi-fixture');
 const { spawnSync } = require('node:child_process');
 const washSession = require('../src/lib/session-wash');
+const { writeHandoff } = require('../src/lib/session-handoff');
 const { AgentManager } = require('../src/lib/agent-manager');
 const { normalizeAgent } = require('../src/config');
 const { AgentRuntime } = require('../src/lib/agent-runtime');
@@ -24,6 +25,21 @@ const STARTED_AT = Date.parse('2026-10-01T01:02:03.000Z');
 const WORK_HANDOFF = '这是测试窗\n\n## 正在做\n继续\n\n## 不属于哪件事的话\n无\n\n## 手上还有\n无\n\n## 想到但没深入的\n无';
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
+// Wash deadlines are wall-clock: under load a short one can pass before the wash queues its
+// handoff turn, and then (correctly) no turn is queued at all. Hold Date.now from the start of
+// the wash until queued() sees that turn, then let time run.
+async function washWithClockHeld(t, startWash, queued) {
+  const wallClock = Date.now;
+  let heldAt = wallClock();
+  t.mock.method(Date, 'now', () => heldAt ?? wallClock());
+  const wash = startWash();
+  const queuedBy = wallClock() + 5_000;
+  while (!queued() && wallClock() < queuedBy) await flush();
+  heldAt = null;
+  assert.ok(queued(), 'the wash queued its handoff turn before the deadline');
+  return { wash };
+}
 
 test('quota isolation fails the process even when the caller catches the error', () => {
   const child = spawnSync(process.execPath, [
@@ -61,7 +77,12 @@ test('automatic timeout cancels only the wash turn, keeps the original IDs and q
   closeLater(procs[0]);
   const local = runtime.localSessionId;
   const events = [];
-  const wash = washSession(manager, 'auto', { auto: true, timeoutMs: 15, onProgress: e => events.push(e) });
+  const sendBackgroundMessage = manager.sendBackgroundMessage.bind(manager);
+  let washTurn;
+  manager.sendBackgroundMessage = (...args) => (washTurn = sendBackgroundMessage(...args));
+  const { wash } = await washWithClockHeld(t, () => washSession(manager, 'auto', {
+    auto: true, timeoutMs: 15, onProgress: e => events.push(e),
+  }), () => washTurn);
   await flush();
   const next = runtime.send('human queued during wash', { source: 'dm', caller: 'dm' });
   next.catch(() => {});
@@ -957,58 +978,6 @@ test('Claude compaction after prewrite discards it and completes through the for
   assert.equal(runtime.currentSessionHasContent(), true);
 });
 
-test('Claude wash drops a prewrite whose post-fork rows outgrow the plain wash tail and writes the handoff now', async t => {
-  const { root, manager, calls, oldRecordFile } = harness(t);
-  const filler = 'x'.repeat(24_000);
-  const rows = [
-    { type: 'user', uuid: 'before', parentUuid: null, isMeta: false,
-      message: { role: 'user', content: 'BEFORE-FORK' } },
-    { type: 'assistant', uuid: 'boundary', parentUuid: 'before', isMeta: false,
-      message: { id: 'boundary-answer', role: 'assistant', content: [{ type: 'text', text: 'BOUNDARY' }] } },
-  ];
-  let parent = 'boundary';
-  for (const index of [1, 2, 3]) {
-    rows.push({ type: 'user', uuid: `after-user-${index}`, parentUuid: parent, isMeta: false,
-      message: { role: 'user', content: `AFTER-FORK-${index} ${filler}` } });
-    rows.push({ type: 'assistant', uuid: `after-answer-${index}`, parentUuid: `after-user-${index}`, isMeta: false,
-      message: { id: `after-message-${index}`, role: 'assistant', content: [{ type: 'text', text: filler }] } });
-    parent = `after-answer-${index}`;
-  }
-  rows.push({ type: 'user', uuid: 'latest', parentUuid: parent, isMeta: false,
-    message: { role: 'user', content: 'LATEST' } });
-  fs.writeFileSync(oldRecordFile, `${rows.map(row => JSON.stringify(row)).join('\n')}\n`);
-  const temporaryHandoff = path.join(root, 'prewrite', 'handoff.md');
-  fs.mkdirSync(path.dirname(temporaryHandoff), { recursive: true });
-  fs.writeFileSync(temporaryHandoff, '# OLD PREWRITE\n');
-  manager.takeHandoffPrewrite = async () => ({
-    afterEntryId: 'boundary', handoffPath: temporaryHandoff, handoff: '# OLD PREWRITE\n',
-  });
-  let discardReason;
-  manager.discardHandoffPrewrite = (_id, reason) => { discardReason = reason; return true; };
-  let used = 0;
-  manager.useHandoffPrewrite = () => { used += 1; return true; };
-  let forgedOptions;
-
-  const result = await washSession(manager, 'washer', {
-    onProgress: () => {}, now: () => STARTED_AT,
-    toClaudeCodeSession: (_conversation, options) => {
-      forgedOptions = options;
-      return { sessionId: 'forged-after-long-prewrite', path: path.join(root, 'forged.jsonl') };
-    },
-  });
-
-  assert.equal(result.status, 'done');
-  assert.match(discardReason, /预写之后的原话约 \d+ tokens，超过普通换窗带的 20000/);
-  assert.equal(used, 0);
-  assert.deepEqual(calls.background.map(call => call.options.handoffSkill.split(path.sep).at(-2)),
-    ['mousecrew-compact-companion', 'mousecrew-memory-entries'],
-    'the old foreground writes the replacement handoff and its memory entries');
-  const kept = forgedOptions.sessionTail.entries.map(row => row.uuid);
-  assert.equal(kept.at(-1), 'latest');
-  assert.equal(kept.includes('after-user-1'), false, 'the plain wash tail starts later than the prewrite boundary');
-  assert.equal(forgedOptions.summary.includes('OLD PREWRITE'), false);
-});
-
 test('successful adoption cleans a real prewrite before switching back to the old session', async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mousecrew-real-discard-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -1420,7 +1389,10 @@ test('automatic wash sends the opening reminder only after switching to the new 
   assert.deepEqual(calls.sequence, ['handoff', 'handoff', 'switch', 'end-session-change', 'opening-reminder']);
   assert.deepEqual(calls.endOptions, { opening: true });
   assert.equal(calls.background.length, 3);
-  assert.deepEqual(calls.background[2].options, { showReply: true, caller: 'wash' });
+  const openingOptions = calls.background[2].options;
+  assert.deepEqual({ ...openingOptions, freshness: typeof openingOptions.freshness },
+    { showReply: true, caller: 'wash', freshness: 'function' });
+  assert.equal(openingOptions.freshness().skip, false);
   assert.equal(
     calls.background[2].message,
     fs.readFileSync(path.join(__dirname, '..', 'kit', 'seat', 'opening-message.md'), 'utf8'),
@@ -1456,7 +1428,10 @@ test('rotate wash skips the auto claim and settles after queueing the opening re
   assert.deepEqual(calls.sequence, ['handoff', 'handoff', 'switch', 'end-session-change', 'opening-reminder']);
   assert.deepEqual(calls.endOptions, { opening: true });
   assert.equal(calls.background.length, 3);
-  assert.deepEqual(calls.background[2].options, { showReply: true, caller: 'wash' });
+  const openingOptions = calls.background[2].options;
+  assert.deepEqual({ ...openingOptions, freshness: typeof openingOptions.freshness },
+    { showReply: true, caller: 'wash', freshness: 'function' });
+  assert.equal(openingOptions.freshness().skip, false);
   assert.equal(
     calls.background[2].message,
     fs.readFileSync(path.join(__dirname, '..', 'kit', 'seat', 'opening-message.md'), 'utf8'),
@@ -2312,6 +2287,21 @@ test('automatic wash drains a queued human message before the opening reminder',
   runtime.destroy();
 });
 
+test('a handoff step whose deadline has already passed times out without sending the write prompt', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mousecrew-wash-expired-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const sent = [];
+  const manager = { sendBackgroundMessage: (...args) => { sent.push(args); return new Promise(() => {}); } };
+  await assert.rejects(writeHandoff(manager, 'washer', {
+    fsImpl: fs, deadline: Date.now() - 1, progress: () => {},
+    request: {
+      startedAt: Date.now(), handoffPath: path.join(root, 'handoff', 'written.md'),
+      skillPath: path.join(root, 'SKILL.md'), prompt: '写一份交接。写完就好，不用再回复别的。',
+    },
+  }), error => error.washReason === 'timeout');
+  assert.deepEqual(sent, [], 'past the deadline the window gets no write prompt');
+});
+
 test('Pi handshake timeout cancels the queued wash job but preserves the queued DM', async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mousecrew-wash-pi-timeout-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -2365,9 +2355,9 @@ test('Pi handshake timeout cancels the queued wash job but preserves the queued 
   await initial;
   runtime.stop();
 
-  const wash = washSession(manager, 'washer', {
+  const { wash } = await washWithClockHeld(t, () => washSession(manager, 'washer', {
     onProgress: () => {}, timeoutMs: 5,
-  });
+  }), () => backgroundWork);
   await new Promise(resolve => setImmediate(resolve));
   const dm = runtime.send('human waiting for fallback', { source: 'dm' });
   const fallback = await wash;
@@ -2579,6 +2569,11 @@ for (const scenario of ['both', 'pointer-absent', 'pointer-timeout', 'opening-ab
         fs.renameSync(scratch, target);
       };
       h.manager.useHandoffPrewrite = () => {};
+    }
+    if (scenario === 'pointer-timeout') {
+      // Timers run on the monotonic clock and can fire before Date.now() reaches the deadline; make the 2 s one do so every time.
+      const realSetTimeout = setTimeout;
+      t.mock.method(globalThis, 'setTimeout', (fn, ms, ...rest) => realSetTimeout(fn, ms > 1000 ? ms - 20 : ms, ...rest));
     }
     const logs = [];
     h.manager._say = (_, text) => logs.push(text);

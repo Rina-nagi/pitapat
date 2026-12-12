@@ -18,7 +18,8 @@ const { AgentManager } = require('../src/lib/agent-manager');
 const { LogBook } = require('../src/lib/logbook');
 const washSession = require('../src/lib/session-wash');
 const readChatTail = require('../src/lib/chat-tail');
-const { normalCommandTimeoutMs, createWindowsCommand } = require('./windows-fake-command');
+const { normalCommandTimeoutMs } = require('./windows-fake-command');
+const createFixtureCommand = require('./fixture-command.cjs');
 
 function makeStore(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-tail-'));
@@ -141,6 +142,56 @@ test('readChatTail with afterMs: filling the budget exactly is not overflow; one
   assert.ok(over.text.includes('cccc') && over.text.includes('bbbb') && !over.text.includes('aaaa'));
 });
 
+test('readChatTail with afterMs: tool calls and their results after the cut count toward the budget; only the talk is carried', (t) => {
+  const tool = { type: 'tool', id: 'tool-1', name: 'shell', input: { command: 'cat big.log' }, output: '出'.repeat(400) };
+  const store = makeStore(t);
+  put(store, 'dm-k1', 'user', '复制之前那句');
+  const cut = Date.UTC(2026, 10, 12, 9, 0, 0, clock + 1);
+  put(store, 'dm-k1', 'user', '去看一眼');
+  put(store, 'dm-k1', 'assistant', '看完了', { turn: { items: [tool] } });
+  const busy = readChatTail({ store, agent: 'k1', localSessionId: 's-1', afterMs: cut, limitTokens: 50 });
+  assert.equal(busy.overflow, true, 'a short reply with a long tool result is more than the budget');
+  const quiet = makeStore(t);
+  put(quiet, 'dm-k1', 'user', '复制之前那句');
+  const quietCut = Date.UTC(2026, 10, 12, 9, 0, 0, clock + 1);
+  put(quiet, 'dm-k1', 'user', '去看一眼');
+  put(quiet, 'dm-k1', 'assistant', '看完了');
+  const talk = readChatTail({ store: quiet, agent: 'k1', localSessionId: 's-1', afterMs: quietCut, limitTokens: 50 });
+  assert.equal(talk.overflow, false, 'the same talk without the tool work fits');
+  const roomy = readChatTail({ store, agent: 'k1', localSessionId: 's-1', afterMs: cut });
+  assert.equal(roomy.overflow, false);
+  assert.ok(roomy.text.includes('看完了') && roomy.text.includes('去看一眼'));
+  assert.ok(!roomy.text.includes('出出') && !roomy.text.includes('cat big.log'), 'the tool call is measured, never carried');
+  assert.equal(readChatTail({ store, agent: 'k1', localSessionId: 's-1', limitTokens: 50 }).text.includes('看完了'), true,
+    'without a cut the tool work is not counted: the normal stretch still carries the reply');
+});
+
+test('readChatTail with afterMs: thinking after the cut counts toward the budget too', (t) => {
+  const store = makeStore(t);
+  const cut = Date.UTC(2026, 10, 12, 9, 0, 0, clock + 1);
+  put(store, 'dm-k1', 'user', '想一想');
+  put(store, 'dm-k1', 'assistant', '想好了', { turn: { items: [{ type: 'thought', id: 'thought-1', text: '想'.repeat(400) }] } });
+  assert.equal(readChatTail({ store, agent: 'k1', localSessionId: 's-1', afterMs: cut, limitTokens: 50 }).overflow, true);
+  const roomy = readChatTail({ store, agent: 'k1', localSessionId: 's-1', afterMs: cut });
+  assert.ok(roomy.text.includes('想好了') && !roomy.text.includes('想想想'), 'the thinking is measured, never carried');
+});
+
+test('readChatTail: with afterMs the stretch says it is newer than the handoff and from what minute; without, it is reference only', (t) => {
+  const store = makeStore(t);
+  const cut = Date.UTC(2026, 10, 12, 9, 0, 0, clock + 1);
+  put(store, 'dm-k1', 'user', '复制之后那句');
+  const after = readChatTail({ store, agent: 'k1', localSessionId: 's-1', afterMs: cut });
+  assert.ok(after.text.startsWith(`${readChatTail.headerAfter(cut)}\n\n`), after.text);
+  const local = new Date(cut);
+  const minute = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')} `
+    + `${String(local.getHours()).padStart(2, '0')}:${String(local.getMinutes()).padStart(2, '0')}`;
+  assert.ok(readChatTail.headerAfter(cut).includes(`照 ${minute} 那一刻`), 'the minute of the copy, in local time like the handoff header');
+  assert.ok(/比交接新/.test(after.text) && /以这里为准/.test(after.text) && /没有工具调用/.test(after.text));
+  assert.ok(!after.text.includes(readChatTail.HEADER));
+  const plain = readChatTail({ store, agent: 'k1', localSessionId: 's-1' });
+  assert.ok(plain.text.startsWith(`${readChatTail.HEADER}\n\n`), plain.text);
+});
+
 test('readChatTail: nothing to read from throws a code, never text', (t) => {
   const store = makeStore(t);
   put(store, 'dm-k1', 'user', '只有一句', {}, 's-9');
@@ -159,10 +210,7 @@ function fixture(t, { withStore = true, storeThrows = false } = {}) {
   // Node without a shell cannot start a script on Windows: the fake ACP agent has to be the
   // .exe launcher there, the same way acp-handoff / acp-runtime start it (test/fake-claude-exe.js).
   const fake = path.join(__dirname, 'fixtures/fake-acp-agent.js');
-  const command = process.platform === 'win32'
-    ? createWindowsCommand(dir, 'kiro-cli', `require(${JSON.stringify(fake)});\n`)
-    : path.join(dir, 'kiro-cli');
-  if (process.platform !== 'win32') { fs.copyFileSync(fake, command); fs.chmodSync(command, 0o700); }
+  const command = createFixtureCommand(dir, 'kiro-cli', fake);
   fs.writeFileSync(control, JSON.stringify({ model: 'fixture-current', window: 200000, percentage: 8.17,
     marker: '交接里没有口令' }));
   const store = withStore ? open(path.join(dir, 'db.sqlite')) : null;

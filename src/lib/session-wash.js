@@ -16,7 +16,9 @@ const {
 const { writeHandoffProducts, handoffProductSummary } = require('./handoff-product-write');
 const finishHandoffEntries = require('./handoff-memory-entries');
 const forgeWashedSession = require('./wash-forge');
-const { autoWashEnding } = require('./wash-auto-ending');
+const { autoWashEnding, washFailureReason } = require('./wash-auto-ending');
+const { autoWashBlocked, checkAutoWash } = require('./auto-wash-pause');
+const openWashedSession = require('./wash-opening');
 const BUSY_SWITCH_RETRY_MS = 500;
 
 function compactFiles(fsImpl, workDir, id) {
@@ -38,18 +40,12 @@ function compactFiles(fsImpl, workDir, id) {
 
 // A brain with no session file to read back (acp) still gets the last stretch of its own chat in
 // the opening handoff. With a prewritten handoff only the stretch after the copy was taken is
-// carried; when that alone is over the budget the prewrite is too stale and is dropped, and when the
-// chat cannot be read at all what was said after the copy is unknown, so it is dropped as well.
+// carried (taking the prewrite already dropped it when that stretch was over the budget); when
+// the chat cannot be read at all what was said after the copy is unknown, so it is dropped.
 function readAcpChatTail(manager, id, runtime, prewritten) {
-  const read = afterMs => readChatTail({ store: manager.deps && manager.deps.store, agent: id,
-    localSessionId: runtime.localSessionId, afterMs });
   try {
-    let chatTail = read(prewritten?.chatTailAfterMs);
-    if (prewritten && chatTail.overflow) {
-      manager.discardHandoffPrewrite(id, `预写之后的原话超过普通换窗带的 ${readChatTail.DEFAULT_KEEP_RECENT_TOKENS} tokens`);
-      prewritten = null;
-      chatTail = read();
-    }
+    const chatTail = readChatTail({ store: manager.deps && manager.deps.store, agent: id,
+      localSessionId: runtime.localSessionId, afterMs: prewritten?.chatTailAfterMs });
     if (!chatTail.text && !prewritten) manager._say?.('warn', 'wash chat tail unavailable: no_messages', { agent: id });
     return { chatTail, prewritten };
   } catch (error) {
@@ -68,6 +64,24 @@ function retireCompactFiles(fsImpl, workDir, id, timestamp) {
   for (const file of files) fsImpl.renameSync(file.file, path.join(retired, file.name));
 }
 
+function finishWashArtifacts(manager, runtime, { config, previousLocalSessionId, products, switched,
+  prewritten, fsImpl, timestamp, handoffPath }) {
+  const id = config.id;
+  if (typeof handoffPath === 'string' && switched.localSessionId && runtime._sessionLedger) {
+    const ended = runtime._sessionLedger.recordSessionHandoff(
+      previousLocalSessionId, handoffPath, products.titles, products.handoffTitleFromParts);
+    if (ended) runtime._saveSession();
+  }
+  if (prewritten && typeof manager.useHandoffPrewrite === 'function') manager.useHandoffPrewrite(id, prewritten);
+  try {
+    retireCompactFiles(fsImpl, config.workDir, id, timestamp);
+  } catch (error) {
+    if (typeof manager._say === 'function') {
+      manager._say('warn', `wash compact archive failed: ${error.message}`, { agent: id });
+    }
+  }
+}
+
 async function washSession(manager, id, options = {}) {
   const config = manager.get(id);
   const runtime = manager.runtime(id);
@@ -77,6 +91,7 @@ async function washSession(manager, id, options = {}) {
   if (typeof options.onProgress !== 'function') {
     throw new TypeError('onProgress must be a function');
   }
+  if (options.auto && autoWashBlocked(runtime)) return { status: 'skipped', washed: false, reason: autoWashBlocked(runtime) };
   const sessionChangeToken = runtime.beginSessionChange();
   if (!sessionChangeToken) return { status: 'busy' };
   const progress = event => options.onProgress({ ...event, ...(options.auto ? { auto: true } : {}) });
@@ -115,6 +130,7 @@ async function washSession(manager, id, options = {}) {
     if (capabilities.handoffPrewrite && typeof manager.takeHandoffPrewrite === 'function') {
       prewritten = await manager.takeHandoffPrewrite(id, runtime);
     }
+    checkAutoWash(runtime, options);
     washFailure = runtime.washFailure?.() || washFailure;
     const deadline = Date.now() + timeoutMs;
     const sessionFile = currentSessionFile(fsImpl, config, runtime);
@@ -140,17 +156,6 @@ async function washSession(manager, id, options = {}) {
           manager._say('warn', `wash session tail unavailable (${config.runner}): ${error.message}; no prior transcript retained`, { agent: id });
         }
       }
-      if (prewritten?.afterEntryId && sessionTail.estimatedTokens > readSessionTail.KEEP_RECENT_TOKENS
-          && typeof manager.discardHandoffPrewrite === 'function') {
-        manager.discardHandoffPrewrite(id, `预写之后的原话约 ${sessionTail.estimatedTokens} tokens，超过普通换窗带的 ${readSessionTail.KEEP_RECENT_TOKENS}`);
-        prewritten = null;
-        try {
-          sessionTail = readSessionTail(sessionFile, config.runner, washProfileFor(config).readTailOptions(fsImpl));
-        } catch (error) {
-          sessionTail = { entries: [], estimatedTokens: 0 };
-          manager._say?.('warn', `wash session tail unavailable (${config.runner}): ${error.message}; no prior transcript retained`, { agent: id });
-        }
-      }
     } else if (capabilities.sessionFile) {
       if (prewritten && typeof manager.discardHandoffPrewrite === 'function') {
         manager.discardHandoffPrewrite(id, '原话起点不可用：当前会话文件不可用');
@@ -169,6 +174,7 @@ async function washSession(manager, id, options = {}) {
     const products = await writeHandoffProducts(manager, config, runtime, {
       fsImpl, now, appRoot, startedAt, sessionFile, prewritten, deadline, sessionChangeToken, progress,
       beforeForeground: () => {
+        checkAutoWash(runtime, options);
         if (washFailure && !fallbackStarted) {
           fallbackStarted = true;
           runtime.beginWashFallback(sessionChangeToken);
@@ -183,6 +189,7 @@ async function washSession(manager, id, options = {}) {
       }
       throw products.opening.error;
     }
+    checkAutoWash(runtime, options);
     const { timestamp, handoffPath } = products.opening.request;
     const requiredFile = capabilities.sessionFile ? requiredSessionFile(fsImpl, sessionFile) : null;
     const summary = handoffProductSummary(fsImpl, appRoot, products, requiredFile);
@@ -218,6 +225,7 @@ async function washSession(manager, id, options = {}) {
         const pause = Math.min(BUSY_SWITCH_RETRY_MS, deadline - Date.now());
         await new Promise(resolve => setTimeout(resolve, pause));
         if (Date.now() >= deadline) break;
+        checkAutoWash(runtime, options);
         switched = runtime.switchSession(adopted.localSessionId, 'wash', sessionChangeToken);
       }
       if (!switched.ok) {
@@ -226,22 +234,9 @@ async function washSession(manager, id, options = {}) {
       }
     }
     // 换定了：写这份交接的那段会话把交接文件和「## 标题」记到自己名下（会话索引用）。
-    if (typeof handoffPath === 'string' && switched.localSessionId && runtime._sessionLedger) {
-      const ended = runtime._sessionLedger.recordSessionHandoff(
-        previousLocalSessionId, handoffPath, products.titles, products.handoffTitleFromParts);
-      if (ended) runtime._saveSession();
-    }
-    if (prewritten && typeof manager.useHandoffPrewrite === 'function') {
-      manager.useHandoffPrewrite(id, prewritten);
-      prewritten = null;
-    }
-    try {
-      retireCompactFiles(fsImpl, config.workDir, id, timestamp);
-    } catch (error) {
-      if (typeof manager._say === 'function') {
-        manager._say('warn', `wash compact archive failed: ${error.message}`, { agent: id });
-      }
-    }
+    finishWashArtifacts(manager, runtime, { config, previousLocalSessionId, products, switched,
+      prewritten, fsImpl, timestamp, handoffPath });
+    prewritten = null;
     progress({
       type: 'wash', phase: 'done', localSessionId: switched.localSessionId,
     });
@@ -252,7 +247,7 @@ async function washSession(manager, id, options = {}) {
     };
     if (washFailure) manager.emit('wash-failure:outcome', { agent: id, phase: 'done', incident: washFailure });
   } catch (error) {
-    const reason = error.washReason || 'wash_failed';
+    const reason = washFailureReason(runtime, error);
     if (error.washDetail) manager._say?.('warn', `wash ${reason} at ${error.washDetail}`, { agent: id });
     if (prewritten && typeof manager.discardHandoffPrewrite === 'function') {
       manager.discardHandoffPrewrite(id, reason);
@@ -276,19 +271,7 @@ async function washSession(manager, id, options = {}) {
   }
 
   if (options.auto) {
-    const opening = (async () => {
-      try {
-        const openingMessage = fsImpl.readFileSync(
-          path.join(appRoot, 'kit', 'seat', 'opening-message.md'), 'utf8');
-        await manager.sendBackgroundMessage(
-          id, openingMessage, { showReply: true, caller: 'wash',
-            ...(config.side?.parentThread ? { threadName: config.side.parentThread } : {}) });
-      } catch (error) {
-        if (typeof manager._say === 'function') {
-          manager._say('warn', `automatic wash opening reminder failed: ${error.message}`, { agent: id });
-        }
-      }
-    })();
+    const opening = openWashedSession(manager, id, runtime, { fsImpl, appRoot, config });
     if (!options.rotate) await opening;
   }
   return completedWash;

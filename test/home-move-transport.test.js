@@ -46,20 +46,26 @@ test('真调度：看板确认数不对不挪；B 并行新开单不撞号，重
 
 test('真调度：群聊送到一半断线保留 A；重连补齐、已到不重复，类别才 done', async t => {
   const h = await family(t);
-  const contents = ['先送到的一条', '同批的小消息', '甲'.repeat(Math.floor(REQUEST_BYTES / 6) + 1), '乙'.repeat(Math.floor(REQUEST_BYTES / 6) + 1)];
+  const limit = 64 * 1024;
+  const contents = ['先送到的一条', '同批的小消息', '甲'.repeat(Math.floor(limit / 6) + 1), '乙'.repeat(Math.floor(limit / 6) + 1)];
   for (const [index, content] of contents.entries()) group(h.peer, content, `2026-01-0${index + 1}T00:00:00.000Z`);
   ownClassesDone(h);
   const send = h.move.request;
   let imports = 0, disconnected = true;
-  const sizes = [];
-  h.move.request = (...args) => {
+  const sizes = [], announced = [];
+  h.move.request = async (...args) => {
     if (args[2] === '/api/home-move/group/import') {
       sizes.push(args[3].items.length);
-      assert.ok(Buffer.byteLength(JSON.stringify(args[3])) <= REQUEST_BYTES, '实际请求连信封不超 REQUEST_BYTES');
+      assert.ok(Buffer.byteLength(JSON.stringify(args[3])) <= limit, '实际请求连信封不超旧家报的上限');
       if (++imports === 2 && disconnected)
-        throw Object.assign(new Error('fixture connection closed'), { code: 'home_unreachable' });
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
     }
-    return send(...args);
+    const result = await send(...args);
+    if (args[2] === '/api/home-move/group/export' && result.requestBytes !== undefined) {
+      announced.push(result.requestBytes);
+      result.requestBytes = limit;
+    }
+    return result;
   };
   await h.move.run();
   assert.equal(h.selection.moveProgress('local').categories.group.status, 'blocked');
@@ -73,4 +79,5 @@ test('真调度：群聊送到一半断线保留 A；重连补齐、已到不重
   assert.equal(h.peer.ctx.hub.history(200).length, 0);
   assert.deepEqual(h.home.ctx.hub.history(200).map(row => row.content), contents);
   assert.equal(h.peer.ctx.store.db.prepare('SELECT COUNT(*) n FROM group_moved_messages').get().n, 4);
+  assert.deepEqual(announced, [REQUEST_BYTES, REQUEST_BYTES], '两趟旧家报的都是真上限');
 });

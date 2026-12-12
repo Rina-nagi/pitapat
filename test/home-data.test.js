@@ -71,15 +71,23 @@ test('home data shape uses one bidirectional table and preserves server-only fie
     { error: 'not_found', detail: 'gone' });
 });
 
-test('legacy thread lists ignore unrelated query keys before the home whitelist', async t => {
+test('legacy thread lists are refused locally; paged filters preserve owner expansion and value mapping', async t => {
   const home = await fakeHome(t);
   const { call } = await boot(t, { home });
-  const result = await call('GET', '/api/threads?ui=board&owner=one&project=app&kind=main&archived=all');
+  const legacy = await call('GET', '/api/threads?ui=board&owner=one&project=app&kind=main&archived=all');
+  assert.equal(legacy.status, 400);
+  assert.equal(legacy.body.code, 'list_needs_page');
+  assert.equal(home.requests.length, 0);
+  const result = await call('GET', '/api/threads?owner=one&project=app&kind=main&archived=all&limit=50');
   assert.equal(result.status, 200, JSON.stringify(result.body));
-  assert.deepEqual(result.body.map(row => row.name), ['主线 · 一']);
+  assert.deepEqual(result.body.threads.map(row => row.name), ['主线 · 一']);
   assert.equal(home.requests.length, 1);
   const query = new URL(home.requests[0].path, 'http://fixture').searchParams;
-  assert.deepEqual(Object.fromEntries(query), { include_archived: '1', project: 'app', kind: '主线' });
+  assert.equal(query.get('include_archived'), '1');
+  assert.equal(query.get('project'), 'app');
+  assert.equal(query.get('kind'), '主线');
+  assert.equal(query.get('limit'), '50');
+  assert.ok(query.getAll('owner').includes('fixture-mouse'));
 });
 
 for (const kind of ['external', 'mousecrew']) {
@@ -135,13 +143,14 @@ test('forwarding covers every local data route without writing local tables', as
   const { call, ctx } = await boot(t, { home });
   const before = counts(ctx.store.db);
 
-  let result = await call('GET', '/api/threads?owner=one&project=app&kind=main&parent=root&archived=all');
+  assert.equal((await call('GET', '/api/threads?owner=one')).status, 400);
+  let result = await call('GET', '/api/threads?owner=one&project=app&kind=main&parent=root&archived=all&limit=50');
   assert.equal(result.status, 200);
-  assert.equal(result.body.length, 1);
-  assert.equal(result.body[0].name, '主线 · 一');
-  assert.equal(result.body[0].needs_human, '要拍板');
-  assert.equal(Object.hasOwn(result.body[0], HUMAN_FIELD), false);
-  assert.equal((await call('GET', '/api/threads?owner=fixture-literal')).body[0].owner, 'fixture-literal');
+  assert.equal(result.body.threads.length, 1);
+  assert.equal(result.body.threads[0].name, '主线 · 一');
+  assert.equal(result.body.threads[0].needs_human, '要拍板');
+  assert.equal(Object.hasOwn(result.body.threads[0], HUMAN_FIELD), false);
+  assert.equal((await call('GET', '/api/threads?owner=fixture-literal&limit=50')).body.threads[0].owner, 'fixture-literal');
   assert.equal((await call('GET', '/api/threads/主线%20·%20一')).body.name, '主线 · 一');
 
   result = await call('POST', '/api/threads', {
@@ -206,8 +215,9 @@ test('forwarding covers every local data route without writing local tables', as
   assert.equal(result.body.error, 'snapshot_not_settable');
   assert.equal(home.requests.length, remoteBeforeSetRefusals, 'set-door refusals are answered locally');
 
-  result = await call('GET', '/api/maps/app');
-  assert.equal(result.body.items[0].threads[0].name, '主线 · 一');
+  assert.equal((await call('GET', '/api/maps/app')).body.code, 'map_needs_view');
+  result = await call('GET', '/api/maps/app?parent=7');
+  assert.equal(result.body.threads[0].name, '主线 · 一');
   await call('POST', '/api/maps', { project: 'app', text: 'new' });
   await call('PATCH', '/api/maps/7', { text: 'renamed' });
   await call('DELETE', '/api/maps/7');
@@ -266,7 +276,7 @@ test('forwarding covers every local data route without writing local tables', as
 
   const remoteBeforePlain = home.requests.length;
   assert.equal((await call('POST', '/api/threads', { name: 'no identity' }, 'plain')).status, 403);
-  assert.equal((await call('GET', '/api/threads', undefined, 'plain')).status, 200);
+  assert.equal((await call('GET', '/api/threads?limit=50', undefined, 'plain')).status, 200);
   assert.equal(home.requests.length, remoteBeforePlain + 1);
 });
 
@@ -463,7 +473,8 @@ test('a disconnected home source never falls back to local thread data', async t
   ctx.store.thread.create.run('local-shadow', 'one', 'idea', 'private', '', '', '', null, '', '', null, '');
   const before = counts(ctx.store.db);
   await home.stop();
-  assert.deepEqual(await call('GET', '/api/threads'), {
+  assert.equal((await call('GET', '/api/threads')).status, 400);
+  assert.deepEqual(await call('GET', '/api/threads?limit=50'), {
     status: 502, body: { error: '家里连不上，线程和单子暂时读不到' },
   });
   for (const [method, route, body, agent, token] of [
@@ -528,7 +539,7 @@ test('decision routes preserve shapes, bind home identity, and enforce the calle
 test('missing human field keeps the server field on reads and refuses needs_human writes', async t => {
   const home = await fakeHome(t);
   const { call } = await boot(t, { home, humanField: null });
-  const row = (await call('GET', '/api/threads')).body[0];
+  const row = (await call('GET', '/api/threads?limit=50')).body.threads[0];
   assert.equal(row.needs_human, '');
   assert.equal(row[HUMAN_FIELD], '要拍板');
   const before = home.requests.length;
@@ -965,19 +976,19 @@ test('家里很慢时，第二次读立刻拿到上一份，家里只被问一�
   const { call } = await boot(t, { home });
   const reads = () => home.requests.filter(request => request.path.startsWith('/api/threads')).length;
 
-  assert.equal((await call('GET', '/api/threads')).status, 200);   // 手上先有一份
+  assert.equal((await call('GET', '/api/threads?limit=50')).status, 200);   // 手上先有一份
   const warmed = reads();
   home.delay.set('GET /api/threads', 1500);                        // 家里这次很慢
   await sleep(2100);                                             // 过了「刚取回来别再问」那两秒
 
   const startedAt = Date.now();
   const replies = await Promise.all([
-    call('GET', '/api/threads'), call('GET', '/api/threads'), call('GET', '/api/threads'),
+    call('GET', '/api/threads?limit=50'), call('GET', '/api/threads?limit=50'), call('GET', '/api/threads?limit=50'),
   ]);
   const spent = Date.now() - startedAt;
   assert.deepEqual(replies.map(reply => reply.status), [200, 200, 200]);
   assert.ok(spent < 800, `三个读都要立刻回，实际 ${spent} ms 才回`);
-  assert.ok(replies[0].body.length > 0, '回的是上一份，不是空');
+  assert.ok(replies[0].body.threads.length > 0, '回的是上一份，不是空');
 
   await sleep(50);
   assert.equal(reads(), warmed + 1, '同一样同时来三个，家里只被问一次');

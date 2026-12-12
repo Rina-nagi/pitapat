@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { controlBridgeModule } from './control-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -18,7 +19,7 @@ export async function renderRemainingDialogs(repo, output, label, screenshots, c
   const crew = `import{controlSampleData}from ${JSON.stringify(path.join(here, 'control-sample-data.mjs'))};localStorage.clear();Date.now=()=>Date.parse('2026-10-26T16:00:11Z');const data=controlSampleData('meeting');for(const name of ['saveProfileAvatar','saveProfileName','saveAvatar','saveName','refreshOrders','setNotice','send','abort','loadSessions','refreshCrew','saveSettings','answerApproval','answerMeeting'])data[name]=async()=>{};data.listCommands=async()=>[];export default()=>data;`;
   for (const platform of ['desktop', 'mobile']) {
     const dir = path.join(scene, platform); mkdirSync(dir);
-    await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx'), probe: path.join(here, 'remaining-dialog-entry.jsx') }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'remaining-dialog-components', setup(builder) {
+    await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx'), probe: path.join(here, 'remaining-dialog-entry.jsx') }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'remaining-dialog-components', setup(builder) {
       builder.onResolve({ filter: /^@source\// }, args => ({ path: path.join(renderer, 'src', args.path.slice(8)) }));
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));

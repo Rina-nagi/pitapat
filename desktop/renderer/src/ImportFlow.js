@@ -6,6 +6,8 @@ const keyOf = item => item.uuid || item.sessionId;
 const pageRows = page => page.items;
 const emptyPage = { items: [], total: null, nextCursor: null, skippedFiles: 0, selected: [], plans: {}, results: [] };
 const errorText = error => error?.message || String(error);
+const fileName = filePath => filePath.split(/[\\/]/).at(-1);
+const filesLabel = filePaths => filePaths.length > 1 ? `${fileName(filePaths[0])} 等 ${filePaths.length} 个文件` : fileName(filePaths[0]);
 const failure = result => ({
   kind: result?.code || 'error',
   text: /agent is busy/i.test(result?.error || '') ? `这扇窗口正忙，请稍后重试。${result.error}` : result?.error || (result?.code === 'unsupported' ? '暂不支持这种导入方式，请选择其他来源。' : '尚未确认导入成功，请先查看窗口的会话记录。'),
@@ -13,7 +15,7 @@ const failure = result => ({
 
 function readPage(bridge, listing, cursor) {
   const pending = listing.source === 'web'
-    ? bridge.listWebConversations(listing.filePath, cursor)
+    ? bridge.listWebConversations(listing.filePaths, cursor)
     : bridge.listCliSessions(listing.source, listing.windowId, cursor);
   return pending.then((result) => {
     if (result && result.code) throw Object.assign(new Error(result.error || ''), { code: result.code, reply: result });
@@ -30,7 +32,7 @@ export default class ImportFlow {
     this.listeners = new Set();
     this.generation = 0;
     this.disposed = false;
-    this.state = { ...emptyPage, windows, workspaces, sides, windowId, source: 'web', filePath: '', filename: '', step: 0, busy: '', error: null, sessions: null, sessionError: '', compression: null };
+    this.state = { ...emptyPage, windows, workspaces, sides, windowId, source: 'web', filePaths: [], filename: '', step: 0, busy: '', error: null, sessions: null, sessionError: '', compression: null };
     this.pages = null;
   }
   snapshot = () => this.state;
@@ -141,7 +143,7 @@ export default class ImportFlow {
     if (this.state.busy || !['web', 'claude-code', 'codex', 'pi'].includes(source)) return;
     this.generation++;
     this.disposePages();
-    this.patch({ ...emptyPage, source, filePath: '', filename: '', error: null });
+    this.patch({ ...emptyPage, source, filePaths: [], filename: '', error: null });
   }
   back() {
     if (this.state.busy || this.state.step === 4) return;
@@ -160,16 +162,16 @@ export default class ImportFlow {
     const generation = ++this.generation;
     this.patch({ busy: 'picking', error: null });
     try {
-      const filePath = await this.bridge.pickImportFile();
+      const filePaths = await this.bridge.pickImportFiles();
       if (this.disposed || generation !== this.generation) return;
-      if (filePath) { this.disposePages(); this.patch({ ...emptyPage, filePath, filename: filePath.split(/[\\/]/).at(-1) }); }
+      if (filePaths?.length) { this.disposePages(); this.patch({ ...emptyPage, filePaths, filename: filesLabel(filePaths) }); }
     } catch (error) { if (generation === this.generation) this.patch({ error: failure({ error: errorText(error) }) }); }
     finally { if (generation === this.generation) this.patch({ busy: '' }); }
   }
   loadPage(more) {
     if (this.state.busy || !this.canChoose(this.state.windowId)) return;
-    const { source, filePath } = this.state;
-    if (source === 'web' && !filePath) return;
+    const { source, filePaths } = this.state;
+    if (source === 'web' && !filePaths.length) return;
     this.patch(more ? { busy: 'listing', error: null } : { ...emptyPage, busy: 'listing', error: null });
     if (more) return this.pages?.more();
     return this.startPages().start();
@@ -188,10 +190,10 @@ export default class ImportFlow {
     this.patch({ selected: [...this.state.selected, id] });
     if (this.state.plans[id]) return;
     const generation = this.generation;
-    const { source, windowId, filePath } = this.state;
+    const { source, windowId } = this.state;
     this.patch({ plans: { ...this.state.plans, [id]: { pending: true } } });
     try {
-      const result = await this.bridge.planImport({ source, windowId, ...(source === 'web' ? { filePath, uuid: id } : { path: item.path, title: item.title }) });
+      const result = await this.bridge.planImport({ source, windowId, ...(source === 'web' ? { filePath: item.filePath, uuid: id } : { path: item.path, title: item.title }) });
       if (!this.disposed && generation === this.generation) this.patch({ plans: { ...this.state.plans, [id]: result } });
     } catch (error) {
       if (generation === this.generation) this.patch({ plans: { ...this.state.plans, [id]: { error: errorText(error) } } });
@@ -203,7 +205,7 @@ export default class ImportFlow {
   }
   async importSelected() {
     if (!this.canImport()) return;
-    const { windowId, source, filePath, selected, items } = this.state;
+    const { windowId, source, selected, items } = this.state;
     const chosen = items.filter(item => selected.includes(keyOf(item)));
     this.stopRequested = false;
     this.patch({ step: 4, busy: 'importing', error: null, compression: null, results: chosen.map(item => ({ id: keyOf(item), title: item.title || '未命名会话', kind: 'waiting', text: '等待导入' })) });
@@ -214,7 +216,7 @@ export default class ImportFlow {
       const id = keyOf(item);
       update(id, { kind: 'running', text: '正在导入…' });
       try {
-        const args = { source, windowId, ...(source === 'web' ? { filePath, uuid: id } : { path: item.path, title: item.title }) };
+        const args = { source, windowId, ...(source === 'web' ? { filePath: item.filePath, uuid: id } : { path: item.path, title: item.title }) };
         let compressed = false;
         let result = await this.bridge.importConversation(args);
         if (this.disposed) break;

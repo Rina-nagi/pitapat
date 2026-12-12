@@ -17,6 +17,7 @@ for (const width of [1100, 1440]) test(`${width} real device menu opens the devi
   for (const kind of ['local-logs', 'remote-logs']) {
     const item = sample(kind); assert.ok(item.logHeading.top >= item.page.top && item.logHeading.bottom <= item.page.bottom);
     assert.match(item.logText, new RegExp(item.selected + ' 的日志')); assert.equal(item.transitions[0].localPage, false);
+    assert.equal(item.transitions[0].focus, 'remote 连接菜单', 'switching devices from the connection menu hands focus to the menu button on the device now shown');
   }
 });
 test('each device menu scene uses fresh empty storage and removes it after capture', () => {

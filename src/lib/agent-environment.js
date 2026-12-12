@@ -16,6 +16,12 @@ function childEnvironment(env) {
   return child;
 }
 
+function spawnEnvironment(env) {
+  const child = childEnvironment.call(this, env);
+  this.scopedTokens?.bindProcessEnvironment(this._processAccess?.token, child);
+  return child;
+}
+
 function shellEnvironment() {
   return buildShellEnvironment(this.cfg);
 }
@@ -47,4 +53,4 @@ function recallEnvironment(nextClaudeSessionId) {
   return environment;
 }
 
-module.exports = { childEnvironment, shellEnvironment, recallEnvironment };
+module.exports = { childEnvironment, spawnEnvironment, shellEnvironment, recallEnvironment };

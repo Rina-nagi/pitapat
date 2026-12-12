@@ -1117,6 +1117,7 @@ test('needs_human PATCH translates into the asks board and reads back derived', 
   const p2 = await call('PATCH', '/api/threads/' + encodeURIComponent('线甲'),
     { field: 'needs_human', value: '等拍板二' }, { token: scoped });
   assert.equal(p2.body.data.needs_human, '等拍板二');
-  const list = await call('GET', '/api/asks?state=open,replied,closed');
+  assert.equal((await call('GET', '/api/asks?state=open,replied,closed')).status, 400);
+  const list = await call('GET', '/api/asks?state=open,replied,closed&limit=50');
   assert.equal(list.body.asks.filter((a) => a.state === 'closed').length, 1);
 });

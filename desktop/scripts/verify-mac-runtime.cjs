@@ -16,6 +16,13 @@ async function recordSourceConsole(source) {
   return report;
 }
 
+async function checkBackendRuntime(packaged, executable) {
+  await require('./verify-voice-runtime.cjs')({
+    root: path.join(packaged.bundle, 'Contents/Resources/app.asar.unpacked'), executable, electron: true,
+  });
+  await checks.mobilePage(packaged);
+}
+
 async function verifyMacRuntime({ executable, evidence, packageRoot, candidate }) {
   if (process.platform !== 'darwin') throw new Error('Run the Mac runtime verification on macOS.');
   const root = path.resolve(__dirname, '../..');
@@ -60,7 +67,7 @@ async function verifyMacRuntime({ executable, evidence, packageRoot, candidate }
     await PackageApp.until(() => packaged.renderer.evaluate(`document.body.textContent.includes(${JSON.stringify(packageReply(sourceNonce))})`), 'source conversation is visible after switching to the official package', 15_000);
     packaged.save('source-history-carryover.json', { window: sourceWindow.id, nonce: sourceNonce, history: carried, visible: true });
 
-    await checks.mobilePage(packaged);
+    await checkBackendRuntime(packaged, executable);
     const packageWindow = await checks.factoryWindow(packaged, 'companion', 'Packaged Pi');
     const packageNonce = await checks.chat(packaged, packageWindow, 'PACKAGE');
     await checks.recall(packaged, packageWindow, packageNonce, model.requests);
@@ -75,7 +82,7 @@ async function verifyMacRuntime({ executable, evidence, packageRoot, candidate }
     const consoleComparison = renderer.compareConsole(sourceConsole, packagedConsole);
     result = { candidate, version, sourceInfo, packagedInfo, sourceWindow: sourceWindow.id, sourceNonce,
       packageWindow: packageWindow.id, packageNonce, sourceHistoryCarried: true, singleInstance: true, recall: true,
-      markdownAndMermaid: true, xtermAndPty: true, icons: true, settingsVersion: true, rendererConsole: consoleComparison };
+      voiceNativeRuntime: true, markdownAndMermaid: true, xtermAndPty: true, icons: true, settingsVersion: true, rendererConsole: consoleComparison };
   } catch (error) {
     failure = error;
   } finally {
@@ -88,7 +95,7 @@ async function verifyMacRuntime({ executable, evidence, packageRoot, candidate }
   const removed = fs.readdirSync(temporary);
   fs.rmSync(temporary, { recursive: true });
   fs.writeFileSync(path.join(evidence, 'result.json'), `${JSON.stringify({ ...result, temporaryRemoved: removed, processesRemaining: 0 }, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
-  console.log(`MAC_RUNTIME_PASS version=${version} source_history=true single_instance=true default_brain_pi=true recall=true xterm=true markdown_mermaid=true icons=true renderer_console_matches_source=true processes_remaining=0 temporary_removed=true`);
+  console.log(`MAC_RUNTIME_PASS version=${version} source_history=true single_instance=true default_brain_pi=true recall=true xterm=true markdown_mermaid=true icons=true renderer_console_matches_source=true voice_native=true processes_remaining=0 temporary_removed=true`);
   return result;
 }
 

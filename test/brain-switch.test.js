@@ -202,6 +202,37 @@ test('mechanical missing-record summary keeps the original failure reason and no
   assert.ok(!f.summary().includes('record_file_unavailable'));
 });
 
+function oldAccountQuota(t, usedPercent) {
+  const QuotaStore = require('../src/lib/QuotaStore');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mousecrew-brain-switch-quota-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const store = new QuotaStore(dir);
+  store.record({ provider: 'claude', account: 'old-claude-home', windows: [
+    { minutes: 10080, usedPercent, resetsAt: new Date(Date.now() + 86_400_000).toISOString() }] });
+  return store;
+}
+
+for (const [usedPercent, held, expected] of [[100, false, ['mechanical', 'quota']], [100, true, ['mechanical', 'held']],
+  [99, false, ['handoff', null]]]) {
+  test(`old account at ${usedPercent}%${held ? ' and already held' : ''}: switch carries ${expected.filter(Boolean).join('/')}`, async t => {
+    const f = fixture(t, { quotaStore: oldAccountQuota(t, usedPercent) });
+    const reports = [];
+    const quota = require('../src/lib/quota-hold')({ manager: f.manager, report: (...args) => reports.push(args) });
+    t.after(() => quota.stop());
+    if (held) f.runtime.holdForHumanReview({ reason: 'cybersecurity' });
+    const result = await f.service.switchManual('switcher', f.target);
+    assert.deepEqual([result.ok, result.carried, result.reason], [true, ...expected]);
+    if (expected[0] === 'mechanical') {
+      assert.equal(f.received().length, 0, 'the old brain is never started to write a handoff');
+      assert.ok(f.summary().includes(`上一个模型没写成交接（原因：${expected[1]}）`));
+    } else {
+      assert.ok(f.received().length > 0);
+      assert.ok(f.summary().includes(f.marker));
+    }
+    assert.equal(reports.length, 0, 'a switch away from a spent account sends no quota report');
+  });
+}
+
 test('service capability boundary, not HTTP: a non-resumable target is manual none/unsupported but quota refuses it', async t => {
   const f = fixture(t, { checkMouse: body => body.runner === 'exec' ? null : mouseConfigError(body) });
   const target = { runner: 'exec', exec: { command: [process.execPath, '-e', ''] } };

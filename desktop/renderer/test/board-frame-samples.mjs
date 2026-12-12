@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 export async function renderBoardFrames(repo, output, label, screenshots = true) {
@@ -17,7 +18,7 @@ export async function renderBoardFrames(repo, output, label, screenshots = true)
     const css = [...readFileSync(main, 'utf8').matchAll(/import ['"]([^'"]+\.css)['"]/g)].map(match => `import ${JSON.stringify(path.resolve(path.dirname(main), match[1]))};`).join('\n');
     const gallery = path.join(dir, 'gallery.jsx');
     writeFileSync(gallery, `import ${JSON.stringify(path.join(here, 'board-frame-gallery.jsx'))};\n${css}`);
-    await build({ entryPoints: { app: main, gallery }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', alias: { react: path.dirname(require.resolve('react/package.json', { paths: [renderer] })), 'react-dom': path.dirname(require.resolve('react-dom/package.json', { paths: [renderer] })) }, define: { SAMPLE_IMAGE: JSON.stringify(readFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png')).toString('base64')) }, loader: { '.md': 'text' }, plugins: [{ name: 'board-frame-boundaries', setup(builder) {
+    await build({ entryPoints: { app: main, gallery }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', alias: { react: path.dirname(require.resolve('react/package.json', { paths: [renderer] })), 'react-dom': path.dirname(require.resolve('react-dom/package.json', { paths: [renderer] })) }, define: { SAMPLE_IMAGE: JSON.stringify(readFileSync(path.join(renderer, 'public/assets/dashboard-mascot.png')).toString('base64')) }, loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'board-frame-boundaries', setup(builder) {
       builder.onResolve({ filter: /^\.\.\/(src|mobile)\// }, args => args.importer === path.join(here, 'board-frame-gallery.jsx') ? { path: path.resolve(renderer, 'test', args.path) } : null);
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /^white-surfaces-fixture$/ }, () => ({ path: path.join(here, 'white-surfaces-fixture.mjs') }));

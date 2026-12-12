@@ -35,8 +35,10 @@ module.exports = async function ({ scene, output, label, screenshots }) {
       await click('[data-sidebar-device=local] [data-window=primary] .window-select');
       const transitions = []; let terminal;
       if (kind.endsWith('logs')) {
-        await select('remote'); await logs('remote');
-        transitions.push(await js(`({selected:document.querySelector('.desktop:not([hidden])').dataset.device,localPage:!!document.querySelector('[data-device=local] .device-page'),remoteLog:document.querySelector('[data-device=remote] .device-log-rows').innerText})`));
+        await select('remote');
+        const focus = await js(`(a=>a===document.body?'body':a.closest('[data-device]')?.dataset.device+' '+(a.getAttribute('aria-label')||a.tagName))(document.activeElement)`);
+        await logs('remote');
+        transitions.push(await js(`({focus:${JSON.stringify(focus)},selected:document.querySelector('.desktop:not([hidden])').dataset.device,localPage:!!document.querySelector('[data-device=local] .device-page'),remoteLog:document.querySelector('[data-device=remote] .device-log-rows').innerText})`));
         if (kind === 'local-logs') {
           await select('local');
           if (label === 'after') {

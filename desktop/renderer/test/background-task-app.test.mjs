@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { BROWSER_GAP } from '../src/sidePanelLayout.js';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 
 const openTaskRows = String.raw`
@@ -410,7 +411,7 @@ export default function useFixture(){const [room,setRoom]=useState(initial);cons
     const deviceClient = `import {createDeviceClient as create} from ${JSON.stringify(fileURLToPath(new URL('../src/deviceClient.js', import.meta.url)))};
 export function createDeviceClient(source,id){const client=create(source,id);return {...client,fileService:{...client.fileService,file:async(_location,path)=>({name:path,type:'text',content:${floating ? `path.endsWith('.md')?${JSON.stringify('# 阅读段落\n\n正文。\n\n'.repeat(80))}:${JSON.stringify('阅读这一行\n'.repeat(180))}` : JSON.stringify('第一行\n第二行\n第三行')},size:30,returnedBytes:30})},api:async(route,...args)=>{if(route.includes('/abort')||route.includes('/stop'))window.stopRequests++;return route.includes('/background-tasks/')?window.taskOutput(decodeURIComponent(route.split('/').at(-2))):client.api(route,...args)}}}`;
     const mobileSource = localSourceModule.replaceAll("'local'", "'home'") + `const session={phase:'connected',revision:1};export const createWebDeviceSource=()=>({...deviceSource,offers:()=>[],session:()=>session,start(){},retry(){}});`;
-    await build({ entryPoints: [fileURLToPath(new URL(mobile ? '../mobile/main.jsx' : '../src/main.jsx', import.meta.url))], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'task-fixture', setup(builder) {
+    await build({ entryPoints: [fileURLToPath(new URL(mobile ? '../mobile/main.jsx' : '../src/main.jsx', import.meta.url))], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'task-fixture', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       for (const [filter, name, contents] of [[/^\.\/deviceSource\.js$/, 'devices', localSourceModule.replace("['login']", "['login','files-anywhere']") + (withPopout ? `devices.push({id:'remote',kind:'ssh',name:'验收远端',state:'ready',enabled:true,capabilities:['files-anywhere']});const localBridge=deviceSource.localBridge;deviceSource.localBridge=id=>id==='local'?localBridge():{};Object.assign(bridge,window.popoutFixture);` : '') + (floating ? `
 window.browserProbe={captures:0,visible:false,destroyed:0,defer:false,fail:false,image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6lm0AAAAASUVORK5CYII='};let listener;

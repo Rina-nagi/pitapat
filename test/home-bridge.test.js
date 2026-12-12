@@ -3092,21 +3092,33 @@ test('a broken failure callback does not stop the queue', async t => {
   assert.equal(inbox.queued, 0, 'the queue counter still came back down');
 });
 
-test('a home that is not mousecrew never reads a prefix table for an unread order number', async t => {
+test('an outside home also reads the project list for an unread order prefix, and the notice reaches its side', async t => {
   const dir = directory(t), fake = await home(t);
-  fake.data.set('/api/projects', [{ id: 'old-project', prefix: 'OLD' }, { id: 'new-project', prefix: 'NEW' }]);
+  fake.data.set('/api/projects', [{ id: 'old-project', prefix: 'OLD' }]);
+  fake.data.set('/api/orders/NEW-001', { id: 'NEW-001', title: 'made a moment ago', status: 'in_progress', thread: 'Topic', timeline: [] });
+  const windows = [localWindow, orderSide()];
   const config = { privateUrl: fake.url, publicUrl: fake.url, tokenFile: path.join(dir, 'token.json'),
-    kind: 'external', group: { room: 'group-dev', name: 'Home', members: [] } };
-  const h = bridge(t, dir, fake, fake, { config, getWindows: () => [localWindow],
-    getStatus: () => ({ one: { state: 'idle', queueLength: 0 } }),
+    kind: 'external', orderPrefixes: ['EXT'], group: { room: 'group-dev', name: 'Home', members: [] } };
+  const h = bridge(t, dir, fake, fake, { config, getWindows: () => windows,
+    getStatus: () => ({ one: { state: 'idle', queueLength: 0 }, two: { state: 'idle', queueLength: 0 } }),
     timing: { poll: 60000, request: 1000, delivery: 10, presence: 60000 } });
+  const opened = [];
+  sideFor(h, windows, opened);
+  // Held presence: its round never reaches the table, so the only reads are the one
+  // connecting makes (landed before the streams open) and the one the line asks for.
+  fake.holdPresence = true;
   h.instance.start(); await untilLong(() => h.instance.status().connected);
-  fake.send('/api/group/events?rooms=all', event(row(1, '@潮 made-a-moment-ago', { to: ['fixture-mouse'], order_id: 'ZED-101' })));
+  await untilLong(() => fake.heldPresence.length === 1);
+  const readsAtConnect = readCount(fake);
+  fake.data.set('/api/projects', [{ id: 'old-project', prefix: 'OLD' }, { id: 'new-project', prefix: 'NEW' }]);
+  fake.send('/api/group/events?rooms=all', event(row(1, '@潮 made-a-moment-ago', { to: ['fixture-mouse'], order_id: 'NEW-001' })));
   await untilLong(() => h.sends.length === 1);
-  assert.equal(readCount(fake), 0);
-  assert.equal(h.sends[0].id, 'one');
-  assert.equal(h.instance.inbox.refreshPrefixes, null, 'an outside home has no table to read again');
-  assert.equal(h.instance.inbox.queued, 0, 'and nothing waits in a queue it cannot fill');
+  assert.equal(h.sends[0].id, 'two', 'the notice went to the side window of the order thread, not the main window');
+  assert.equal(readCount(fake), readsAtConnect + 1, 'the line asked the home for the table exactly once');
+  assert.equal(opened.length, 1);
+  assert.deepEqual(opened[0].orderRefs, ['NEW-001']);
+  assert.deepEqual(h.instance.orderPrefixes, ['EXT', 'OLD', 'NEW'], 'the configured prefix stays beside the read ones');
+  for (const res of fake.heldPresence) res.end('{}');
 });
 
 test('mousecrew project prefixes refresh on presence, survive failed reads, and feed inbox and older pages', async t => {
@@ -3174,18 +3186,28 @@ for (const kind of ['mousecrew', null]) {
   });
 }
 
-test('omitted kind keeps configured prefixes and never fetches home projects', async t => {
+test('omitted kind reads home projects on top of the configured prefixes and keeps both through a failed read', async t => {
   const dir = directory(t), fake = await home(t);
+  fake.data.set('/api/projects', [{ prefix: 'TST' }]);
   const config = { privateUrl: fake.url, publicUrl: fake.url, tokenFile: path.join(dir, 'token.json'),
     orderPrefixes: ['EXT'], group: { room: 'group-dev', name: 'Home', members: [] } };
   const h = bridge(t, dir, fake, fake, { config,
-    timing: { poll: 40, presence: 20, request: 500, delivery: 10 } });
+    timing: { poll: 40, presence: 20, request: 500, delivery: 10, retry: 20 } });
   h.instance.start(); await until(() => h.instance.status().connected);
-  fake.send('/api/group/events?rooms=all', event(row(1, '@潮 EXT-001 unchanged', { order_id: 'EXT-001' })));
-  await until(() => h.instance.group.messages.length === 1);
-  assert.equal(h.instance.group.messages[0].orderRef.id, 'EXT-001');
-  await until(() => fake.requests.filter(req => req.path.includes('pending')).length >= 3);
-  assert.equal(fake.requests.some(req => req.path === '/api/projects'), false);
+  assert.deepEqual(h.instance.orderPrefixes, ['EXT', 'TST'], 'connecting already read the home projects');
+  fake.send('/api/group/events?rooms=all', event(row(1, '@潮 EXT-001 configured', { order_id: 'EXT-001' })));
+  fake.send('/api/group/events?rooms=all', event(row(2, '@潮 TST-001 from the home', { order_id: 'TST-001' })));
+  await until(() => h.instance.group.messages.length === 2);
+  assert.deepEqual(h.instance.group.messages.map(message => message.orderRef.id), ['EXT-001', 'TST-001']);
+  fake.data.set('/api/projects', [{ prefix: 'TST' }, { prefix: 'NEW' }]);
+  await until(() => h.instance.orderPrefixes.includes('NEW'));
+  fake.data.delete('/api/projects');
+  await until(() => h.instance.prefixes.failed);
+  assert.deepEqual(h.instance.orderPrefixes, ['EXT', 'TST', 'NEW'], 'a failed read keeps the last table');
+  fake.data.set('/api/projects', [{ prefix: 'RST' }]);
+  h.instance.retry();
+  await until(() => h.instance.status().connected && h.instance.orderPrefixes.includes('RST'));
+  assert.deepEqual(h.instance.orderPrefixes, ['EXT', 'RST'], 'the read part is replaced whole, the configured one stays');
 });
 
 // ── 后台话：家里存的后台话由本机那扇窗收，⛔ 当私聊 ────────────────────────

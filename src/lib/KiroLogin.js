@@ -4,6 +4,10 @@ const KiroExecutable = require('./KiroExecutable');
 const { ACP_PROVIDERS } = require('../../kit/acp-providers.mjs');
 const acpTerminalCommand = require('./acp-terminal-command');
 const { acpNotInstalled, acpModelsUnavailable } = require('./acp-login-table');
+const AcpModelCatalog = require('./AcpModelCatalog');
+const queryModels = require('./acp-kiro-models');
+const modelsFromCatalog = require('./acp-kiro-catalog');
+const { createSay } = require('./logbook');
 
 const INSTALL_URL = 'https://kiro.dev/docs/cli/';
 
@@ -14,27 +18,6 @@ function loggedInFromWhoami(text) {
   return typeof parsed.provider === 'string' && parsed.provider.trim() !== '';
 }
 
-function modelsFromCatalog(text) {
-  let parsed;
-  try { parsed = JSON.parse(text); } catch { throw new Error('Kiro model list is not JSON.'); }
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.models)) {
-    throw new Error('Kiro model list has no models array.');
-  }
-  return parsed.models.map((model) => {
-    if (!model || typeof model !== 'object'
-        || typeof model.model_id !== 'string' || !model.model_id.trim()) {
-      throw new Error('Kiro model entry has no model_id.');
-    }
-    return {
-      id: model.model_id,
-      name: typeof model.model_name === 'string' && model.model_name.trim()
-        ? model.model_name : model.model_id,
-      thinkingLevels: [],
-      contextWindow: Number.isFinite(model.context_window_tokens) ? model.context_window_tokens : null,
-    };
-  });
-}
-
 class KiroLogin {
   constructor({
     locator = new KiroExecutable(),
@@ -42,6 +25,7 @@ class KiroLogin {
     statusTimeoutMs = 10_000,
     modelsTimeoutMs = 20_000,
     description = ACP_PROVIDERS.kiro,
+    dataDir, logbook,
   } = {}) {
     this.description = description;
     this.providerId = description.id || 'kiro';
@@ -52,6 +36,9 @@ class KiroLogin {
     this.execFile = execFileImpl;
     this.statusTimeoutMs = statusTimeoutMs;
     this.modelsTimeoutMs = modelsTimeoutMs;
+    this.catalogOptions = { dataDir, provider: this.providerId, probe: queryModels, timeoutMs: modelsTimeoutMs };
+    this.catalog = dataDir ? AcpModelCatalog.for(this.catalogOptions) : null;
+    this.say = createSay({ logbook, kind: 'model-catalog' });
     this.children = new Set();
     this.forceTimers = new Map();
     this.lifetime = new AbortController();
@@ -198,6 +185,17 @@ class KiroLogin {
   }
 
   async listModels() {
+    const models = await this.listCatalog();
+    this.catalog ||= AcpModelCatalog.for(this.catalogOptions);
+    try { return await this.catalog.read(this.command, models); }
+    catch {
+      this._throwIfStopped(this.lifetime.signal);
+      this.say('warn', 'Kiro 的推理档位暂时读不到，这次型号清单不带档位。');
+      return models;
+    }
+  }
+
+  async listCatalog() {
     const signal = this.lifetime.signal;
     const command = await this._locate(signal);
     this._throwIfStopped(signal);
@@ -224,6 +222,7 @@ class KiroLogin {
     this.lifetime.abort();
     for (const child of this.children) this._forceKillChild(child);
     this.locator.destroy?.();
+    return this.catalog?.destroy();
   }
 }
 

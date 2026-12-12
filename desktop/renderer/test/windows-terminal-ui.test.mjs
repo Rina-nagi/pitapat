@@ -27,7 +27,7 @@ test('Windows device-page terminal uses the real main process and interface', { 
   const fixture = `import {deviceSurfaceData,deviceSurfaceClient} from ${JSON.stringify(path.join(here, 'device-surface-data.mjs'))};
 window.terminalFixture={stores:[],shows:[]};
 const invoke=method=>async(...args)=>{const reply=await window.mousecrew[method](...args);if(!reply.ok)throw Object.assign(Error(reply.error.message),reply.error);if(method==='openTerminal')terminalFixture.id=reply.value.id;if(method==='resizeTerminal')terminalFixture.resize=args;return reply.value;};
-export const bridge={styleNonce:window.mousecrew.styleNonce,openTerminal:invoke('openTerminal'),writeTerminal:invoke('writeTerminal'),resizeTerminal:invoke('resizeTerminal'),closeTerminal:invoke('closeTerminal'),onTerminalEvent:listener=>window.mousecrew.onTerminalEvent(listener)};
+export const bridge={onOpenVoiceSettings:()=>()=>{},styleNonce:window.mousecrew.styleNonce,openTerminal:invoke('openTerminal'),writeTerminal:invoke('writeTerminal'),resizeTerminal:invoke('resizeTerminal'),closeTerminal:invoke('closeTerminal'),onTerminalEvent:listener=>window.mousecrew.onTerminalEvent(listener)};
 export const devices=[{id:'local',kind:'local',name:'这台电脑',state:'ready',enabled:true,capabilities:[]},{id:'remote',kind:'ssh',name:'样张远端',sshTarget:'synthetic-host',state:'ready',enabled:true,capabilities:[]}];
 export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge};
 const crews=new Map();export default function useCrew(client){if(!crews.has(client.deviceId)){const data=deviceSurfaceData('device-connected');data.workspaces=[{id:'desk',displayName:'工位',windows:['primary']}];data.sideWindows=[];crews.set(client.deviceId,data)}return crews.get(client.deviceId)}

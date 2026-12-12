@@ -28,8 +28,8 @@ for (const file of ['RestartBackendDialog.jsx', 'UpgradeBackendDialog.jsx']) tes
 
 test('ungrouped orders render Chinese status and an explicit unknown label', async t => {
   const Component = load('board/BoardUngrouped.jsx');
-  const items = { strayProjects: [], blankThreads: [], lineCount: 0, orders: [{ id: 'WO-one', title: '已开工', status: 'in_progress' }, { id: 'WO-two', title: '新状态', status: 'future-state' }] };
-  const view = await mount(React.createElement(Component, { api: async route => { throw Error(`unexpected ${route}`); }, items, onOpenThread() {} }));
+  const items = { strayProjects: [], lineCount: 0, orders: [{ id: 'WO-one', title: '已开工', status: 'in_progress' }, { id: 'WO-two', title: '新状态', status: 'future-state' }] };
+  const view = await mount(React.createElement(Component, { api: async route => { assert.equal(route, '/api/threads?unassigned=1&limit=50'); return { threads: [], nextCursor: null }; }, items, onOpenThread() {} }));
   t.after(view.unmount);
   const rows = all(view.container, '.ungrouped-order');
   assert.equal(rows[0].lastElementChild.textContent, '进行中');

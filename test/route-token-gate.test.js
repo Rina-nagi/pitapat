@@ -2,6 +2,7 @@ const { EventEmitter, assert, boot, test } = require('./routes-helpers.cjs');
 
 const PUBLIC = new Map([
   ['GET /healthz', '健康检查，回版本和启动时刻'],
+  ['GET /oauth/mcp/callback', '浏览器回调不能带 App 令牌，路由按十分钟内一次性随机 state 自行验门'],
   ['GET /m', '手机页面的壳，静态'],
   ['GET /m/', '手机页面的壳，静态'],
   ['GET /m/*', '手机页面的静态文件，src/routes/mobile.js 自己挡跳出目录'],

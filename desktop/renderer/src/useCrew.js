@@ -12,6 +12,7 @@ import { approvalEvent, beginPendingSend, clearPendingSend, emptyRoom, mergeQuot
 import { changeCrewRound } from './crewRoundActions.js';
 import { changeCrewSession } from './crewSessionChange.js';
 import { createCrewLive } from './crewLive.js';
+import { createCrewHistoryRefresh } from './crewHistoryRefresh.js';
 import { createCrewStatus } from './crewStatus.js';
 import { resumeSideWindowError } from './crewErrors.js';
 import { attachmentType } from './attachmentType.js';
@@ -133,7 +134,7 @@ export default function useCrew(client, activeId) {
     };
     const loadRounds = id => id === activeRef.current ? roomReads.read('rounds', id, heldRef.current.get(id)?.rows || []) : undefined;
     const loadHistory = id => {
-      refresh(`history:${id}`, async () => {
+      return refresh(`history:${id}`, async () => {
         return { data: await api(`/api/agent/${encodeURIComponent(id)}/history?limit=200`) };   // 最近一页的请求串一个字不改
       }, ({ data }, sampledAt) => {
         live.update(id, room => {
@@ -250,7 +251,8 @@ export default function useCrew(client, activeId) {
     });
     const loadWorkspaces = () => refresh('workspaces', () => api('/api/workspaces'), data => workspacesLoaded(data.workspaces));
     profileRefresh.current = refresh;
-    const loadAvatars = updates => avatarCache.current.refresh(updates).catch(error => { if (!disposed && error.name !== 'AbortError') setNotice(error.message); }), delayedHistory = id => { const timer = setTimeout(() => { timers.delete(timer); loadHistory(id); }, 250); timers.add(timer); };
+    const loadAvatars = updates => avatarCache.current.refresh(updates).catch(error => { if (!disposed && error.name !== 'AbortError') setNotice(error.message); }),
+      historyRefresh = createCrewHistoryRefresh({ timers, load: loadHistory, waitRounds: (id, settled) => roomReads.waitForHistory(id, settled) });
     const loadAllSeats = () => { seatReads.everyNext(); loadStatus(); };
     const loadStatus = createCrewStatus({ api, refresh, revision: () => stateRevision, live,
       readSides: loadSideWindows,
@@ -301,7 +303,7 @@ export default function useCrew(client, activeId) {
       onEvent: event => { if (disposed || !available || streamVersion !== streamGeneration) return; if (event.type === 'project_documents_changed' && groupConnected) setProjectRevision(value => value + 1); if (event.type === 'meeting_update' && groupConnected && typeof event.id === 'string') setMeetingUpdates(value => ({ ...value, ids: { ...value.ids, [event.id]: (value.ids[event.id] || 0) + 1 } })); if (event.type === 'meeting_request' && groupConnected) { meetingRevision++; if (!applyMeeting(event.request)) { setMeetingReady(false); loadMeetingRequests(); } } if (event.type === 'browser_owner' && groupConnected) { ownerRevision++; setBrowserOwner({ available: true, owner: event.agent, displayName: event.displayName, releasePending: false }); } if (event.type === 'order_card' || event.type === 'order_update') loadOrder(event.order_id); if (event.type === 'message' || event.type === 'order_card') loadGroup(); },
     });
     };
-    Object.assign(hooks, { roomReads, loadHistory, loadRounds, loadTodo, loadBackgroundTasks, loadSessions, readInterjections, delayedHistory, loadStatus, loadWorkspaces, removeRounds,
+    Object.assign(hooks, { roomReads, loadHistory, loadRounds, loadTodo, loadBackgroundTasks, loadSessions, readInterjections, delayedHistory: historyRefresh.delay, loadStatus, loadWorkspaces, removeRounds,
       mergeQuota: event => setQuotas(current => mergeQuota(current, event)), companionRelay: companionRelayChanged });
     const unsubscribe = client.subscribe(status => {
       if (disposed) return;
@@ -313,7 +315,7 @@ export default function useCrew(client, activeId) {
         groupStream?.close(); groupStream = null;
       }
       pending.clear(); live.queues.clear();
-      for (const timer of timers) clearTimeout(timer); timers.clear();
+      historyRefresh.clear();
       setAgentsReady(false); setTransport(status?.state || 'offline');
       roomReads.reset();
       groupConnected = false; setProjectsReady(false); setProjectRevision(value => value + 1);
@@ -336,7 +338,7 @@ export default function useCrew(client, activeId) {
       backgroundRevision: id => roomReads.revision('background-tasks', id),
       checkRound: (id, messageId) => roomReads.checkRound(id, messageId),
       sessionChanged(id, revision, tasksRevision) {
-        roomReads.invalidateRounds(id);
+        roomReads.resetRounds(id);
         if (revision === roomReads.revision('todo', id)) live.update(id, room => ({ ...room, todo: null }));
         if (tasksRevision === roomReads.revision('background-tasks', id)) live.update(id, room => ({ ...room, backgroundTasks: null, backgroundEpoch: (room.backgroundEpoch || 0) + 1 }));
         loadTodo(id); loadBackgroundTasks(id); loadHistory(id);
@@ -374,7 +376,7 @@ export default function useCrew(client, activeId) {
       setApprovalStream(null); setBrowserOwner(null); setMeetingReady(false);
       for (const id of [...live.roundStreams.keys()]) live.clearRoundStream(id);
       disposed = true; live.clear(); roomReads.dispose(); version++; clearInterval(poll);
-      for (const timer of timers) clearTimeout(timer); unsubscribe(); groupStream?.close();
+      historyRefresh.clear(); unsubscribe(); groupStream?.close();
       profileRefresh.current = null;
       lifecycle.current = null; };
   }, [client]);

@@ -244,7 +244,7 @@ test('mouse assignment validates before atomic roster writes and has no removal 
   assert.equal(claudeAssigned.status, 200);
   assert.equal(JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0].cliCommand, claudeCommand);
   assert.equal(JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0].permissions, 'ask');
-  assert.equal(JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0].localMcp, true);
+  assert.equal(JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0].localMcp, false, '换脑子收到 localMcp 不报也不写，旧字段原样留着');
   assert.equal(JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0].kimiCu, false);
   assert.equal(ctx.manager.get('companion').cliCommand, claudeCommand);
   assert.equal(ctx.manager.runtime('companion').buildSpawnArgs().command, claudeCommand);
@@ -263,7 +263,7 @@ test('mouse assignment validates before atomic roster writes and has no removal 
   assert.equal(piAgain.status, 200);
   const storedPiAgain = JSON.parse(fs.readFileSync(agentsFile, 'utf8')).agents[0];
   assert.equal(storedPiAgain.permissions, 'ask');
-  assert.equal(storedPiAgain.localMcp, true);
+  assert.equal(storedPiAgain.localMcp, false);
   assert.equal(storedPiAgain.kimiCu, false);
   assert.equal(Object.hasOwn(storedPiAgain, 'cliCommand'), false);
   assert.equal(Object.hasOwn(storedPiAgain, 'claudeHome'), false);

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { sidebarDevicesModule } from './sidebar-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -24,7 +25,7 @@ export function useHomeGroup(){useSyncExternalStore(subscribe,snapshot);return h
   for (const platform of ['desktop', 'mobile']) {
     const dir = path.join(scene, platform); mkdirSync(dir);
     const main = path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx');
-    await build({ entryPoints: { app: main }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'side-identity-samples', setup(builder) {
+    await build({ entryPoints: { app: main }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'side-identity-samples', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /\/useCrew\.js$|^side-identity-fixture$/ }, () => ({ path: 'state', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

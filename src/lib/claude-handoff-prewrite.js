@@ -8,7 +8,7 @@ const ClaudeWakeHooks = require('./runners/claude-wake-hooks');
 const ClaudeWashReminderHook = require('./runners/claude-wash-reminder-hook');
 const readSessionTail = require('../../kit/import/readSessionTail');
 const washDirectories = require('../../kit/core/wash-dirs/washDirectories');
-const { createHandoffRequest, readHandoff, withHandoffHeader } = require('./session-handoff');
+const { createHandoffRequest, readHandoff, withHandoffHeader, sessionStaleReason } = require('./session-handoff');
 
 const GUARD = path.resolve(__dirname, '../../kit/claude/handoffPrewriteGuard.js');
 
@@ -98,6 +98,10 @@ class ClaudeHandoffPrewrite extends HandoffPrewrite {
 
   invalidReason(runtime, record) {
     return runtime.status().sessionId === record.sessionId ? null : '会话已变';
+  }
+
+  staleReason(_runtime, record) {
+    return sessionStaleReason({ fsImpl: this.fs, config: this.cfg, record, read: this.readSessionTail });
   }
 
   cleanup(record) {

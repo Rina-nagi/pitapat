@@ -9,6 +9,7 @@ import useDeviceHealth from './useDeviceHealth.js';
 import useDeviceActions from './useDeviceActions.js';
 import { backendNow, duration } from './deviceClock.js';
 import { deviceTerminalOffline } from './terminalState.js';
+import followLanding from './landingFollow.js';
 import DeviceConnectionStatus from './DeviceConnectionStatus.jsx';
 import { deviceConnection } from './deviceConnection.js';
 import BackendRecovery from './BackendRecovery.jsx';
@@ -38,28 +39,23 @@ function useUsageDetail(page, recovery) {
 
 function useDeviceNavigation({ navigation, page, active, visible, mobileView, recovery, usageDetail, setUsageDetail }) {
   const [tab, setTab] = useState('overview');
-  const handledNavigation = useRef(null), navigationScroll = useRef(null);
-  const stopFollow = () => { navigationScroll.current?.observer.disconnect(); navigationScroll.current = null; };
-  const followScroll = event => { if (navigationScroll.current && event.currentTarget.scrollTop !== navigationScroll.current.top) stopFollow(); };
+  const handledNavigation = useRef(null);
   useLayoutEffect(() => {
     if (!navigation || handledNavigation.current === navigation || !active || !visible || mobileView || !page.current) return;
     if (usageDetail) { setUsageDetail(false); return; }
-    let follow;
+    let release;
     if (recovery && navigation.section === 'logs') {
       const section = page.current.querySelector('.device-recovery-tail');
       if (!section) return;
-      const container = page.current;
-      const align = () => { section.scrollIntoView({ block: 'start' }); follow.top = container.scrollTop; };
-      follow = { observer: new ResizeObserver(() => { if (navigationScroll.current === follow) align(); }) };
-      navigationScroll.current = follow; align(); follow.observer.observe(container.firstElementChild);
+      release = followLanding(page.current, section);
     } else {
       setTab(navigationTabs[navigation.section] || 'overview');
       page.current.scrollTop = 0;
     }
     handledNavigation.current = navigation;
-    return () => { if (navigationScroll.current === follow) stopFollow(); };
+    return release;
   }, [navigation, active, visible, mobileView, usageDetail, recovery]);
-  return { tab, setTab, stopFollow, followScroll };
+  return { tab, setTab };
 }
 
 export default function DevicePage({ client, navigation, agents, sideWindows, workspaces, active, visible = true, rooms = {}, abort, setNotice, onRetryDevice, onOpenTerminal, onOpenSettings, onChangeBrain, onOpenLink, onOpenCopy, mobileView = null, mobileConnection = null, onSelect, renderMobileControls }) {
@@ -73,7 +69,7 @@ export default function DevicePage({ client, navigation, agents, sideWindows, wo
   const recovery = active && visible && ((remote && state.device?.state === 'backend_down') || (local && ['error', 'backend_down'].includes(state.device?.state)));
   const backendAvailable = connected || recovery;
   const [usageDetail, setUsageDetail, openUsageDetail] = useUsageDetail(page, recovery);
-  const { tab, setTab, stopFollow, followScroll } = useDeviceNavigation({ navigation, page, active, visible, mobileView, recovery, usageDetail, setUsageDetail });
+  const { tab, setTab } = useDeviceNavigation({ navigation, page, active, visible, mobileView, recovery, usageDetail, setUsageDetail });
   const [confirmAction, setConfirmAction] = useState(null), actionTarget = useRef(null);
   const closeAction = () => { actionTarget.current = null; setConfirmAction(null); };
   useEffect(() => { closeAction(); }, [connected, state.revision, mobileView]);
@@ -113,7 +109,7 @@ export default function DevicePage({ client, navigation, agents, sideWindows, wo
   const resourceSection = <DeviceResources client={client} connected={connected && !usageDetailCoversPage} revision={state.revision} supported={capabilities.includes('device-resources')} prerequisitesSupported={capabilities.includes('device-prerequisites')} />;
   const logSection = <section className="device-section device-log-section" aria-labelledby={`${client.deviceId}-logs-heading`}><h2 id={`${client.deviceId}-logs-heading`}>日志</h2>{mobileView && <p className="device-note">可以看家和已直连设备的日志，上面选哪台就看哪台</p>}<DeviceLogs client={client} enabled={connected && !usageDetailCoversPage && capabilities.includes('logs')} revision={state.revision} agents={agents} workspaces={workspaces} message={logMessage} /></section>;
   const usageSection = <DeviceUsage mobile={!!mobileView} client={client} agents={agents} connected={connected} health={state.health} revision={state.revision} visible={active && visible} detail={usageDetail} onDetail={openUsageDetail} />;
-  return <div ref={page} className="device-page" hidden={!visible} onWheel={stopFollow} onPointerDown={stopFollow} onKeyDown={stopFollow} onScroll={followScroll} aria-label={`${state.device?.name || '设备'}的状态`}>
+  return <div ref={page} className="device-page" hidden={!visible} aria-label={`${state.device?.name || '设备'}的状态`}>
     {tabbed ? <>
       {linkedNote}
       <TabList className="device-tabs" aria-label="设备页分类">{[['overview', '概况'], ...(access?.login.allowed !== false ? [['login', '模型登录']] : []), ['logs', '日志'], ['usage', '用量']].map(([id, label]) => <Button key={id} id={`${client.deviceId}-device-tab-${id}`} variant="tab" aria-selected={tab === id} aria-controls={`${client.deviceId}-device-panel-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{label}</Button>)}</TabList>

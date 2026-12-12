@@ -367,3 +367,52 @@ test('the worker bridge wiring rides the real start() path', async (t) => {
   const lines = readLines(data).filter((line) => line.kind === 'bridge');
   assert.ok(lines.some((line) => line.text.includes('worker registered: w1')), 'registration reaches the book');
 });
+
+test('the real start() path writes where its startup time went on the server-start line', async (t) => {
+  const root = makeDir();
+  const data = path.join(root, 'data');
+  const workspaceRoot = path.join(root, 'workspaces');
+  fs.mkdirSync(data, { recursive: true });
+  fs.mkdirSync(workspaceRoot, { recursive: true });
+  const tokenFile = path.join(data, 'auth.json');
+  fs.writeFileSync(tokenFile, JSON.stringify({ token: 'wiring-startup' }), { mode: 0o600 });
+  const configFile = path.join(data, 'config.json');
+  fs.writeFileSync(configFile, JSON.stringify({
+    host: '127.0.0.1', port: 0,
+    dbPath: path.join(data, 'mousecrew.db'),
+    archivePath: path.join(data, 'archive.jsonl'),
+    projectsDir: path.join(data, 'projects'),
+    tokenFile,
+    nudge: { enabled: false }, delivery: {}, contextWatch: { enabled: false },
+    notify: { type: 'none' },
+  }));
+  const agentsFile = path.join(data, 'agents.json');
+  fs.writeFileSync(agentsFile, JSON.stringify({ agents: [{ id: 'w1', transport: 'remote', repos: ['server'] }] }));
+
+  const { start } = require('../src/server');
+  const ctx = start({ root: data, configFile, agentsFile, workspaceRoot });
+  t.after(async () => {
+    ctx.meetings.detach();
+    ctx.projectDocuments.detach();
+    ctx.hub.detach();
+    ctx.dispatcher.detach();
+    ctx.lifetick.stop();
+    ctx.threadWatcher.stop();
+    ctx.telegram.destroy();
+    ctx.manager.destroyAll();
+    ctx.server.closeAllConnections?.();
+    if (ctx.server.listening) await new Promise(resolve => ctx.server.close(resolve));
+    ctx.logbook.close();
+    await ctx.store.close();
+  });
+  if (!ctx.server.listening) await new Promise(resolve => ctx.server.once('listening', resolve));
+
+  const lines = readLines(data).filter((line) => line.kind === 'server-start');
+  assert.equal(lines.length, 1);
+  const match = lines[0].text.match(
+    /^server started · version \S+ · pid (\d+) · listening on http:\/\/127\.0\.0\.1:\d+ · 1 agents · startup (\d+) ms \(boot (\d+) · config (\d+) · build (\d+) · listen (\d+)\)$/);
+  assert.ok(match, `server-start line carries the laps: ${lines[0].text}`);
+  assert.equal(Number(match[1]), process.pid);
+  const [total, ...laps] = match.slice(2).map(Number);
+  assert.equal(total, laps.reduce((sum, ms) => sum + ms, 0));
+});

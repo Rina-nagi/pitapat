@@ -7,6 +7,7 @@ import { wakeFilesError } from './wakeFiles.js';
 import canChooseLoginCarry from './canChooseLoginCarry.js';
 import { defaultHandoffMode } from './handoffModes.js';
 import { windowInWorkspace, windowWorkspace } from './sideWindows.js';
+import loginDefaultModel from './loginDefaultModel.js';
 export const providerNames = Object.freeze({ claude: 'Claude', ...acpProviderNames(), 'openai-codex': 'Codex（旧登录）', openai: 'OpenAI', 'kimi-coding': 'Kimi' });
 const defaults = workspace => ({ compactKind: defaultHandoffMode(workspace), carryMode: 'handoff', workDir: '', permissions: 'ask', extraArgs: '', modelOverride: '', effort: '', wakeItems: [], wakeError: '', workspaceModel: false, allowWorkspaceApi: false, allowPoints: false });
 export default class LoginFlow {
@@ -136,25 +137,7 @@ export default class LoginFlow {
   validTarget() { return !!this.workspace() && (!this.state.windowId || (windowInWorkspace(this.state.workspaces, this.state.sides, this.state.windowId, this.state.workspaceId) && !!this.state.windows[this.state.windowId])); }
   provider() { return this.state.providers.find(p => p.id === this.state.provider); }
   apiAvailable() { return this.client.device()?.capabilities?.includes('login-custom-providers') === true && this.state.pi?.available !== false; }
-  defaultModel() {
-    const brain = this.workspace()?.brain;
-    if (!brain) return { reason: '这个工作区还没设默认模型（可以让主 agent 替你设）' };
-    if (typeof brain !== 'object' || Array.isArray(brain) || Object.keys(brain).some(key => !['runner', 'provider', 'model', 'account', 'effort', 'permissions'].includes(key))
-      || !['claude', 'pi', 'acp'].includes(brain.runner) || typeof brain.provider !== 'string' || !brain.provider.trim()
-      || ((!providerUsesPoints(brain.provider) || (brain.model !== undefined && brain.model !== '')) && (typeof brain.model !== 'string' || !brain.model.trim()))
-      || brain.runner !== providerRunner(brain.provider) || (brain.runner !== 'claude' && brain.account !== undefined)
-      || (brain.account !== undefined && (typeof brain.account !== 'string' || !brain.account.trim()))
-      || (brain.permissions !== undefined && !['ask', 'never'].includes(brain.permissions))
-      || (brain.effort !== undefined && !effortLevels(brain.provider).includes(brain.effort))) return { reason: '默认模型的设置读不懂' };
-    const provider = this.state.providers.find(item => item.id === brain.provider), name = provider?.name || brain.provider;
-    const loggedIn = brain.runner === 'claude' && brain.account ? provider?.accounts?.some(account => account.id === brain.account && account.loggedIn) : provider?.loggedIn;
-    if (!loggedIn || provider?.installed === false) return { reason: `${name} 在这台设备上没登录` };
-    const points = providerUsesPoints(brain.provider);
-    const metered = points || (brain.runner === 'pi' && provider.credential !== 'oauth');
-    const authType = points ? 'oauth' : metered ? 'api_key' : 'oauth';
-    if (!provider.authTypes?.includes(authType)) return { reason: '默认模型的设置读不懂' };
-    return { brain, provider, metered, points, authType, label: `用工作区默认模型（${name} · ${brain.model || 'auto'}）` };
-  }
+  defaultModel() { return loginDefaultModel(this.workspace()?.brain, this.state.providers); }
   chooseDefaultModel(selected) {
     if (this.state.busy || this.state.windowId || this.lockedMouse() || this.reloginWindowId) return;
     if (selected && this.defaultModel().reason) return;
@@ -178,7 +161,7 @@ export default class LoginFlow {
     this.version++;
     const item = this.state.providers.find(p => p.id === provider);
     const effort = !this.state.effort || effortLevels(provider).includes(this.state.effort) ? this.state.effort : '';
-    this.update({ provider, claudeAccountId: '', effort, model: '', models: [], allowPoints: false, ...(providerUsesPoints(provider) ? { effort: '', extraArgs: '', modelOverride: '', wakeItems: [] } : {}), authType: authType || item?.authTypes?.[0] || '', error: '', loading: false });
+    this.update({ provider, claudeAccountId: '', effort, model: '', models: [], allowPoints: false, ...(providerUsesPoints(provider) ? { extraArgs: '', modelOverride: '', wakeItems: [] } : {}), authType: authType || item?.authTypes?.[0] || '', error: '', loading: false });
   }
   chooseAccountProvider(provider) { const item = this.state.providers.find(p => p.id === provider); if (item?.authTypes?.includes('oauth')) this.chooseProvider(provider, 'oauth'); }
   chooseClaudeAccount(claudeAccountId) {
@@ -206,11 +189,12 @@ export default class LoginFlow {
     if (field === 'workDir') this.directoryVersion++;
     this.update({ [field]: value });
   }
-  launchInput() { return providerUsesPoints(this.state.provider) ? { workDir: this.state.workDir, permissions: this.state.permissions } : { workDir: this.state.workDir, permissions: this.state.permissions, extraArgs: this.state.extraArgs, model: this.state.workspaceModel ? this.state.model : this.state.modelOverride, effort: this.state.effort }; }
-  launchError() { try { if (this.state.effort && !effortLevels(this.state.provider).includes(this.state.effort)) return '请选择当前服务商支持的推理档位。'; launchOptions(this.launchInput()); return ''; } catch (error) { return loginText(error.message); } }
+  effortLevels() { return effortLevels(this.state.provider, this.state.models.find(model => model.id === (this.state.model || this.state.modelOverride.trim()))); }
+  launchInput() { return { provider: this.state.provider, effort: this.state.effort, ...(providerUsesPoints(this.state.provider) ? { workDir: this.state.workDir, permissions: this.state.permissions } : { workDir: this.state.workDir, permissions: this.state.permissions, extraArgs: this.state.extraArgs, model: this.state.workspaceModel ? this.state.model : this.state.modelOverride }) }; }
+  launchError() { try { if (this.state.effort && !(this.state.workspaceModel && providerRunner(this.state.provider) === 'acp') && !this.effortLevels().includes(this.state.effort)) return '请选择当前服务商支持的推理档位。'; launchOptions(this.launchInput()); return ''; } catch (error) { return loginText(error.message); } }
   preview() { try { return launchPreview({ ...this.launchInput(), provider: this.state.provider, selectedModel: this.state.model }); } catch { return ''; } }
   chooseModel(model) {
-    if (!this.state.busy && !this.state.modelOverride.trim() && (!model || this.state.models.some(item => item.id === model))) this.update({ model });
+    if (!this.state.busy && !this.state.modelOverride.trim() && (!model || this.state.models.some(item => item.id === model))) this.update({ model, ...(providerRunner(this.state.provider) === 'acp' && !effortLevels(this.state.provider, this.state.models.find(item => item.id === model)).includes(this.state.effort) ? { effort: '' } : {}) });
   }
   validModel() { return !(this.state.model && this.state.modelOverride.trim()) && (!this.state.model || this.state.models.some(item => item.id === this.state.model)); }
   async pickDirectory() {

@@ -141,13 +141,16 @@ for (const boundary of ['rounds:removed', 'session', 'switch']) test(`a late mul
   };
   await h.event({ type: 'done' }, 'x');
   assert.equal(waiting, true);
-  backend.pageOverride = () => Response.json({ rounds: [], reason: 'no_session' });
+  const fresh = deferred();
+  backend.pageOverride = async () => { await fresh.promise; return Response.json({ rounds: [], reason: 'no_session' }); };
   if (boundary === 'switch') await h.activate('y');
   else await h.event(boundary === 'session' ? { type: 'session' } : { type: 'rounds:removed', messageIds: [1, 2] }, 'x');
   const before = JSON.stringify(room().rounds);
   await h.run(() => stale.resolve(Response.json({ rounds: [roundOf(9999)], next: null })));
-  assert.equal(JSON.stringify(room().rounds), before, 'no earlier page or stale tail commits');
-  if (boundary === 'switch') { await h.activate('x'); assert.equal(room().rounds.length, 0); }
+  assert.equal(JSON.stringify(room().rounds), before, 'no earlier page or stale tail commits while the fresh read is held');
+  await h.run(() => fresh.resolve());
+  if (boundary === 'switch') await h.activate('x');
+  assert.equal(room().rounds.length, 0, 'the fresh authoritative result replaces the old actions');
   paramOnly(h);
 });
 

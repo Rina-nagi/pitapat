@@ -41,6 +41,7 @@ function heartbeat(res) {
 
 function createAgentLiveFeed({ manager, serverStartedAt, backgroundPrefixes }) {
   const listeners = new Set();
+  const subscribers = new Map();
   const backlog = [];
   const dropped = new Map();
   const pending = new Map();
@@ -120,6 +121,17 @@ function createAgentLiveFeed({ manager, serverStartedAt, backgroundPrefixes }) {
   function emit(window, event) {
     record(window, event);
     for (const client of [...listeners]) pump(client);
+    for (const listener of [...(subscribers.get(window) || [])]) listener(event);
+  }
+
+  function subscribe(window, listener) {
+    if (!subscribers.has(window)) subscribers.set(window, new Set());
+    subscribers.get(window).add(listener);
+    return () => {
+      const set = subscribers.get(window);
+      set?.delete(listener);
+      if (set?.size === 0) subscribers.delete(window);
+    };
   }
 
   function flush(window) {
@@ -199,7 +211,7 @@ function createAgentLiveFeed({ manager, serverStartedAt, backgroundPrefixes }) {
 
   manager.on('manager:destroy', stop);
 
-  return { publish, open, stop };
+  return { publish, open, stop, subscribe };
 }
 
 module.exports = { createAgentLiveFeed, BUFFER_BYTES };

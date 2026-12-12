@@ -124,9 +124,8 @@ function mapShowPath(args) {
   return `/api/maps/${encoded(args.project)}?${query}`;
 }
 
-async function callTool(apiFor, agent, name, args, manager) {
-  const orderId = () => encoded(args.id);
-  const threadName = () => encoded(args.name);
+async function callTool(apiFor, agent, name, args, manager, voice) {
+  const orderId = () => encoded(args.id), threadName = () => encoded(args.name);
   // Order and thread writes belong to the workspace mouse; meetings and
   // status still speak as the originating window.
   const caller = manager?.get(agent);
@@ -258,6 +257,7 @@ async function callTool(apiFor, agent, name, args, manager) {
     });
     case 'status': return crewStatusView(await api('GET', '/api/agents/status'), manager);
     case 'brain_list': return api('GET', '/api/main-agent/brains');
+    case 'workspace_voice_set': return voice.setVoice(agent, args);
     case 'workspace_brain_set': return api('PUT', `/api/main-agent/workspaces/${encoded(args.workspace)}/brain`, {
       ...(args.brain ? { brain: args.brain } : {}), ...(args.clear ? { clear: true } : {}),
       ...(args.allow_metered ? { allow_metered: true } : {}),
@@ -329,7 +329,7 @@ function toolResult(result) {
   };
 }
 
-function serverFor(req, agent, scopedTokens, manager) {
+function serverFor(req, agent, scopedTokens, manager, voice) {
   const apiFor = (identity) => apiClient(req, identity, scopedTokens);
   const server = new Server(
     { name: 'mousecrew-crew', version: '1.0.0' },
@@ -345,13 +345,13 @@ function serverFor(req, agent, scopedTokens, manager) {
     if (!validation.valid) {
       return toolResult(localError(`Invalid arguments for ${name}: ${validation.errorMessage}`));
     }
-    const result = await callTool(apiFor, agent, name, validation.data, manager);
+    const result = await callTool(apiFor, agent, name, validation.data, manager, voice);
     return toolResult(threadWriteReceipt(name, validation.data, result));
   });
   return server;
 }
 
-function createCrewMcpRouter({ requireToken, scopedTokens = null, manager = null }) {
+function createCrewMcpRouter({ requireToken, scopedTokens = null, manager = null, voice }) {
   const router = express.Router();
   router.use('/mcp/crew', requireToken);
   router.post('/mcp/crew', async (req, res) => {
@@ -361,7 +361,7 @@ function createCrewMcpRouter({ requireToken, scopedTokens = null, manager = null
         jsonrpc: '2.0', error: { code: -32602, message: 'X-Mousecrew-Agent header is required.' }, id: null,
       });
     }
-    const server = serverFor(req, agent.trim(), scopedTokens, manager);
+    const server = serverFor(req, agent.trim(), scopedTokens, manager, voice);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => {
       transport.close();

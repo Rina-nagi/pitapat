@@ -25,6 +25,15 @@ const ROUTE = '/api/memory/vector-settings';
 // Windows 上私有文件是 ACL 说了算，fs.stat 报的 POSIX 模式是假的（0o66 之类）：权限那格只在 POSIX 上判。
 const posix = process.platform !== 'win32';
 
+test('深洗自有 __proto__ 键：键保留、值脱敏，结果原型不变', () => {
+  const input = { ['__proto__']: { token: KEY } };
+  assert.equal(Object.hasOwn(input, '__proto__'), true);
+  const cleaned = MemoryVectorKeyFile.scrubSecrets(input, [KEY]);
+  assert.equal(Object.hasOwn(cleaned, '__proto__'), true, '洗完仍应保留自有键');
+  assert.equal(cleaned.__proto__.token, '***');
+  assert.equal(Object.getPrototypeOf(cleaned), Object.prototype);
+});
+
 async function until(check, timeoutMs = 5000) {
   const started = Date.now();
   for (;;) {

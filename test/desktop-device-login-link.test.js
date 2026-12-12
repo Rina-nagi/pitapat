@@ -287,3 +287,63 @@ test('preload returns the cloneable coded reply from openDeviceLoginLink unchang
     ['login:open-device-link', 'B', 'https://login.test/A'],
   ]);
 });
+
+function mcpFixture(reply) {
+  return fixture({
+    fetchImpl: async (url, options) => {
+      if (!url.startsWith('http://local.test/api/mcp/external/')) throw new Error(`unexpected ${url}`);
+      if (options.headers.Authorization !== 'Bearer token-local') throw new Error('wrong token');
+      return typeof reply === 'function' ? reply(url) : reply;
+    },
+  });
+}
+
+const AUTH_URL = 'https://auth.notion.test/authorize?state=1';
+const listed = { ok: true, status: 200, json: async () => ({ links: [AUTH_URL] }) };
+
+test('MCP authorization opens only the exact link this computer is waiting on', async () => {
+  const seen = [];
+  const state = mcpFixture(url => { seen.push(url); return listed; });
+  await state.service.openMcpAuthorization(state.event, 'id/1', AUTH_URL);
+  assert.deepEqual(seen, ['http://local.test/api/mcp/external/id%2F1/authorization']);
+  assert.deepEqual(state.opened, [AUTH_URL]);
+  assert.deepEqual(state.connections, ['local', 'local']);
+
+  const other = mcpFixture(listed);
+  await assert.rejects(
+    other.service.openMcpAuthorization(other.event, 'id', `${AUTH_URL}&x=1`),
+    error => coded(error, 'unknown_authorization_link'),
+  );
+  assert.deepEqual(other.opened, []);
+});
+
+test('MCP authorization never opens a link that fails the URL check', async () => {
+  const state = mcpFixture(listed);
+  for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'https://user:pw@auth.notion.test/']) {
+    await assert.rejects(
+      state.service.openMcpAuthorization(state.event, 'id', url),
+      error => coded(error, 'invalid_login_link'),
+    );
+  }
+  assert.deepEqual(state.fetches, []);
+  assert.deepEqual(state.opened, []);
+});
+
+test('MCP authorization never opens when its links cannot be read', async () => {
+  for (const response of [
+    { ok: false, status: 400, json: async () => ({ error: 'external_mcp_authorization_failed' }) },
+    { ok: false, status: 404, json: async () => ({}) },
+    { ok: true, status: 200, json: async () => ({}) },
+    { ok: true, status: 200, json: async () => { throw new Error('bad json'); } },
+  ]) {
+    const state = mcpFixture(response);
+    await assert.rejects(state.service.openMcpAuthorization(state.event, 'id', AUTH_URL));
+    assert.deepEqual(state.opened, []);
+  }
+  const offline = mcpFixture(async () => { throw new Error('ECONNREFUSED'); });
+  await assert.rejects(
+    offline.service.openMcpAuthorization(offline.event, 'id', AUTH_URL),
+    error => coded(error, 'device_offline'),
+  );
+  assert.deepEqual(offline.opened, []);
+});

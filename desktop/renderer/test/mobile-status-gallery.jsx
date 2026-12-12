@@ -17,6 +17,7 @@ import MeetingRoom from '../src/MeetingRoom.jsx';
 import { createAskReplyDraft } from '../src/board/useAskReply.js';
 import { useSubmitEach } from '../src/useSubmit.js';
 import { threePaneStyle } from '../src/threePaneLayout.js';
+const boardKept = { tops: new WeakMap(), maps: new WeakMap() };
 
 const scene = new URLSearchParams(location.search).get('scene');
 const [page, mode] = scene.split(':');
@@ -93,7 +94,7 @@ function MobileScene() {
   const submit = useSubmitEach();
   switch (page) {
     case 'pending': case 'threads': case 'thread':
-      return <MobileBoard active api={boardApi} top={page === 'thread' ? { kind: 'thread', name } : null} tab={page} submit={submit} undelivered={{}} crew={{ ...crew, workspaces: [] }} />;
+      return <MobileBoard active api={boardApi} kept={boardKept} top={page === 'thread' ? { kind: 'thread', name } : null} tab={page} submit={submit} undelivered={{}} crew={{ ...crew, workspaces: [] }} />;
     case 'reply': return <Reply />;
     case 'mention': case 'composer': return <ComposerScene />;
     case 'groups': return <div className="mobile-page"><MobileGroups name="工单群" nameError="群名称没能保存，等下再试。" connected homeGroup={{}} meetings={{ connected: true, listLoaded: true, meetings: [{ id: 'demo', topic: '示例会议', status: 'open', members: ['mouse'] }] }} onSelect={noop} /></div>;

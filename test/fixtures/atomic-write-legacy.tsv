@@ -53,7 +53,6 @@ src/lib/start-failure.js	writeFileSync	1	动到这处写盘的单换
 src/lib/telegram-config.js	writeFileSync	1	动到这处写盘的单换
 src/lib/user-reports.js	writeFileSync	1	动到这处写盘的单换
 src/lib/wash-forge.js	writeFileSync	1	动到这处写盘的单换
-src/lib/workspace-archive.js	writeFileSync	1	动到这处写盘的单换
 src/lib/workspace-avatar-migration.js	copyFileSync	1	动到这处写盘的单换
 src/lib/workspace-docs.js	writeFileSync	2	动到这处写盘的单换
 src/routes/agents.js	copyFileSync	4	动到这处写盘的单换

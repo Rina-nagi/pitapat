@@ -50,6 +50,38 @@ test('test-run：Windows 假家和 real-home 逐项从真实启动器读回', { 
   assert.equal(real.tmpdir, values.TEMP);
 });
 
+test('test-run：Windows 上调用进程里有的五项系统变量原样传给命令，没有的不编', { skip: process.platform !== 'win32' || PYTHON_SKIP || SHELL_SKIP, timeout: 90_000 }, (t) => {
+  const dir = tmpdir(t, 'tool-windows-system-env-');
+  // Windows 上实测：命令拿到的 ProgramFiles 会被改成 ProgramW6432 的值，NUMBER_OF_PROCESSORS 不经 test-run 也会被补成本机核数，
+  // 所以 ProgramFiles 和 ProgramW6432 给同一个假值，核数只认「有、是数字」。
+  const system = {
+    ProgramFiles: 'C:\\mc-system-env\\pf', 'ProgramFiles(x86)': 'C:\\mc-system-env\\pf86', ProgramW6432: 'C:\\mc-system-env\\pf',
+    PROCESSOR_ARCHITECTURE: process.env.PROCESSOR_ARCHITECTURE || 'AMD64',
+  };
+  const cores = process.env.NUMBER_OF_PROCESSORS || '1';
+  const base = { PATH: PYTHON_PATH, SystemRoot: process.env.SystemRoot, MOUSECREW_TEST_RUN_SLOT_DIR: path.join(dir, 'slots') };
+  for (const name of ['HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP']) {
+    base[name] = path.join(dir, name);
+    fs.mkdirSync(base[name]);
+  }
+  const script = `console.log("SYSTEM-ENV=" + JSON.stringify(Object.fromEntries(${JSON.stringify([...Object.keys(system), 'NUMBER_OF_PROCESSORS'])}.map(name => [name, process.env[name] ?? null]))))`;
+  const readBack = (env, args = []) => {
+    const result = spawnSyncInShell(TOOL, ['test-run', ...args, '--', process.execPath, '-e', script], { cwd: dir, env, encoding: 'utf8', timeout: 85000 });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const line = result.stdout.split(/\r?\n/).find(text => text.startsWith('SYSTEM-ENV='));
+    assert.ok(line, result.stdout + result.stderr);
+    return JSON.parse(line.slice('SYSTEM-ENV='.length));
+  };
+  const passed = { ...base, ...system, NUMBER_OF_PROCESSORS: cores };
+  for (const args of [[], ['--real-home']]) {
+    const { NUMBER_OF_PROCESSORS: seen, ...rest } = readBack(passed, args);
+    assert.deepEqual(rest, system, args.join(' '));
+    assert.match(seen ?? '', /^[1-9]\d*$/, args.join(' '));
+  }
+  const { 'ProgramFiles(x86)': _absent, ...withoutOne } = passed;
+  assert.equal(readBack(withoutOne)['ProgramFiles(x86)'], null);
+});
+
 test('Windows 收树：同号但出生时间不对的无关进程不收', { skip: process.platform !== 'win32' || PYTHON_SKIP, timeout: 90000 }, (t) => {
   const dir = tmpdir(t, 'tool-windows-identity-');
   const code = [

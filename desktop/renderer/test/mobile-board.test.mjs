@@ -29,7 +29,7 @@ function mounted(file, initial, environment = {}) {
 }
 const ask = { id: 'a', thread: '线甲', project: 'p', asked_by: 'one', text: '怎么选？', asked_at: '2026-01-01T00:00:00Z' };
 const roster = [{ id: 'one', name: '小一' }, { id: 'two', name: '小二' }];
-const boardProps = api => ({ api, crew: {}, active: true, top: null, tab: 'pending', revision: 0, undelivered: {}, onTab() {}, onReply() {}, onOpenThread() {} });
+const boardProps = api => ({ api, crew: {}, active: true, kept: { tops: new WeakMap(), maps: new WeakMap() }, top: null, tab: 'pending', revision: 0, undelivered: {}, onTab() {}, onReply() {}, onOpenThread() {} });
 const response = route => route === '/api/asks' ? { asks: [ask] } : route === '/api/asks/recipients' ? { recipients: roster } : route === '/api/projects' ? [{ id: 'p', name: '项目甲' }] : [];
 
 test('Dashboard counts 3 / 0 / failed distinctly, polls only while home is visible', async t => {

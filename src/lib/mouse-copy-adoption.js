@@ -14,7 +14,8 @@ class MouseCopyAdoption {
 
   validate(claim, code) {
     const previous = new Set(this.validateConfig(this.rosterStore.roster, this.rosterStore.workspaces).errors);
-    if (this.validateConfig(claim.nextRoster, claim.nextWorkspaces).errors.some(error => !previous.has(error))) {
+    if (claim.errors.length
+      || this.validateConfig(claim.nextRoster, claim.nextWorkspaces).errors.some(error => !previous.has(error))) {
       throw Object.assign(new Error('认领这个身份会让工作区名册冲突，名册没有改。'), { code, statusCode: 409 });
     }
   }

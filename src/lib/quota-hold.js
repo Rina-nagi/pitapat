@@ -3,7 +3,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const runners = require('./runners');
-const { lastReset } = require('./quota-line');
+const { lastReset, spentWindows } = require('./quota-line');
+const { quotaIdentity } = require('./QuotaStore');
 
 const resetMessageFile = path.join(__dirname, '../../kit/seat/quota-reset-message.md');
 
@@ -120,9 +121,10 @@ function createQuotaHold({ manager, report }) {
       year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
     });
     const reached = early ? `到了 ${early.at}% 的线，交接${early.written ? '已写好' : '没写成'}` : '用完了';
-    const message = `【壳子报的，不是 ${name} 自己说的】\n${name} 的 ${provider} ${labels}额度${reached}，壳子让它停到本机时间 ${reset} 重置。排着的话都留着，到点自己接着跑；等不了就找人。`;
+    const message = `【壳子报的，不是 ${name} 自己说的】\n${name} 的 ${provider} ${labels}额度${reached}，壳子让它停到本机时间 ${reset} 重置。排着的话都留着，到点自己接着跑；等不了就找人。同一个号上别的窗口也一起停到这个时刻，不再一条条报。`;
     void Promise.resolve().then(() => report(agent, message, {
       caller: CALLER, eventName: early ? '额度到线停到重置' : '额度用完停到重置',
+      once: { key: `quota:${quotaIdentity(quota)}:${releaseAt}`, until: Date.parse(releaseAt) },
     })).catch(error => writeLog(agent, `额度停窗报告没送到：${error.code || error.message}`));
   }
 
@@ -148,8 +150,7 @@ function createQuotaHold({ manager, report }) {
       if (liveQuota) writeLog(event.agent, '额度停窗未判：刷新没读到额度或快照早于报错前两分钟');
       return;
     }
-    const windows = quota.windows.filter(window => !window.model
-      && window.usedPercent === 100 && Date.parse(window.resetsAt) > Date.now());
+    const windows = spentWindows(quota, Date.now());
     if (!windows.length) {
       if (liveQuota) writeLog(event.agent, '额度停窗未判：没有用完且尚未重置的额度窗口');
       return;

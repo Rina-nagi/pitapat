@@ -5,6 +5,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { testElectron } from './test-electron.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [repo, output, ...requested] = process.argv.slice(2);
@@ -15,7 +16,7 @@ mkdirSync(output, { recursive: true });
 try {
   for (const platform of ['desktop', 'mobile']) {
     const renderer = path.join(repo, 'desktop/renderer'), dir = path.join(scene, platform); mkdirSync(dir);
-    await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx') }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'settings-external-io', setup(builder) {
+    await build({ entryPoints: { app: path.join(renderer, platform === 'desktop' ? 'src/main.jsx' : 'mobile/main.jsx') }, bundle: true, format: 'esm', outdir: dir, logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'settings-external-io', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /\/(?:deviceClient|deviceSource|webDeviceSource|sse|useHomeGroup)\.js$/ }, args => ({ path: args.path.endsWith('/useHomeGroup.js') ? 'home' : 'io', namespace: 'fixture' }));
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, ({ path: id }) => ({ contents: id === 'home' ? 'export {useHomeGroup as default} from "./settings-sample-data.mjs";' : 'export * from "./settings-sample-data.mjs";', loader: 'js', resolveDir: here }));

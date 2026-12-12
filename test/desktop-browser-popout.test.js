@@ -87,7 +87,7 @@ function fixture(platform = process.platform) {
     result.createWindow({ ...result.overrideBrowserWindowOptions, webPreferences: { ...main.options.webPreferences, ...result.overrideBrowserWindowOptions.webPreferences } });
     return popout.window;
   };
-  const menu = load('buildMenu.js', {})(server);
+  const menu = load('buildMenu.js', {})(server, { holds: () => false });
   return { main, browser, popout, server, contents, view, trace, messages, windows, open, menu, options: () => options };
 }
 

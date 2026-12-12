@@ -4,6 +4,7 @@ const KimiCu = require('./KimiCu');
 const crewSearchKeywords = require('./crew-search-keywords.json');
 const { memorySwitches } = require('./workspace-validation');
 const memorySearchKeywords = require('./memory-search-keywords.json');
+const { capabilitiesFor } = require('./runner-capabilities');
 
 const BROWSER_SERVER = 'mousecrew_browser';
 const IMAGE_SERVER = 'mousecrew_image';
@@ -22,7 +23,7 @@ const CREW_TOOL_NAMES = Object.freeze([
   'thread_start', 'thread_tick', 'thread_done', 'thread_finish', 'thread_archive',
   'thread_watch', 'thread_unwatch', 'thread_ask', 'thread_close',
   'meeting_request', 'meeting_end', 'status',
-  'brain_list', 'workspace_brain_set', 'side_window_open', 'main_window_open', 'main_window_message', 'report_done',
+  'brain_list', 'workspace_brain_set', 'workspace_voice_set', 'side_window_open', 'main_window_open', 'main_window_message', 'report_done',
   'project_list', 'project_create', 'project_add_repo',
   'roster_list', 'group_reply_to', 'delivery_flow_set', 'delivery_flow_show',
 ]);
@@ -68,14 +69,14 @@ class McpConfig {
     this.cfg = cfg;
     this.kimiCu = deps.kimiCu || new KimiCu();
     this.processAccess = deps.processAccess || null;
+    this.externalMcp = Array.isArray(deps.externalMcp) ? deps.externalMcp : [];
+    this.onExternalServers = deps.onExternalServers || null;
   }
 
   claude(additionalSettings = {}, handoffPrewrite = false) {
-    const local = this._localServers();
-    const selection = this._selection(local);
-    const args = [];
-    const injected = {};
-    if (selection.injectKimi) {
+    const args = ['--strict-mcp-config'];
+    const injected = Object.create(null);
+    if (this._kimiEnabled()) {
       injected['kimi-cu'] = this._kimiDefinition(false);
     }
     if (this.cfg.browserMcp) {
@@ -95,25 +96,15 @@ class McpConfig {
     }
     const memoryMcp = this._memoryContext(handoffPrewrite);
     if (memoryMcp) injected[MEMORY_SERVER] = this._httpDefinition(memoryMcp, false);
+    for (const server of this._externalServers(handoffPrewrite)) {
+      injected[server.name] = this._httpDefinition(server, false);
+    }
     if (Object.keys(injected).length) {
       args.push('--mcp-config', this._write('claude', {
         mcpServers: injected,
       }));
     }
-    const denied = [...local.keys()].filter((name) => (
-      !selection.enabled.has(name)
-      && !(this.cfg.browserMcp && name === BROWSER_SERVER)
-      && !(this.cfg.imageMcp && name === IMAGE_SERVER)
-      && !(this.cfg.replyAttachmentMcp && name === REPLY_ATTACHMENT_SERVER)
-      && !(this.cfg.crewMcp && name === CREW_SERVER)
-      && !(this.cfg.todoMcp && name === TODO_SERVER)
-      && !(memoryMcp && name === MEMORY_SERVER)
-    ));
     const settings = { ...additionalSettings };
-    if (denied.length) {
-      settings.deniedMcpServers = denied.map((serverName) => ({ serverName }));
-      settings.disabledMcpjsonServers = denied;
-    }
     const allowed = [
       ...(this.cfg.browserMcp
         ? SAFE_BROWSER_TOOLS.map((tool) => `mcp__${BROWSER_SERVER}__${tool}`)
@@ -142,14 +133,8 @@ class McpConfig {
   }
 
   pi(handoffPrewrite = false) {
-    const local = this._localServers();
-    const selection = this._selection(local);
-    const mcpServers = {};
-    for (const name of selection.enabled) {
-      const definition = local.get(name);
-      if (definition) mcpServers[name] = this._piDefinition(definition, selection.kimiNames.has(name));
-    }
-    if (selection.injectKimi) mcpServers['kimi-cu'] = this._kimiDefinition(true);
+    const mcpServers = Object.create(null);
+    if (this._kimiEnabled()) mcpServers['kimi-cu'] = this._kimiDefinition(true);
     const appServerNames = [];
     for (const [name, context, searchKeywords] of [
       [BROWSER_SERVER, this.cfg.browserMcp], [IMAGE_SERVER, this.cfg.imageMcp],
@@ -165,6 +150,9 @@ class McpConfig {
         ...(!handoffPrewrite && searchKeywords ? { searchKeywords } : {}),
       };
     }
+    for (const server of this._externalServers(handoffPrewrite)) {
+      mcpServers[server.name] = { ...this._httpDefinition(server, false), directTools: false };
+    }
     return {
       path: this._write('pi', {
         settings: { approveTools: false, toolPrefix: 'server', scriptMode: false },
@@ -176,11 +164,15 @@ class McpConfig {
   }
 
   acp(handoffPrewrite = false) {
+    const external = this._externalServers(handoffPrewrite).map(server => [server.name, server]);
     return [
       [BROWSER_SERVER, this.cfg.browserMcp], [IMAGE_SERVER, this.cfg.imageMcp],
       [REPLY_ATTACHMENT_SERVER, this.cfg.replyAttachmentMcp],
       [CREW_SERVER, this.cfg.crewMcp], [TODO_SERVER, this.cfg.todoMcp],
       [MEMORY_SERVER, this._memoryContext(handoffPrewrite)],
+      ['mousecrew_background', !handoffPrewrite && capabilitiesFor(this.cfg.runner).appBackgroundTasks
+        && this.cfg.crewMcp ? { url: new URL('/mcp/background', this.cfg.crewMcp.url).href } : null],
+      ...external,
     ].filter(([, context]) => context).map(([name, context]) => {
       const { type, url, headers } = this._httpDefinition(context, false);
       return { type, name, url, headers: Object.entries(headers).map(([key, value]) => ({ name: key, value })) };
@@ -192,74 +184,17 @@ class McpConfig {
     return { url: new URL('/mcp/memory', this.cfg.crewMcp.url).href };
   }
 
-  _selection(local) {
-    const installed = this.kimiCu.status().installed;
-    const atHome = this.kimiCu.inAccountHome();
-    const kimiNames = new Set();
-    if (installed || !atHome) {
-      for (const [name, definition] of local) {
-        if (name === 'kimi-cu' || this._sameExecutable(definition.command)) kimiNames.add(name);
-      }
-    }
-    const localEnabled = this.cfg.localMcp !== false;
-    const kimiEnabled = installed && this.cfg.kimiCu !== false && atHome;
-    const enabled = new Set();
-    for (const name of local.keys()) {
-      if (kimiNames.has(name) ? kimiEnabled : localEnabled) enabled.add(name);
-    }
-    return { enabled, kimiNames, injectKimi: kimiEnabled && kimiNames.size === 0 };
+  _externalServers(handoffPrewrite) {
+    if (handoffPrewrite) return [];
+    const servers = this.externalMcp.filter(server => (
+      server && typeof server.name === 'string' && typeof server.url === 'string'
+    ));
+    this.onExternalServers?.(servers);
+    return servers;
   }
 
-  _localServers() {
-    const userConfig = this._read(this._claudeConfigFile());
-    const projectConfig = this._read(path.join(this.cfg.workDir, '.mcp.json'));
-    const localProject = this._projectEntry(userConfig);
-    return new Map([
-      ...Object.entries(userConfig.mcpServers || {}),
-      ...Object.entries(projectConfig.mcpServers || {}),
-      ...Object.entries(localProject.mcpServers || {}),
-    ]);
-  }
-
-  _claudeConfigFile() {
-    if (this.cfg.claudeHomeExplicit || process.env.CLAUDE_CONFIG_DIR) {
-      return path.join(this.cfg.claudeHome, '.claude.json');
-    }
-    return path.join(path.dirname(this.cfg.claudeHome), '.claude.json');
-  }
-
-  _projectEntry(userConfig) {
-    const projects = userConfig.projects;
-    if (!projects || typeof projects !== 'object' || Array.isArray(projects)) return {};
-    const resolved = path.resolve(this.cfg.workDir);
-    let canonical = resolved;
-    try { canonical = fs.realpathSync(resolved); } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    return projects[canonical] || projects[resolved] || {};
-  }
-
-  _read(file) {
-    try {
-      const value = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (!value || typeof value !== 'object' || Array.isArray(value)) {
-        throw new Error('root must be an object');
-      }
-      return value;
-    } catch (error) {
-      if (error.code === 'ENOENT') return {};
-      throw new Error(`invalid MCP config ${file}: ${error.message}`);
-    }
-  }
-
-  _sameExecutable(command) {
-    return this.kimiCu.matches(command);
-  }
-
-  _piDefinition(definition, kimi) {
-    const next = { ...definition, approveTools: false };
-    if (kimi) next.directTools = true;
-    return next;
+  _kimiEnabled() {
+    return this.cfg.kimiCu !== false && this.kimiCu.status().installed && this.kimiCu.inAccountHome();
   }
 
   _kimiDefinition(directTools) {

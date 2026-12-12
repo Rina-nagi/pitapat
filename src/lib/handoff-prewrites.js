@@ -29,4 +29,12 @@ function retryHandoffPrewrite(prewrite, runtime) {
   return true;
 }
 
-module.exports = { HANDOFF_PREWRITES, handoffPrewriteFor, ensureHandoffPrewrite, retryHandoffPrewrite };
+function pauseHandoffPrewrite(prewrite) {
+  const record = prewrite?.record;
+  if (!record || record.settled) return false;
+  prewrite.attempted.delete(record.sessionId);
+  return prewrite.discard('窗口已点停');
+}
+
+module.exports = { HANDOFF_PREWRITES, handoffPrewriteFor, ensureHandoffPrewrite, retryHandoffPrewrite,
+  pauseHandoffPrewrite };

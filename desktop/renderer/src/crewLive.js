@@ -129,7 +129,7 @@ export function createCrewLive({ client, connection, subscribeSSE, setRooms, set
     if (event.type === 'message:stored') { update(id, room => mergeStoredMessage(room, event.message)); return; }
     if (event.type === 'companion-relay') return hooks.companionRelay(event);
     const active = id === activeId();
-    if (event.type === 'session' || event.type === 'seat') hooks.roomReads.invalidateRounds(id);
+    if (event.type === 'session' || event.type === 'seat') hooks.roomReads.resetRounds(id);
     if (event.type === 'rounds:removed') {
       const write = roundWrites.current.get(client.key('round', id));
       const paired = write?.echo && write.stream === roundStreams.get(id)

@@ -53,6 +53,7 @@ const bridge = {
   styleNonce: 'sample-nonce',
   listDevices: async () => ({ ok: true, value: devices }),
   onDevicesEvent(fn) { receive = fn; return () => { receive = null; }; },
+  onOpenVoiceSettings: () => () => {},
   installBackend: () => install('install'), upgradeBackend: () => install('upgrade'),
   onInstallProgress(fn) { installs.add(fn); return () => installs.delete(fn); },
   connection: async () => ({ ok: true, value: { baseUrl: 'http://127.0.0.1:41001', token: 'synthetic-only' } }),

@@ -20,7 +20,7 @@ if (retryScene || scene.startsWith('login-') || ['workspace', 'model', 'remote-m
   localStorage.setItem(onboardingKey, JSON.stringify({ ...initialOnboarding(), step: scene === 'workspace' || scene.startsWith('retry-workspace-') ? 'workspace' : scene === 'docs' ? 'docs' : 'model', deviceId: remoteScene ? 'remote' : 'local', workspaceId: 'companion', model: scene === 'docs' ? { provider: 'claude', authType: 'oauth', claudeAccountId: '', metered: false } : null }));
 }
 const notify = () => listeners.forEach(listener => listener());
-export const bridge = { hideBrowser: async () => {}, showBrowser: async () => {}, setBrowserBounds: async () => {}, onBrowserState: () => () => {}, getBrowserState: async () => ({ url: 'about:blank', title: '', canGoBack: false }) };
+export const bridge = { onOpenVoiceSettings: () => () => {}, hideBrowser: async () => {}, showBrowser: async () => {}, setBrowserBounds: async () => {}, onBrowserState: () => () => {}, getBrowserState: async () => ({ url: 'about:blank', title: '', canGoBack: false }) };
 export const deviceSource = {
   devices: () => devices, error: () => null, subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }, localBridge: () => bridge,
   async listTailscalePeers() { calls.push(['tailscale']); return { state: 'ok', peers: [{ name: '远端服务器', os: 'linux', online: true, address: 'server.example' }, { name: '备用电脑', os: 'macOS', online: false, address: 'laptop.example' }] }; },

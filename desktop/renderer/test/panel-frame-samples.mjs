@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 export async function renderPanelFrames(repo, output, label, screenshots = true) {
@@ -18,7 +19,7 @@ export async function renderPanelFrames(repo, output, label, screenshots = true)
     const css = [...readFileSync(main, 'utf8').matchAll(/import ['"]([^'"]+\.css)['"]/g)].map(match => `import ${JSON.stringify(path.resolve(path.dirname(main), match[1]))};`).join('\n');
     const gallery = path.join(dir, 'gallery.jsx');
     writeFileSync(gallery, `${css}\nimport ${JSON.stringify(path.join(here, 'panel-frame-gallery.jsx'))};`);
-    await build({ entryPoints: { app: main, gallery }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', alias: { react: path.dirname(require.resolve('react/package.json', { paths: [renderer] })), 'react-dom': path.dirname(require.resolve('react-dom/package.json', { paths: [renderer] })) }, loader: { '.md': 'text' }, plugins: [{ name: 'panel-frame-boundaries', setup(builder) {
+    await build({ entryPoints: { app: main, gallery }, bundle: true, splitting: true, format: 'esm', outdir: dir, logLevel: 'silent', alias: { react: path.dirname(require.resolve('react/package.json', { paths: [renderer] })), 'react-dom': path.dirname(require.resolve('react-dom/package.json', { paths: [renderer] })) }, loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'panel-frame-boundaries', setup(builder) {
       builder.onResolve({ filter: /^\.\.\/(src|mobile)\// }, args => args.importer === path.join(here, 'panel-frame-gallery.jsx') ? { path: path.resolve(renderer, 'test', args.path) } : null);
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /^panel-frame-fixture$/ }, () => ({ path: path.join(here, 'panel-frame-fixture.mjs') }));

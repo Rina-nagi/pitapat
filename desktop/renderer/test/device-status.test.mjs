@@ -79,7 +79,7 @@ test('agent order follows workspace order, no duplicates, leftovers preserved', 
   const agents = { a: {}, b: {}, c: {} }, workspaces = [{id:'two',displayName:'第二',windows:['b','gone']},{id:'one',windows:['a','b']}];
   assert.deepEqual(agentRows(agents,workspaces).map(row=>[row.id,row.workspace]), [['b','第二'],['a','one'],['c','—']]);
 });
-for (const [state, word] of [['connecting','正在连…'],['backend_down','后台没在跑'],['offline','连不上这台'],['disabled','断开了']]) test(`disconnected meaning: ${state}`,()=>assert.equal(deviceStateText({state,kind:'local'}),word));
+for (const [state, word] of [['connecting','正在启动…'],['backend_down','后台没在跑'],['offline','连不上这台'],['disabled','断开了']]) test(`disconnected meaning: ${state}`,()=>assert.equal(deviceStateText({state,kind:'local'}),word));
 
 test('wake without a turn reports starting rather than coarse busy', () => {
   assert.deepEqual(agentStatus({ ...idle, state: 'starting' }, true, now), { text: '正在起来', status: 'busy', elapsed: '—' });

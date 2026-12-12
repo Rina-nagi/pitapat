@@ -10,23 +10,10 @@ const { openingPrompt } = require('./acp-wash');
 const { approvalSignal, approvalResponse } = require('./acp-approvals');
 const { rawSignal, isSilent } = require('./raw-event');
 const acpErrorMessage = require('./acp-error-message');
-
-function rateLimitWaits() {
-  const longest = 10 * 60_000;
-  const waits = [];
-  let wait = 30_000, total = wait;
-  while (total <= 30 * 60_000) {
-    waits.push(wait);
-    wait = Math.min(wait * 2, longest);
-    total += wait;
-  }
-  return waits;
-}
-
-function waitText(ms) {
-  const seconds = Math.round(ms / 1000);
-  return seconds < 90 ? `${seconds} 秒` : `${Math.round(seconds / 60)} 分钟`;
-}
+const AppBackgroundTasks = require('./AppBackgroundTasks');
+const AcpEffort = require('./acp-effort');
+const { cooldownForBackend } = require('./acp-cooldown');
+const AcpPromptRetry = require('./acp-prompt-retry');
 
 class AcpRunner {
   static capabilities = require('../runner-capabilities/acp');
@@ -38,20 +25,36 @@ class AcpRunner {
     this.cfg = cfg;
     this.onSignal = deps.onSignal;
     this.childEnvironment = deps.childEnvironment;
+    this.cooldown = deps.cooldown;
+    this.humanPrompt = false;
     this.runtimeExecutable = deps.runtimeExecutable || process.execPath;
     this.createMcpConfig = deps.createMcpConfig || ((config, context) => new McpConfig(config, context));
     this.description = providers[cfg.acp.provider].description;
     this.runtime = providers[cfg.acp.provider].runtime;
     this.capabilities = capabilitiesFor('acp', cfg.acp.provider);
     this.persistent = this.constructor.capabilities.persistent;
+    this.effort = new AcpEffort(cfg, { runtime: this.runtime, description: this.description, dataDir: deps.dataDir,
+      onWarning: message => this.onSignal(this.proc, { type: 'log', message }) });
     this.promptId = null;
     this.currentSessionId = null;
     this.requests = new Map();
     this.updates = new AcpUpdates(cfg.workDir, this.runtime, this.description.name);
     this.pendingCredits = null;
+    this.background = new AppBackgroundTasks(cfg, {
+      onSignal: (proc, signal) => this.onSignal(proc, signal),
+      environment: () => this.childEnvironment(this.spawnArgs.env),
+    });
   }
 
-  get isStreaming() { return this.promptId !== null; }
+  bindBackend(backend) { this.cooldown = cooldownForBackend(backend, this.cfg.acp.provider); }
+
+  setPromptSource({ source, caller }) {
+    this.humanPrompt = source === 'dm' && ['dm', 'dm:telegram', 'dm:command'].includes(caller)
+      || source === 'background' && caller === 'dm:home';
+  }
+
+  get isStreaming() { return this.promptId !== null || this.retry?.waiting === true; }
+  get waitingForRateLimit() { return this.retry?.waiting === true; }
   get toolExecutionMayPrecedeSignal() {
     return this.isStreaming && (this.workspaceHooks ? this.workspaceHooks.toolExecutionMayPrecedeSignal : false);
   }
@@ -65,15 +68,17 @@ class AcpRunner {
     this.policy = policy;
     this.token = processAccess?.token || null;
     this.servers = this.createMcpConfig(this.cfg, { processAccess }).acp(handoffPrewrite);
+    const env = { ...this.cfg.acp.env, ...recallEnv, ...this.description.env };
     const launch = this.runtime.prepare(this.cfg, sessionId, {
       onSignal: this.onSignal, runtimeExecutable: this.runtimeExecutable, servers: this.servers, handoffPrewrite,
+      effort: this.effort.prepare(this.cfg.acp.command || this.description.command, this.childEnvironment(env)),
     });
     this.workspaceHooks = launch.workspaceHooks;
     this.agent = launch.agent;
     this.spawnArgs = { command: this.cfg.acp.command || this.description.command,
       args: [...this.description.args, ...launch.args,
         ...(this.cfg.permissions === 'never' && !handoffPrewrite ? this.description.neverArgs : []), ...launch.tailArgs],
-      env: { ...this.cfg.acp.env, ...recallEnv, ...this.description.env },
+      env,
       ...(launch.cleanup ? { cleanup: launch.cleanup } : {}) };
     return this.spawnArgs;
   }
@@ -85,12 +90,13 @@ class AcpRunner {
     proc.once('close', clear);
     proc.once('error', clear);
     this.workspaceHooks?.attach(proc);
+    if (!this.handoffPrewrite && this.capabilities.appBackgroundTasks) this.background.attach(proc);
     this.requests.clear();
     this.promptId = null;
     this.sessionRequest = null;
     this.currentSessionId = null;
     this.openingConsumed = false;
-    this.pendingFlows = this.workspaceHooks?.flows.splice(0) || [];
+    this.pendingFlows = [...(this.workspaceHooks?.flows.splice(0) || []), ...this.effort.flows];
     this.context = new AcpContext({ runtime: this.runtime, proc, command: this.spawnArgs.command,
       env: this.childEnvironment(this.spawnArgs.env), workDir: this.cfg.workDir, onSignal: this.onSignal });
     if (this.spawnArgs.cleanup) {
@@ -142,6 +148,7 @@ class AcpRunner {
       }
       return [approvalSignal(event, this.servers, this.policy, this.cfg, this.runtime, this.description.name)];
     }
+    if (event.method === 'session/update') this.effort.capture(event.params?.update);
     if (event.method === 'session/update' && this.sessionRequest) return [];
     const own = this.runtime.translate(event, this);
     if (own !== null) return own;
@@ -149,6 +156,7 @@ class AcpRunner {
       if (this.runtime.replay?.(event)) return [];
       if (!this.isStreaming) return null;
       const signals = this.updates.translate(event.params.update);
+      if (event.params.sessionId === this.currentSessionId) this.retry?.received(signals);
       return signals.length ? [
         ...(event.params.sessionId === this.currentSessionId ? this.acceptPrompt() : []), ...signals,
       ] : null;
@@ -165,7 +173,11 @@ class AcpRunner {
       this.sessionRequest = null;
       return [...(event.error ? [{ type: 'flow', kind: 'error',
         text: `型号没切成，按 ${this.description.name} 默认的型号接着聊（${this.description.name} 的原话：${acpErrorMessage(event.error, this.description.name)}）` }] : []),
-      ...this.ready()];
+      ...this.effort.finish(this)];
+    }
+    if (method === 'session/set_config_option') {
+      this.sessionRequest = null;
+      return [...this.effort.confirm(event.error ? undefined : this.runtime.readEffort(event.result)), ...this.ready()];
     }
     if (method === 'session/prompt') return this.promptResponse(event);
     if (event.error) return [{ type: 'failure', message: acpErrorMessage(event.error, this.description.name) }];
@@ -194,8 +206,9 @@ class AcpRunner {
     }
     this.currentSessionId = method === 'session/load' ? this.resumeSessionId : event.result.sessionId;
     this.context.setModel?.(event.result, this.cfg.acp.model);
+    this.effort.capture(event.result);
     const model = this.runtime.modelRequest?.(this.cfg, this.currentSessionId);
-    if (!model) return this.ready();
+    if (!model) return this.effort.finish(this);
     this.sessionRequest = model.method;
     this.request(model.method, model.params);
     return [];
@@ -214,11 +227,11 @@ class AcpRunner {
   promptResponse(event) {
     if (event.id !== this.promptId) return [];
     if (event.error && this.retry?.limited && !this.cancelSent) {
-      this.retry.waits ??= rateLimitWaits();
-      if (this.retry.attempt < this.retry.waits.length) return this.scheduleRetry();
-      event = { ...event, error: { message: `${this.description.name} 限流，自动接着等了约 ${waitText(this.retry.waited)}仍未恢复，请过一会儿再叫它` } };
+      const retry = this.retry.schedule();
+      if (retry) return [...this.acceptPrompt(), ...this.updates.finish(), retry];
+      event = { ...event, rateLimited: true, error: { message: this.retry.failureMessage() } };
     }
-    const recovered = !event.error && !this.cancelSent && this.retry?.attempt
+    const recovered = !event.error && !this.cancelSent && (this.retry?.attempt || this.retry?.waited)
       ? [{ type: 'flow', id: this.retry.flowId, kind: 'recovered',
         text: `${this.description.name} 已恢复，接着这一轮`, durationMs: Date.now() - this.retry.startedAt }] : [];
     const accepted = event.error ? [] : this.acceptPrompt();
@@ -226,7 +239,8 @@ class AcpRunner {
     this.promptId = null;
     this.workspaceHooks?.turnEnded(this.proc);
     const ending = this.updates.finish();
-    if (event.error) return [...ending, { type: 'failure', message: acpErrorMessage(event.error, this.description.name) }];
+    if (event.error) return [...ending, { type: 'failure', message: acpErrorMessage(event.error, this.description.name),
+      ...(event.rateLimited ? { code: 'rate_limited' } : {}) }];
     return [...accepted, ...ending, ...recovered, { type: 'done',
       ...(event.result.stopReason === 'max_tokens' ? { truncated: true } : {}),
       ...(event.result.stopReason === 'refusal' ? { refused: true } : {}) }];
@@ -238,42 +252,26 @@ class AcpRunner {
     }
   }
 
-  scheduleRetry() {
-    const retry = this.retry, proc = this.proc;
-    retry.limited = false;
-    retry.startedAt ??= Date.now();
-    const delayMs = Math.round(retry.waits[retry.attempt++] * (1 - 0.2 * Math.random()));
-    retry.waited += delayMs;
-    retry.flowId = `retry-${this.promptId}`;
-    retry.timer = setTimeout(() => {
-      retry.timer = null;
-      try { this.promptId = this.sendPrompt('上一轮被限流打断了，请接着刚才那件事做，不要从头重复已经完成的操作。'); }
-      catch (error) {
-        for (const signal of this.promptResponse({ id: this.promptId, error })) this.onSignal(proc, signal);
-      }
-    }, delayMs);
-    retry.timer.unref?.();
-    return [...this.acceptPrompt(), ...this.updates.finish(), { type: 'flow', id: retry.flowId, kind: 'retry',
-      attempt: retry.attempt, maxAttempts: retry.waits.length, activity: true, waitMs: delayMs,
-      text: `${this.description.name} 限流，${waitText(delayMs)}后接着这一轮` }];
-  }
-
   clearRetry() {
-    if (this.retry?.timer) clearTimeout(this.retry.timer);
+    this.retry?.dispose();
     this.retry = null;
   }
 
   write(proc, text, images, onPromptWritten) {
     if (this.isStreaming || this.workspaceHooks?.running) throw new Error('ACP prompt is still running');
-    if (this.workspaceHooks?.write(proc, { text, sessionId: this.currentSessionId,
-      sendPrompt: () => this.writePrompt(proc, text, images, onPromptWritten) })) return;
-    this.writePrompt(proc, text, images, onPromptWritten);
+    this.cancelSent = false;
+    this.promptAccepted = false;
+    this.retry = new AcpPromptRetry(this);
+    const human = this.humanPrompt;
+    this.humanPrompt = false;
+    this.retry.begin(() => {
+      if (this.workspaceHooks?.write(proc, { text, sessionId: this.currentSessionId,
+        sendPrompt: () => this.writePrompt(proc, text, images, onPromptWritten) })) return;
+      this.writePrompt(proc, text, images, onPromptWritten);
+    }, human);
   }
 
   writePrompt(proc, text, images, onPromptWritten) {
-    this.cancelSent = false;
-    this.promptAccepted = false;
-    this.retry = { attempt: 0, waited: 0, limited: false, timer: null };
     this.updates = new AcpUpdates(this.cfg.workDir, this.runtime, this.description.name);
     const opening = openingPrompt(this.openingConsumed ? null : this.openingHandoffFile, text);
     this.openingConsumed = true;
@@ -285,6 +283,7 @@ class AcpRunner {
   }
 
   sendPrompt(text, images, onPromptWritten) {
+    this.retry?.sent(text, images);
     return this.request('session/prompt', { sessionId: this.currentSessionId,
       prompt: [...(this.capabilities.directImages ? images || [] : []), { type: 'text', text }] }, onPromptWritten);
   }
@@ -304,7 +303,7 @@ class AcpRunner {
   abort(proc) {
     if (this.workspaceHooks?.abort(proc)) return;
     if (!this.isStreaming || this.cancelSent) return;
-    if (this.retry?.timer) {
+    if (this.retry?.waiting) {
       this.cancelSent = true;
       this.clearRetry();
       this.promptId = null;
@@ -316,11 +315,13 @@ class AcpRunner {
     this.cancelSent = true;
   }
 
-  cleanupBackground() {
+  cleanupBackground(onWarning) {
     this.clearRetry();
     this.workspaceHooks?.stop();
-    return 0;
+    return this.handoffPrewrite ? 0 : this.background.recover(onWarning);
   }
+
+  waitForBackground() { return this.background.wait(); }
 
   respondApproval(proc, approval, decision) {
     this.send(approvalResponse(approval, decision, this.description.name), proc);

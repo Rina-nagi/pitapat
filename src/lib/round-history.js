@@ -1,5 +1,7 @@
 'use strict';
 
+const { sessionIndex } = require('./ConversationExportPages');
+
 const START_MARGIN_MS = 60 * 60 * 1000;
 
 function sessionStart(db, channel, localSessionId) {
@@ -63,4 +65,13 @@ function read({ store, channel, runtime, parse, warn, targetId }) {
   }
 }
 
-module.exports = { read };
+function pageLowerBound(db, channel, runtime) {
+  if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?").get(sessionIndex)) {
+    return { reason: 'session_index_unavailable' };
+  }
+  return db.prepare(`SELECT MIN(id) AS id FROM messages INDEXED BY ${sessionIndex}
+    WHERE channel = ? AND CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.localSessionId') END = ?`)
+    .get(channel, runtime.localSessionId);
+}
+
+module.exports = { read, pageLowerBound };

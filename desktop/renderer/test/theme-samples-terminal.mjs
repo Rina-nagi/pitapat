@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, cpSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 
 const [repo, output, label] = process.argv.slice(2);
@@ -74,7 +75,7 @@ for (const platform of ['desktop', 'mobile']) {
   await build({
     entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')],
     bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent',
-    loader: { '.md': 'text' }, plugins: [{ name: 'sample-fixtures', setup(builder) {
+    loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'sample-fixtures', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));
@@ -85,8 +86,8 @@ for (const platform of ['desktop', 'mobile']) {
       }
       builder.onLoad({ filter: /.*/, namespace: 'fixture' }, ({ path: id }) => ({ contents: {
         crew: crewModule, home: homeModule, client: deviceClientModule,
-        source: `const devices=[{id:'local',kind:'local',name:'这台电脑',state:'ready',enabled:true,capabilities:['login']}];const bridge={startLogin(){},importConversation(){},navigateBrowser(){}};export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge};`,
-        web: 'const session={phase:"connected",revision:1};const devices=[{id:"home",kind:"web",name:"样张设备",state:"ready",enabled:true,capabilities:[]}];const bridge={startLogin(){},importConversation(){},navigateBrowser(){}};const source={kind:"web",devices:()=>devices,offers:()=>[],localBridge:()=>bridge,session:()=>session,subscribe:()=>()=>{},start(){},retry(){}};export const createWebDeviceSource=()=>source;',
+        source: `const devices=[{id:'local',kind:'local',name:'这台电脑',state:'ready',enabled:true,capabilities:['login']}];const bridge={onOpenVoiceSettings:()=>()=>{},startLogin(){},importConversation(){},navigateBrowser(){}};export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge};`,
+        web: 'const session={phase:"connected",revision:1};const devices=[{id:"home",kind:"web",name:"样张设备",state:"ready",enabled:true,capabilities:[]}];const bridge={onOpenVoiceSettings:()=>()=>{},startLogin(){},importConversation(){},navigateBrowser(){}};const source={kind:"web",devices:()=>devices,offers:()=>[],localBridge:()=>bridge,session:()=>session,subscribe:()=>()=>{},start(){},retry(){}};export const createWebDeviceSource=()=>source;',
       }[id], loader: 'js', resolveDir: path.join(renderer, 'src') }));
     } }] });
   cpSync(path.join(renderer, 'public/assets'), path.join(dir, 'assets'), { recursive: true });

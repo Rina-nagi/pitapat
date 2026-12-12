@@ -3,4 +3,4 @@ button.ui-icon-button[data-size=compact]{--icon-button-size:var(--control-height
 button.ui-icon-button:where(:hover:not(:disabled),[aria-pressed=true],[inert][data-button-preview=hover]:not(:disabled)){background:var(--surface-selected);color:var(--ink)}
 button.ui-icon-button:is(:active,:where([inert][data-button-preview=active])):not(:disabled){scale:.9;background:var(--surface-button);color:var(--ink)}
 button.ui-icon-button:disabled{opacity:var(--control-disabled-opacity);cursor:not-allowed}
-button.ui-icon-button:is(:focus-visible,:where([inert][data-button-preview=focus])){outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}
+button.ui-icon-button:is(:focus-visible:not(:where(:root[data-mobile-input=pointer] *)),:where([inert][data-button-preview=focus])){outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}

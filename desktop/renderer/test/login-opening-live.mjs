@@ -45,7 +45,7 @@ try {
   await api('/api/threads', { name: '现场历史主线', owner: workspace.id, kind: 'main', project: project.id });
   await api('/api/threads', { name: '现场历史分支', owner: workspace.id, kind: 'branch', parent: '现场历史主线', project: project.id });
   report.setup = { workspace: workspace.id, project: project.id, recentProjectSource: 'real historical branch without window' };
-  const source = `const device={id:'local',kind:'local',name:'隔离现场',state:'ready',enabled:true,capabilities:['login']};const bridge={getProfile:async()=>({name:'隔离用户',avatar:''})};export const deviceSource={devices:()=>[device],subscribe:()=>()=>{},localBridge:()=>bridge,connection:async()=>({baseUrl:location.origin,token:${JSON.stringify(token)}})};`;
+  const source = `const device={id:'local',kind:'local',name:'隔离现场',state:'ready',enabled:true,capabilities:['login']};const bridge={onOpenVoiceSettings:()=>()=>{},getProfile:async()=>({name:'隔离用户',avatar:''})};export const deviceSource={devices:()=>[device],subscribe:()=>()=>{},localBridge:()=>bridge,connection:async()=>({baseUrl:location.origin,token:${JSON.stringify(token)}})};`;
   await build({ entryPoints: [path.join(repo, 'desktop/renderer/src/main.jsx')], bundle: true, format: 'esm', outdir: path.join(scene, 'web'), logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'isolated-device-connection', setup(builder) {
     builder.onResolve({ filter: /\/deviceSource\.js$/ }, () => ({ path: 'source', namespace: 'fixture' }));
     builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: source, loader: 'js' }));

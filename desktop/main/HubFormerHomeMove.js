@@ -14,7 +14,7 @@ async function HubFormerHomeMove(hub, id, homeId, generation, category) {
     record('done', reason ?? null);
   } catch (error) {
     if (!hub._active(homeId, generation)) return;
-    const reason = error.backendCode || error.code || 'home_unreachable';
+    const reason = [error.backendCode, error.code].find(code => typeof code === 'string' && code) || 'home_unreachable';
     if (record('blocked', reason)) hub.logger(`换家搬迁 ${category} 还没完成：${reason}；旧家原件保留着，稍后再试`);
   }
 }

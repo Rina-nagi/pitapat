@@ -60,6 +60,9 @@ function missingParts(bundleRoot) {
   const server = path.join(bundleRoot, 'server'), pi = path.join(bundleRoot, 'pi');
   const missing = [];
   if (!hasNativeFile(path.join(server, 'node_modules/@napi-rs/keyring-linux-x64-gnu'))) missing.push('@napi-rs/keyring-linux-x64-gnu 的原生件');
+  for (const file of ['sherpa-onnx.node', 'libonnxruntime.so', 'libsherpa-onnx-c-api.so']) {
+    if (!fs.existsSync(path.join(server, 'node_modules/sherpa-onnx-linux-x64', file))) missing.push(`sherpa-onnx-linux-x64/${file}`);
+  }
   if (!fs.existsSync(path.join(server, 'node_modules/recheck-linux-x64'))) missing.push('recheck-linux-x64');
   if (!fs.existsSync(path.join(server, 'desktop/renderer/dist-mobile/index.html'))) missing.push('手机页 dist-mobile/index.html');
   const piBin = path.join(pi, 'node_modules/.bin/pi');

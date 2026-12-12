@@ -125,3 +125,4 @@ class QuotaStore {
 }
 
 module.exports = QuotaStore;
+module.exports.quotaIdentity = quotaIdentity;

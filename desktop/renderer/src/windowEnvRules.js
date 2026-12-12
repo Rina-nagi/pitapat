@@ -19,6 +19,6 @@ export function validateWindowEnvRows(rows, rules) {
     if (value.length > rules.valueMaxLength) return `值最多 ${rules.valueMaxLength} 个字符。`;
     return '';
   });
-  const error = rows.length > rules.maxEntries ? `环境变量最多 ${rules.maxEntries} 项，请删掉多出的项。` : '';
+  const error = rows.length > rules.maxEntries ? `环境变量最多 ${rules.maxEntries} 项，请删除多出的项。` : '';
   return { errors, error, valid: !error && errors.every(message => !message) };
 }

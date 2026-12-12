@@ -457,6 +457,11 @@ test('main process binds phone Serve handlers and syncs after backend ready', as
       if (name === './DeviceService') return class { setLinkService() {} setMemberKeyStore() {} hubDevices() { return []; } };
       if (name === './DeviceLinkService') return class { setMemberOffer() {} };
       if (name === './registerDeviceHandlers') return require('../desktop/main/registerDeviceHandlers');
+      if (name === './registerProfileHandlers') return require('../desktop/main/registerProfileHandlers');
+      if (name === './registerCallHandlers') return require('../desktop/main/registerCallHandlers');
+      if (name === './openMicrophoneSettings') return require('../desktop/main/openMicrophoneSettings');
+      if (name === './registerLoginLinkHandlers') return require('../desktop/main/registerLoginLinkHandlers');
+      if (name === './CallWindow') return class { devicesChanged() {} hangUp() {} };
       if (name === './MemberOfferService') return class { launch() {} };
       if (name === './RemotePhoneDoor') return class { changed() {} };
       if (name === './buildMenu') return () => [];

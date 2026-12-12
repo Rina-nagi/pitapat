@@ -35,7 +35,10 @@ export default function BoardWatches({ api, recipients }) {
     const load = () => watchStore.read(async ({ signal, readStep, patch }) => {
       try {
         const [open, endedPage] = await Promise.all([readStep(() => api(OPEN_WATCHES, { signal })), readStep(() => api(ENDED_WATCHES, { signal }))]);
-        patch({ open, ended: { path: ENDED_WATCHES, ...watchPage(endedPage) }, failed: false });
+        if (signal.aborted) return;
+        const endedHead = { path: ENDED_WATCHES, ...watchPage(endedPage) };
+        ended.cancelPending();
+        patch({ open, ended: endedHead, failed: false });
       } catch { patch({ failed: true }); }
     }, { replace: true });
     session.current = { api, stopping: new Set(), load };

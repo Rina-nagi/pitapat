@@ -54,7 +54,7 @@ async function api(route, options) {
 
 function Gallery() {
   const replySubmit = useSubmitEach();
-  if (scene === 'mobile') return <main className="mobile-shell"><MobileBoardThread api={api} name={thread.name} active revision={0} projects={projects} recipients={recipients} undelivered={{}} onReply={noop} crew={{ ...identity, refreshSideWindows: noop }} onOpenMap={noop} onOpenWindow={noop} /></main>;
+  if (scene === 'mobile') return <main className="mobile-shell"><MobileBoardThread api={api} name={thread.name} active tops={new Map()} entry={{ kind: 'thread', name: thread.name }} revision={0} projects={projects} recipients={recipients} undelivered={{}} onReply={noop} crew={{ ...identity, refreshSideWindows: noop }} onOpenMap={noop} onOpenWindow={noop} /></main>;
   if (browserWidth) return <main className="desktop macos side-panel-open" style={{ ...threePaneStyle, '--side-panel-width': `${browserWidth}px` }}><div className="app-layout">
     <aside className="sidebar"><div className="identity">样张工作区</div></aside>
     <div className="side-panel-workspace">

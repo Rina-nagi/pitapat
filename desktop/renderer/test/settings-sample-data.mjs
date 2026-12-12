@@ -1,7 +1,9 @@
+import { mcpApi, mcpBridge, mcpDeviceKind } from './settings-sample-mcp-data.mjs';
+import { voiceApi } from './settings-sample-voice-data.mjs';
 const workspace = { id: 'desk', displayName: '杏色小桌子', mouseName: '主鼠', workDir: '/sample/desk', windows: ['codex', 'side'] };
 const other = { id: 'other', displayName: '架构小桌子', mouseName: '架构鼠', workDir: '/sample/other', windows: ['architect'] };
 let workspaces = [workspace, other, { id: 'empty', displayName: '空工作区', mouseName: '新鼠', workDir: '/sample/empty', windows: [] }];
-let agents = Object.fromEntries([['codex', '主鼠', 'desk'], ['side', '主鼠 · 设置入口', 'desk'], ['architect', '架构鼠', 'other']].map(([id, displayName, workspace]) => [id, { id, displayName, workspace, runner: 'pi', modelProvider: 'openai', capabilities: { modelSelection: true, modelRequired: true, idleShutdown: true, slashCommands: true, liveCommandList: true }, transport: 'local', state: 'idle', model: null, launchReady: true, permissions: 'ask', localMcp: true, idleShutdown: true, avatarRevision: null, workDir: '/sample/' + workspace }]));
+let agents = Object.fromEntries([['codex', '主鼠', 'desk'], ['side', '主鼠 · 设置入口', 'desk'], ['architect', '架构鼠', 'other']].map(([id, displayName, workspace]) => [id, { id, displayName, workspace, runner: 'pi', modelProvider: 'openai', capabilities: { modelSelection: true, modelRequired: true, idleShutdown: true, slashCommands: true, liveCommandList: true }, transport: 'local', state: 'idle', model: null, launchReady: true, permissions: 'ask', kimiCu: true, idleShutdown: true, avatarRevision: null, workDir: '/sample/' + workspace }]));
 const side = { id: 'side', displayName: '主鼠 · 设置入口', workspace: 'desk', mouseName: '主鼠', side: { parentThread: '设置入口', collected: false } };
 let archived = [{ id: 'old', workspaceId: 'old-desk', workspaceName: '以前的小桌子', mouseName: '旧鼠', workDir: '/sample/old', windowCount: 1, archivedAt: '2026-11-04T12:00:00Z', restoredAt: null, workDirExists: true, active: false, avatarSkipped: true }];
 if (new URLSearchParams(location.search).get('scene')?.startsWith('mobile-settings-')) archived.push({ ...archived[0], id: 'older', workspaceId: 'older-desk', workspaceName: '更早的小桌子', mouseName: '更早的鼠', workDir: '/sample/older', archivedAt: '2026-10-20T08:00:00Z', avatarSkipped: false });
@@ -24,11 +26,12 @@ const appUpdate = {
 }[scene] ?? { supported: true, state: 'idle', version: null, error: null };
 window.settingsFixture = { calls, avatarReads, envReads, archiveError: null, hub: true };
 const copy = value => structuredClone(value);
-export const bridge = { startLogin() {}, getAppUpdate: async () => copy(appUpdate), checkAppUpdate: async () => copy(appUpdate), onAppUpdate: () => () => {}, getProfile: async () => copy(profile), setProfileName: async name => { calls.push({ profileName: name }); profile = { ...profile, name }; return copy(profile); }, setProfileAvatar: async bytes => { calls.push({ profileAvatarBytes: bytes.length }); profile = { ...profile, avatar: './assets/terminal-mouse.png' }; return copy(profile); } };
-const device = { id: 'local', kind: 'local', name: '这台电脑', state: 'ready', enabled: true, capabilities: ['login'], version: scene?.startsWith('update-') ? '9.0.1' : undefined };
+export const bridge = { onOpenVoiceSettings: listener => { window.settingsFixture.openVoice = listener; return () => {}; }, ...mcpBridge, startLogin() {}, openMcpAuthorization: async () => ({ ok: true }), getAppUpdate: async () => copy(appUpdate), checkAppUpdate: async () => copy(appUpdate), onAppUpdate: () => () => {}, getProfile: async () => copy(profile), setProfileName: async name => { calls.push({ profileName: name }); profile = { ...profile, name }; return copy(profile); }, setProfileAvatar: async bytes => { calls.push({ profileAvatarBytes: bytes.length }); profile = { ...profile, avatar: './assets/terminal-mouse.png' }; return copy(profile); } };
+const device = { id: 'local', kind: mcpDeviceKind, name: '这台电脑', state: 'ready', enabled: true, capabilities: ['login'], version: scene?.startsWith('update-') ? '9.0.1' : undefined };
 export const deviceSource = { devices: () => [device], subscribe: () => () => {}, localBridge: () => bridge };
 export function createDeviceClient(source, id = 'local') {
   return { deviceId: id, device: () => source.devices().find(row => row.id === id) || { ...device, id }, revision: () => 1, key: (...parts) => [id, ...parts].join(':'), dispose() {}, subscribe: () => () => {}, bridge,
+    readProfile: async () => ({ name: profile.name, version: '1', avatarRevision: null }), readProfileAvatar: async () => null,
     readWindowAvatar: async windowId => { avatarReads.push(windowId); if (agents[windowId]?.transport !== 'local') throw Object.assign(Error('window_not_local'), { status: 409 }); return images.get(agents[windowId]?.workspace) || null; },
     api: async (route, options = {}) => {
       if (options.method) calls.push({ route, method: options.method, body: options.body, png: !!options.png });
@@ -97,6 +100,9 @@ export function createDeviceClient(source, id = 'local') {
       if (route.endsWith('/turn')) return { server: 'settings-sample', seq: 0, turn: null };
       if (route.endsWith('/todo')) return { items: [] };
       if (route.endsWith('/background-tasks')) return { sessionId: null, updatedAt: null, tasks: [] };
+      if (route === '/api/integrations/kimi-cu') return { installed: true };
+      if (route.startsWith('/api/mcp/external')) return mcpApi(route, options);
+      if (route.startsWith('/api/voice/')) return voiceApi(route, options);
       throw Error('样张没有配置接口：' + route);
     },
   };

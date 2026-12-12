@@ -18,11 +18,12 @@ const { createMigrationGate } = require('../lib/thread-migration-gate');
 const { askListAccess, threadAccess } = require('../lib/thread-visibility');
 const { authenticatedAgent } = require('../lib/require-token');
 const deviceKeyMay = require('../lib/device-key-may');
+const { requireReadView } = require('../lib/read-view-guard');
 
 function createAsksRouter({ requireToken, store, askFlow, manager }) {
   const asks = askFlow;
   const router = express.Router();
-  router.use(requireToken);
+  router.use(requireToken, requireReadView);
   // Same refused-rebuild write door as routes/threads, scoped to the two
   // prefixes this router actually serves (ask lives under /api/threads/:t/asks,
   // the rest under /api/asks). This router is mounted BEFORE the threads

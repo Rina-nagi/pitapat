@@ -55,7 +55,7 @@ class HomeBridge {
     this.inbox = new HomeInbox({ getWindows: () => manager.list(), observe: (record, acknowledge) => this._observe(record, acknowledge),
       baselineMessage: message => this.group?.append(message, 'history'),
       senderNames: config.senderNames, orderPrefixes: this.orderPrefixes, say: this.say,
-      refreshPrefixes: config.kind === 'mousecrew' ? prefix => this.refreshPrefixes(prefix) : null,
+      refreshPrefixes: prefix => this.refreshPrefixes(prefix),
       // A line handed on later fails like one handled inside the stream callback (a broken
       // receive); between connections there is no controller to fail, so say so instead.
       onFailure: error => (this.controller ? this._failed(this.controller, error)

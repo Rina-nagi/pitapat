@@ -1,4 +1,4 @@
-const estimateMessageTokens = require('./estimateMessageTokens');
+const joinTurns = require('./joinTurns');
 const toolSentence = require('./toolSentence');
 
 function timestamp(value, defaultTimestamp) {
@@ -43,7 +43,7 @@ module.exports = function flattenClaudeWebConversation(conversation) {
   if (!conversation || typeof conversation !== 'object') throw new TypeError('conversation must be an object');
 
   const defaultTimestamp = new Date().toISOString();
-  const normalized = [];
+  const turns = [];
   for (const source of conversation.chat_messages || []) {
     const role = source.sender === 'human' || source.sender === 'user'
       ? 'user'
@@ -63,14 +63,7 @@ module.exports = function flattenClaudeWebConversation(conversation) {
     }
 
     const text = parts.filter((part) => part.length > 0).join('\n\n');
-    if (!text) continue;
-    const current = { role, text, timestamp: timestamp(source.created_at, defaultTimestamp) };
-    const previous = normalized[normalized.length - 1];
-    if (previous && previous.role === role) previous.text += `\n\n${text}`;
-    else normalized.push(current);
+    turns.push({ role, text, timestamp: timestamp(source.created_at, defaultTimestamp) });
   }
-  return normalized.map((message) => ({
-    ...message,
-    estimatedTokens: estimateMessageTokens(message.text),
-  }));
+  return joinTurns(turns);
 };

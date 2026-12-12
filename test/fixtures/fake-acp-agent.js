@@ -17,6 +17,8 @@ let extra = null;
 let rateLimitCount = 0;
 let handoffReading = '';
 let entriesHandoff = false;
+let mcpServers = [];
+let backgroundPermission = null;
 const record = value => { if (log) fs.appendFileSync(log, `${JSON.stringify(value)}\n`, { mode: 0o600 }); };
 const pause = new Int32Array(new SharedArrayBuffer(4));
 // Tests rewrite the control file in place while a turn runs (rename over a file another process
@@ -114,6 +116,7 @@ const say = value => { record({ direction: 'out', value }); process.stdout.write
 const reply = (id, result) => say({ jsonrpc: '2.0', id, result });
 const update = value => say({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: value } });
 const modes = () => ({ currentModeId: agentName, availableModes: [{ id: agentName, name: agentName }] });
+const modelConfig = new (require('./fake-acp-model-config'))(control, say);
 // Kiro keeps each session as <id>.json (the id in session_id and in the model state, nowhere else)
 // beside <id>.jsonl (the turns, no id). Loading checks the two ids the way Kiro would find a copy.
 const kiroSessions = () => path.join(process.env.HOME, '.kiro', 'sessions', 'cli');
@@ -164,13 +167,13 @@ function askExtra(queue, file, then) {
       rawInput: filled(ask.rawInput, file) }, options: askOptions, ...(ask._meta ? { _meta: ask._meta } : {}) } });
 }
 function written(file, content) {
-  const { handoffMode, entriesHandoffMode } = control();
+  const { handoffMode, entriesHandoffMode, now } = control();
   const mode = entriesHandoffMode && (entriesHandoff || /[\\/]entries[\\/]/.test(file)) ? entriesHandoffMode : handoffMode;
   if (mode === 'invalid_file') fs.mkdirSync(file, { recursive: true });
   else if (mode !== 'no_file') {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, mode === 'empty_file' ? '' : content);
-    const time = mode === 'stale_file' ? new Date(0) : new Date(Date.now() + 1000);
+    const time = mode === 'stale_file' ? new Date(0) : new Date((now ?? Date.now()) + 1000);
     fs.utimesSync(file, time, time);
   }
 }
@@ -191,33 +194,74 @@ function askWrite(file, content) {
       { label: 'Complete directory', display: path.dirname(file),
         setting_key: 'runtime_write_paths', patterns: [path.dirname(file)] }] } } });
 }
+function approveBackground(name, args) {
+  if (process.argv.includes('-a') || process.argv.includes('--dangerously-skip-permissions')) return Promise.resolve(true);
+  return new Promise(resolve => {
+    const id = crypto.randomUUID();
+    backgroundPermission = { id, resolve };
+    say({ jsonrpc: '2.0', method: 'session/request_permission', id, params: { sessionId,
+      toolCall: { toolCallId: id, title: name, name: `mcp_mousecrew_background_${name}`, rawInput: args },
+      options: askOptions, _meta: { mcpToolIdentity: { serverName: 'mousecrew_background', toolName: name } } } });
+  });
+}
+
+async function backgroundCall(spec, id) {
+  const AcpBackgroundClient = require(process.env.ACP_FIXTURE_BACKGROUND_CLIENT);
+  try {
+    const result = await new AcpBackgroundClient(mcpServers, approveBackground).call(spec);
+    record({ kind: 'background-result', spec, result });
+    if (prompt !== id) return;
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: JSON.stringify(result) } });
+    if (!control().holdBackground) finish();
+  } catch (error) {
+    record({ kind: 'background-error', message: error.message });
+    if (prompt !== id) return;
+    update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: error.message } });
+    finish();
+  }
+}
+
 function finish(stopReason = 'end_turn') {
   const id = prompt;
   prompt = null;
   reply(id, { stopReason });
 }
-record({ pid: process.platform === 'win32' ? process.ppid : process.pid, kind: 'agent', agentName });
+record({ pid: process.platform === 'win32' ? process.ppid : process.pid, kind: 'agent', agentName, args: process.argv.slice(2), cwd: process.cwd() });
 // A CLI that is slow to exit once its input closes: it stays until it is killed.
 readline.createInterface({ input: process.stdin }).on('close', () => {
   if (control().lingerAfterInput) setInterval(() => {}, 60000);
 }).on('line', async line => {
   const message = JSON.parse(line);
   record({ direction: 'in', value: message });
-  if (message.method === 'initialize') return reply(message.id, {
-    protocolVersion: 1, agentCapabilities: { loadSession: true, mcpCapabilities: { http: true } }, authMethods: [],
-  });
+  if (message.method === 'initialize') {
+    if (modelConfig.initialize()) return;
+    return reply(message.id, {
+      protocolVersion: 1, agentCapabilities: { loadSession: true, mcpCapabilities: { http: true } }, authMethods: [],
+    });
+  }
   if (['session/new', 'session/load'].includes(message.method) && control().blocked) {
     return say({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Fixture needs login' } });
   }
+  if (modelConfig.handle(message, sessionId)) return;
+  if (backgroundPermission && message.id === backgroundPermission.id) {
+    const pending = backgroundPermission;
+    backgroundPermission = null;
+    const allowed = message.result?.outcome?.optionId === 'once-7';
+    record({ kind: 'background-permission', allowed, outcome: message.result?.outcome });
+    pending.resolve(allowed);
+    return;
+  }
   if (message.method === 'session/new') {
+    mcpServers = message.params.mcpServers || [];
     sessionId = crypto.randomUUID();
     fs.writeFileSync(sessionFile, JSON.stringify({ sessionId, last: '' }));
     saveKiroSession(sessionId);
     if (hooks.agentSpawn?.length) sessionContext = (await runHooks('agentSpawn')).stdout;
-    return reply(message.id, { sessionId, modes: modes(),
+    return reply(message.id, { sessionId, modes: modes(), ...modelConfig.session(sessionId),
       ...(control().model ? { models: { currentModelId: control().model, availableModels: [] } } : {}) });
   }
   if (message.method === 'session/load') {
+    mcpServers = message.params.mcpServers || [];
     const refused = refusedLoad(message.params.sessionId);
     if (refused) return say({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: refused } });
     sessionId = message.params.sessionId;
@@ -226,12 +270,18 @@ readline.createInterface({ input: process.stdin }).on('close', () => {
       sessionId, _meta: { kiro: { replay: true } },
       update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'OLD-REPLAY' } },
     } });
-    return reply(message.id, { modes: modes(),
+    return reply(message.id, { modes: modes(), ...modelConfig.session(sessionId),
       ...(control().model ? { models: { currentModelId: control().model, availableModels: [] } } : {}) });
   }
   if (message.method === 'session/prompt') {
     prompt = message.id;
     const text = message.params.prompt[0].text;
+    const background = text.match(/(?:^|\n)background:(\{[^\n]*\})$/);
+    const settings = control();
+    if (settings.backgroundTools) {
+      const backgroundSpec = background ? JSON.parse(background[1]) : settings.promptBackground;
+      if (backgroundSpec) return backgroundCall(backgroundSpec, message.id);
+    }
     entriesHandoff = text.includes('mousecrew-memory-entries');
     if (control().promptResponseError || control().promptError) {
       prompt = null;
@@ -242,8 +292,14 @@ readline.createInterface({ input: process.stdin }).on('close', () => {
       rateLimitCount++;
       rememberTurn(text);
       if (control().holdRateLimit) {
+        let previousActivity;
         await new Promise(resolve => {
           const held = setInterval(() => {
+            const activity = control().activityBeforeLimit;
+            if (activity && activity !== previousActivity) {
+              previousActivity = activity;
+              update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: activity } });
+            }
             if (!control().holdRateLimit) { clearInterval(held); resolve(); }
           }, 20);
         });
@@ -251,15 +307,22 @@ readline.createInterface({ input: process.stdin }).on('close', () => {
       }
       if (!control().rateLimitQuiet) {
         update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'partial before limit' } });
-        fs.appendFileSync(path.join(process.cwd(), 'rate-limit-tool.txt'), 'one tool execution\n');
-        update({ sessionUpdate: 'tool_call', toolCallId: `limited-${rateLimitCount}`, title: 'write', rawInput: {} });
-        update({ sessionUpdate: 'tool_call_update', toolCallId: `limited-${rateLimitCount}`, status: 'completed', rawOutput: 'written' });
+        if (!control().rateLimitTextOnly) {
+          fs.appendFileSync(path.join(process.cwd(), 'rate-limit-tool.txt'), 'one tool execution\n');
+          update({ sessionUpdate: 'tool_call', toolCallId: `limited-${rateLimitCount}`, title: 'write', rawInput: {} });
+          update({ sessionUpdate: 'tool_call_update', toolCallId: `limited-${rateLimitCount}`, status: 'completed', rawOutput: 'written' });
+        }
       }
+      for (const attempt of [2, 3]) say({ jsonrpc: '2.0', method: '_kiro.dev/session/update', params: {
+        sessionId, update: { sessionUpdate: 'retry_warning', attempt, maxAttempts: 3, delaySecs: 10,
+          message: `Retrying in 10s (attempt ${attempt}/3)` },
+      } });
       say({ jsonrpc: '2.0', method: '_kiro.dev/error/rate_limit', params: {
         sessionId, message: 'Rate limit exceeded. Please wait a moment before trying again.',
       } });
       prompt = null;
-      return say({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Internal error' } });
+      return say({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Internal error',
+        data: 'Encountered an error in the response stream: The request was throttled by the service (request_id: 00000000-0000-0000-0000-000000000000)' } });
     }
     if (control().silentPrompt) return;
     if (Object.keys(hooks).length) return hookedPrompt(text, message.id);
@@ -284,6 +347,8 @@ readline.createInterface({ input: process.stdin }).on('close', () => {
     const userText = text.split('\n\n— 以上是上一份交接 —\n\n').at(-1);
     if (userText === 'hold') {
       update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'waiting' } });
+      if (control().holdTool) update({ sessionUpdate: 'tool_call', toolCallId: 'held-tool',
+        title: 'fixture command', status: 'in_progress', rawInput: { command: 'fixture-running' } });
       if (control().percentage !== undefined) say({ jsonrpc: '2.0', method: '_kiro.dev/metadata',
         params: { sessionId, contextUsagePercentage: control().percentage } });
       return;
@@ -299,7 +364,7 @@ readline.createInterface({ input: process.stdin }).on('close', () => {
     return finish();
   }
   if (message.method === 'session/cancel') {
-    if (prompt) finish('cancelled');
+    if (prompt && !control().ignoreCancel) finish('cancelled');
     return;
   }
   if (message.method === 'fixture/finish') return finish();

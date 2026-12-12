@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { formatWithOptions } from 'node:util';
 import vm from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { viteFileUrlExternal, requireViteFileUrl } from './vite-file-url.mjs';
 
 GlobalRegistrator.register({
   url: 'http://127.0.0.1/',
@@ -149,7 +150,7 @@ for (const target of [looseAssert, assert]) {
 globalThis.fetch = async url => { throw new Error(`unexpected fetch in test: ${url}`); };
 
 const codes = new Map(), sourceDir = fileURLToPath(new URL('../src/', import.meta.url));
-const bundle = options => buildSync({ ...options, bundle: true, platform: 'browser', format: 'cjs', write: false, external: ['react', 'react-dom'], loader: { '.css': 'empty', '.md': 'text' } }).outputFiles[0].text;
+const bundle = options => buildSync({ ...options, bundle: true, platform: 'browser', format: 'cjs', write: false, external: [viteFileUrlExternal, 'react', 'react-dom'], loader: { '.css': 'empty', '.md': 'text' } }).outputFiles[0].text;
 export function compile(file) {
   const entry = fileURLToPath(new URL(`../src/${file}`, import.meta.url));
   if (!codes.has(entry)) codes.set(entry, bundle({ entryPoints: [entry] }));
@@ -166,7 +167,7 @@ export function evaluateTogether(...files) {
 
 export function evaluate({ entry, code }, resolve = require) {
   const module = { exports: {} };
-  vm.runInThisContext(`(function (module, exports, require) {${code}\n})`, { filename: entry })(module, module.exports, resolve);
+  vm.runInThisContext(`(function (module, exports, require) {${code}\n})`, { filename: entry })(module, module.exports, requireViteFileUrl(resolve));
   return module.exports;
 }
 

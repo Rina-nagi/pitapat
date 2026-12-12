@@ -123,6 +123,7 @@ export function deviceWorld({ devices: initial, mobile = false, apiVersions = ['
     async setDeviceEnabled(id, enabled) { bridgeCalls.push(['setDeviceEnabled', id, enabled]); roster(devices.map(device => device.id === id ? { ...device, enabled, state: enabled ? 'ready' : 'disabled' } : device)); return { ok: true, value: undefined }; },
     listDevices: async () => ({ ok: true, value: devices }),
     onDevicesEvent(fn) { rosterEvent = fn; return () => {}; },
+    onOpenVoiceSettings: () => () => {},
     async connection(id) { connections.push(id); return { ok: true, value: { baseUrl: `http://127.0.0.1:${41001 + ids.indexOf(id)}`, token: `fixture-${id}` } }; },
   };
   const idFor = url => mobile ? 'home' : ports.get(new URL(url).port);

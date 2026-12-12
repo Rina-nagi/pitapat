@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { localSourceModule } from './device-fixture.mjs';
 import { approvalSampleData, approvalScenes } from './approval-sample-data.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 
 export async function renderThemeSamples(repo, output, label) {
@@ -16,7 +17,7 @@ export async function renderThemeSamples(repo, output, label) {
   const fixture = `import {useState} from 'react';localStorage.clear();Date.now=()=>Date.parse('2026-10-26T16:00:11Z');const data=(${approvalSampleData.toString()})(new URLSearchParams(location.search).get('scene'));const callbacks={};for(const name of ['saveProfileAvatar','saveProfileName','saveAvatar','saveName','refreshOrders','setNotice','send','abort','saveSettings'])callbacks[name]=()=>{};callbacks.listCommands=async()=>[];callbacks.answerApproval=callbacks.answerMeeting=async()=>{throw Error('示例：连接中断，回答没有送达，请重试。')};export default()=>{const[ready,setReady]=useState(true);window.disconnectMeeting=()=>setReady(false);return{...data,...callbacks,meetingRequestsReady:ready}};`;
   for (const platform of ['desktop', 'mobile']) {
     const dir = path.join(scene, platform); mkdirSync(dir);
-    await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'approval-fixtures', setup(builder) {
+    await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, splitting: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'approval-fixtures', setup(builder) {
       builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
       builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
       builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

@@ -71,7 +71,7 @@ test('Claude excludes four strict-ancestor instruction files but keeps workspace
   assert.ok(!excluded.includes(path.join(cfg.claudeHome, 'CLAUDE.md')));
 });
 
-test('Claude combines memory exclusions with MCP deny lists and tool permissions in one settings value', t => {
+test('Claude combines memory exclusions and tool permissions in one settings value, with no MCP deny lists even when the workspace has a .mcp.json', t => {
   const { root, cfg } = fixture(t);
   fs.writeFileSync(path.join(cfg.workDir, '.mcp.json'), JSON.stringify({ mcpServers: {
     unselected: { command: 'unused' },
@@ -81,8 +81,9 @@ test('Claude combines memory exclusions with MCP deny lists and tool permissions
   cfg.browserMcp = { url: 'http://127.0.0.1:1234/mcp', tokenFile };
   const value = settings(cfg);
   assert.ok(value.claudeMdExcludes.length > 0);
-  assert.deepEqual(value.deniedMcpServers, [{ serverName: 'unselected' }]);
-  assert.deepEqual(value.disabledMcpjsonServers, ['unselected']);
+  assert.equal(Object.hasOwn(value, 'deniedMcpServers'), false);
+  assert.equal(Object.hasOwn(value, 'disabledMcpjsonServers'), false);
+  assert.equal(JSON.stringify(value).includes('unselected'), false);
   assert.ok(value.permissions.allow.includes('mcp__mousecrew_browser__snapshot'));
 });
 

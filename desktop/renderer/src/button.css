@@ -22,4 +22,4 @@ button.ui-button:is(:active,:where([inert][data-button-preview=active])):not(:di
 button.ui-button[data-variant=danger]:is(:active,:where([inert][data-button-preview=active])):not(:disabled){background:color-mix(in srgb,var(--danger-surface),var(--danger-ink) 4%)}
 button.ui-button:disabled{opacity:var(--control-disabled-opacity);cursor:not-allowed}
 button.ui-button[aria-busy=true]{cursor:wait}
-button.ui-button:is(:focus-visible,:where([inert][data-button-preview=focus])),button.ui-button[data-keyboard-selected]{outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}
+button.ui-button:is(:focus-visible:not(:where(:root[data-mobile-input=pointer] *)),:where([inert][data-button-preview=focus])),button.ui-button[data-keyboard-selected]{outline:none;box-shadow:var(--focus-inset);border-color:var(--ink-accent)}

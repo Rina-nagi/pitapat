@@ -33,7 +33,7 @@ export function sidebarSampleData(remote = false) {
 }
 
 export const sidebarDevicesModule = `
-export const bridge={startLogin(){},navigateBrowser:async()=>{},getBrowserState:async()=>({url:'about:blank',title:''}),onBrowserState:()=>()=>{},showBrowser:async()=>{},hideBrowser:async()=>{},setBrowserBounds:async()=>{},goBackBrowser:async()=>{},reloadBrowser:async()=>{},stopBrowser:async()=>{}};
+export const bridge={onOpenVoiceSettings:()=>()=>{},startLogin(){},navigateBrowser:async()=>{},getBrowserState:async()=>({url:'about:blank',title:''}),onBrowserState:()=>()=>{},showBrowser:async()=>{},hideBrowser:async()=>{},setBrowserBounds:async()=>{},goBackBrowser:async()=>{},reloadBrowser:async()=>{},stopBrowser:async()=>{}};
 export const devices=[{id:'local',kind:'local',name:'这台电脑',state:'ready',enabled:true,capabilities:['login']},{id:'remote',kind:'ssh',name:'离线样张设备',state:'offline',reason:'dropped',enabled:true,capabilities:[]}];
 export const deviceSource={devices:()=>devices,subscribe:()=>()=>{},localBridge:()=>bridge,retry:async()=>{}};
 export const createDeviceClient=(_source,id='local')=>({deviceId:id,device:()=>id==='home'?{id:'home',kind:'web',name:'样张家',state:'ready',enabled:true,capabilities:[]}:devices.find(device=>device.id===id),revision:()=>1,key:(...parts)=>[id,...parts].join(':'),dispose(){},subscribe:()=>()=>{},bridge:id==='local'?bridge:undefined,

@@ -16,4 +16,3 @@ src/lib/tailnetDispatcher.js	undici	1	未排单
 src/lib/telegram-bot-bridge.js	fetch	1	未排单
 src/routes/crew-mcp.js	fetch	1	未排单
 src/server.js	http	1	服务端，不清
-src/ws/remote-bridge.js	ws	1	服务端，不清

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { startGroupSampleServer } from './group-sample-server.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 const require = createRequire(import.meta.url), { build } = require('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -20,8 +21,8 @@ export async function renderGroupSamples(repo, output, label, screenshots = true
     const home = `import{groupSampleHome}from ${JSON.stringify(path.join(here, 'group-sample-data.mjs'))};export default()=>({...groupSampleHome,setDraft(){},send(){throw Error('Samples must not send home messages')},retry(){}});`;
     for (const platform of ['desktop', 'mobile']) {
       const dir = path.join(scene, platform); mkdirSync(dir);
-      const source = `const devices=[{id:${JSON.stringify(platform === 'mobile' ? 'home' : 'local')},kind:${JSON.stringify(platform === 'mobile' ? 'web' : 'local')},name:'群聊样张设备',baseUrl:location.origin,state:'ready',enabled:true,capabilities:[]}];const session={phase:'connected',revision:1};export const deviceSource={${platform === 'mobile' ? "kind:'web',origin:location.origin," : ''}devices:()=>devices,offers:()=>[],subscribe:()=>()=>{},connection:async()=>({baseUrl:location.origin,token:'fixture-group-samples'}),localBridge:()=>undefined,session:()=>session,start(){},retry(){},unauthorized(){throw Error('Fixture authentication failed')}};export const createWebDeviceSource=()=>deviceSource;`;
-      await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [{ name: 'group-sample-boundaries', setup(builder) {
+      const source = `const devices=[{id:${JSON.stringify(platform === 'mobile' ? 'home' : 'local')},kind:${JSON.stringify(platform === 'mobile' ? 'web' : 'local')},name:'群聊样张设备',baseUrl:location.origin,state:'ready',enabled:true,capabilities:[]}];const session={phase:'connected',revision:1};export const deviceSource={${platform === 'mobile' ? "kind:'web',origin:location.origin," : ''}devices:()=>devices,offers:()=>[],subscribe:()=>()=>{},connection:async()=>({baseUrl:location.origin,token:'fixture-group-samples'}),localBridge:()=>({onOpenVoiceSettings:()=>()=>{}}),session:()=>session,start(){},retry(){},unauthorized(){throw Error('Fixture authentication failed')}};export const createWebDeviceSource=()=>deviceSource;`;
+      await build({ entryPoints: [path.join(renderer, platform === 'mobile' ? 'mobile/main.jsx' : 'src/main.jsx')], bundle: true, format: 'esm', outdir: dir, entryNames: 'app', logLevel: 'silent', loader: { '.md': 'text' }, plugins: [viteFileUrl, { name: 'group-sample-boundaries', setup(builder) {
         builder.onResolve({ filter: /^\/assets\// }, args => ({ path: '.' + args.path, external: true }));
         builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
         builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

@@ -9,7 +9,7 @@ module.exports = async function({ scene, output, label, screenshots }) {
   app.on('window-all-closed', () => {}); await app.whenReady();
   const partitions = path.join(userData, 'Partitions'); fs.mkdirSync(partitions); let win;
   try {
-    for (const width of [1440, 1100]) for (const kind of ['main-exists', 'no-main', 'existing-line', 'new-topic', 'readonly', 'project-error', 'existing-side', 'rejected', 'queued', 'legacy', 'both-blocked', 'side-blocked', 'no-threads', 'settings-entry', 'settings-launch', 'settings-back']) {
+    for (const width of [1440, 1100]) for (const kind of ['main-exists', 'no-main', 'existing-line', 'new-topic', 'readonly', 'project-error', 'existing-side', 'rejected', 'queued', 'legacy', 'both-blocked', 'side-blocked', 'no-threads', 'settings-entry', 'settings-launch', 'settings-back', 'kiro-effort']) {
       const context = `${width}-${kind}`, storage = path.join(partitions, 'storage-' + context); fs.mkdirSync(storage); assert.equal(fs.readdirSync(storage).length, 0);
       const browserSession = session.fromPartition('persist:' + path.basename(storage)); assert.equal(browserSession.getStoragePath(), storage); report.storage.push({ context, path: storage });
       win = new BrowserWindow({ show: false, width, height: 1000, webPreferences: { session: browserSession, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } }); win.setContentSize(width, 1000);
@@ -31,6 +31,11 @@ module.exports = async function({ scene, output, label, screenshots }) {
         await wait('openingFlow.state.step === 0');
       }
       await js('document.fonts.ready'); await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+      if (kind === 'kiro-effort') {
+        await js('document.querySelector("#login-effort").focus()');
+        win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Space' });
+        win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Space' });
+      }
       const item = await js(`(() => {
         const rect = node => { const r = node.getBoundingClientRect(); return { x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height }; };
         const dialog=document.querySelector('.login-shell[open]'), opening=document.querySelector('.login-opening');

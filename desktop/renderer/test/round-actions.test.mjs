@@ -81,7 +81,7 @@ test('her own live turn gets buttons only after its reply lands', () => {
   room = messages.applyAgentEvent(room, { type: 'reply', text: '她那轮的回答', turn: turnOf('t1') });
   assert.deepEqual(buttonsBy(room.messages, [asked], room.active), [['她那轮的回答', 's1']]);
 });
-test('labelled icons confirm with the checked count and keep the existing regeneration threshold', async t => {
+test('labelled icons confirm with the checked count, name no count when nothing follows, and keep the existing regeneration threshold', async t => {
   const { evaluateTogether, mount, act } = await import('./dom-harness.mjs');
   const [{ default: RoundActions }] = evaluateTogether('RoundActions.jsx');
   const calls = [];
@@ -100,10 +100,12 @@ test('labelled icons confirm with the checked count and keep the existing regene
   assert.ok(icons().every(node => !node.title && node.querySelector('svg[aria-hidden="true"]')));
   await click(icons()[0]);
   assert.deepEqual(calls, [['check', 3], ['regenerate', 3]]); assert.equal(dialog(), null);
-  for (after of [1, 2, 3]) {
+  for (after of [0, 1, 2, 3]) {
     calls.length = 0;
     await click(icons()[1]);
-    assert.match(dialog().textContent, new RegExp(`共 ${after} 轮的所有消息，不留任何备份。确定要撤回吗？这句原话和附件会回到输入框。`));
+    const removed = after > 1 ? `这一轮和后面共 ${after} 轮` : '这一轮';
+    assert.match(dialog().textContent, new RegExp(`撤回后会删除${removed}的所有消息，不留任何备份。确定要撤回吗？这句原话和附件会回到输入框。`));
+    if (after <= 1) assert.doesNotMatch(dialog().textContent, /共 \d+ 轮/);
     assert.deepEqual(calls, [['check', 3]]);
     await click([...dialog().querySelectorAll('button')].find(node => node.textContent.trim() === '取消'));
     assert.equal(dialog(), null);
@@ -407,7 +409,8 @@ test('rounds refresh on completion, compaction and session events and reject an 
   await h.run(() => stale.resolve({ rounds: [round], next: null })); assert.equal(h.room().rounds.length, 0);
   for (const event of [{ type: 'error', message: '停住' }, { type: 'state', state: 'stopped' }, { type: 'session' }]) {
     const before = h.roundListReads();
-    await h.event(event); assert.ok(h.roundListReads() > before);
+    await h.event(event); await h.tick(250);
+    assert.ok(h.roundListReads() > before);
   }
 });
 for (const kind of ['local', 'web']) test(`${kind}: another client can remove a reused round after the local echo was consumed`, async t => {

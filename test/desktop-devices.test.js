@@ -2352,11 +2352,11 @@ test('ServerProcess keeps health metadata beside its unchanged legacy status', a
 
   await server.waitForHealth(child);
 
-  assert.deepEqual({ ...server.status }, { state: 'ready', detail: null });
+  assert.deepEqual({ ...server.status }, { state: 'ready', detail: null, startingSince: null });
   assert.deepEqual({
     ...server.deviceStatus(), capabilities: [...server.deviceStatus().capabilities],
   }, {
-    state: 'ready', detail: null, version: '0.4.0', capabilities: ['files'], failure: null,
+    state: 'ready', detail: null, startingSince: null, version: '0.4.0', capabilities: ['files'], failure: null,
   });
   assert.equal(states.at(-1).version, '0.4.0');
 });

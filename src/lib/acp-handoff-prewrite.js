@@ -12,6 +12,7 @@ const { MEMORY_SERVER } = require('./McpConfig');
 const { atomicWrite } = require('./atomic-file');
 const washDirectories = require('../../kit/core/wash-dirs/washDirectories');
 const { createHandoffRequest, readHandoff, withHandoffHeader } = require('./session-handoff');
+const readChatTail = require('./chat-tail');
 
 const NEXT_NOTE = path.resolve(__dirname, '../../kit/seat/handoff-prewrite-next-note.md');
 const LEDGER = 'handoff-prewrite-copies';
@@ -36,6 +37,7 @@ class AcpHandoffPrewrite extends HandoffPrewrite {
     super(cfg, { ...deps, kind: 'ACP' });
     this.createMcpConfig = deps.createMcpConfig;
     this.dataDir = deps.dataDir || null;
+    this.store = deps.store || null;
     this.diagnostics = new AcpHandoffDiagnostics();
     this.sweepCopies();
   }
@@ -62,7 +64,11 @@ class AcpHandoffPrewrite extends HandoffPrewrite {
       this.fs.mkdirSync(root, { recursive: true, mode: 0o700 });
       const handoffPath = path.join(root, 'handoff.md');
       const runner = new AcpRunner(this.cfg, {
-        onSignal: () => {},
+        onSignal: (proc, signal) => {
+          const record = this.record;
+          if (record?.proc === proc && !record.settled) record.handleSignal(signal);
+        },
+        cooldown: runtime.runner.cooldown,
         childEnvironment: env => this.childEnvironment(env, access),
         ...(this.createMcpConfig ? { createMcpConfig: this.createMcpConfig } : {}),
       });
@@ -85,6 +91,16 @@ class AcpHandoffPrewrite extends HandoffPrewrite {
 
   invalidReason(runtime, record) {
     return runtime.status().sessionId === record.sessionId ? null : '会话已变';
+  }
+
+  // No session file to read back: the window's own chat from the copy on, each reply counted with
+  // its tool calls and thinking. When that chat cannot be read, what happened since is unknown.
+  staleReason(runtime, record) {
+    try {
+      return readChatTail({ store: this.store, agent: this.cfg.id, localSessionId: runtime.localSessionId,
+        afterMs: record.chatTailAfterMs }).overflow
+        ? `预写之后的原话和工具活一共超过普通换窗带的 ${readChatTail.DEFAULT_KEEP_RECENT_TOKENS} tokens` : null;
+    } catch (error) { return `原话起点不可用：${error.code || 'read_failed'}`; }
   }
 
   removeCopy(copy) {
@@ -133,6 +149,9 @@ class AcpHandoffPrewrite extends HandoffPrewrite {
   }
 
   settle(record, error) {
+    const timedOut = ['prewrite_stalled', 'prewrite_timeout'].includes(error?.prewriteReason);
+    if (timedOut && record.runner?.waitingForRateLimit) error.code = 'rate_limited';
+    if (!record.settled && error?.code === 'rate_limited') this.attempted.delete(record.sessionId);
     const results = [...record.results.values()];
     const partialError = error || results.find(result => result.error)?.error;
     if (!record.settled && partialError && results.some(result => result.handoffPath)) {
@@ -218,7 +237,9 @@ class AcpHandoffPrewrite extends HandoffPrewrite {
         prompted = true;
         send();
       } else if (signal.type === 'startup-blocked' || signal.type === 'failure') {
-        this.settle(record, new Error(signal.message || 'ACP fork failed'));
+        const error = new Error(signal.message || 'ACP fork failed');
+        if (signal.code) error.code = signal.code;
+        this.settle(record, error);
       } else if (signal.type === 'approval') {
         try { this.approve(record, proc, signal, requests); }
         catch (error) { this.settle(record, error); }
@@ -226,6 +247,7 @@ class AcpHandoffPrewrite extends HandoffPrewrite {
         this.finishRound(record, product => this.collect(record, product, roundStartedAt), send);
       }
     };
+    record.handleSignal = handle;
     let buffer = '';
     const decoder = new StringDecoder('utf8');
     proc.stdin.on('error', error => this.settle(record, error));

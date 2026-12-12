@@ -18,6 +18,7 @@ const { createBrainSwitch } = require('../src/lib/brain-switch');
 const { currentSessionFile } = require('../src/lib/session-handoff');
 const { LogBook } = require('../src/lib/logbook');
 const { temporaryRoot } = require('./server-cli-fixture.cjs');
+const { readSessionTailWithRepoPi } = require('./fixtures/pi-fixture');
 
 const fakeCli = String.raw`
 const fs = require('node:fs');
@@ -103,7 +104,7 @@ const textsIn = value => typeof value === 'string' ? [value]
 
 function fixture(t, { runner = 'claude', content = true, mode = 'handoff', prewrite = false,
   checkMouse = mouseConfigError, collected = false, serviceDeps = {}, store = null, accounts = false,
-  compactKind = 'work', workspace = false, resume = 'session' } = {}) {
+  compactKind = 'work', workspace = false, resume = 'session', quotaStore = null } = {}) {
   const dir = workspace ? temporaryRoot(t).root : fs.mkdtempSync(path.join(os.tmpdir(), 'mousecrew-brain-switch-'));
   const script = path.join(dir, 'fake-cli.cjs');
   fs.writeFileSync(script, fakeCli);
@@ -156,7 +157,8 @@ function fixture(t, { runner = 'claude', content = true, mode = 'handoff', prewr
     return proc;
   };
   manager = new AgentManager([...main.map(item => normalizeAgent(item, workspaces)), cfg],
-    { dataDir: dir, spawn: fakeSpawn, logbook, ...(store ? { store } : {}) });
+    { dataDir: dir, spawn: fakeSpawn, logbook, readSessionTail: readSessionTailWithRepoPi,
+      ...(store ? { store } : {}), ...(quotaStore ? { quotaStore } : {}) });
   const config = { workspaces };
   const agentsFile = path.join(dir, 'agents.json');
   const roster = createRosterStore({ manager, config, roster: [...main, row], agentsFile,

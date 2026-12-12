@@ -22,7 +22,7 @@ function createLoginService({
     claude: claudeLogin,
     acp: acpLogins || Object.fromEntries(Object.entries(ACP_LOGINS).map(([provider, { login: Owner, description }]) => [
       provider,
-      new Owner({ description: { id: provider, ...description } }),
+      new Owner({ description: { id: provider, ...description }, dataDir: manager.deps?.dataDir, logbook: manager.deps?.logbook }),
     ])),
     claudeAccountsDir,
     connection,

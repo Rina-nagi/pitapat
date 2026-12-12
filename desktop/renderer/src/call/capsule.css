@@ -1,0 +1,31 @@
+html:has(.call-capsule),body:has(.call-capsule){background:transparent}
+body:has(.call-capsule){margin:0;overflow:hidden}
+.call-capsule{box-sizing:border-box;inline-size:300px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2);padding:0 var(--space-2);border-radius:var(--radius-pill);background:var(--call-island);color:var(--call-on-dark);font:var(--font-aux)/var(--line-aux) var(--ui);user-select:none;cursor:grab;overflow:hidden}
+.call-capsule.saying{inline-size:420px}
+.call-capsule.open{inline-size:440px;border-radius:var(--radius-dialog);padding-bottom:var(--space-3)}
+.call-capsule-head{display:flex;align-items:center;gap:var(--space-2);block-size:34px}
+.call-capsule-face{position:relative;display:inline-grid;place-items:center;flex:none;inline-size:20px;block-size:20px}
+.call-capsule-face img,.call-capsule-blank{inline-size:20px;block-size:20px;border-radius:var(--radius-round)}
+.call-capsule-blank{background:var(--call-island-button)}
+.call-capsule-ring{position:absolute;inset:-22%;inline-size:144%;block-size:144%;color:var(--call-island-ring);overflow:visible;animation:call-capsule-spin 6s linear infinite}
+.call-capsule-ring path{fill:none;stroke:currentColor;stroke-width:4.5;transform-box:view-box;transform-origin:center;animation:call-capsule-breathe 1.4s ease-in-out infinite alternate}
+.call-capsule-ring path+path{opacity:.55;animation-duration:1.9s;animation-direction:alternate-reverse}
+@keyframes call-capsule-spin{to{rotate:360deg}}
+@keyframes call-capsule-breathe{from{scale:.94}to{scale:1.05}}
+@media (prefers-reduced-motion:reduce){.call-capsule-ring,.call-capsule-ring path{animation:none}}
+.call-capsule-status{flex:1;min-inline-size:0;display:inline-flex;align-items:center;gap:var(--space-1);color:var(--call-island-ink-soft)}
+.call-capsule-status[data-tone=bad]{color:var(--call-island-bad)}
+.call-capsule-status span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.call-capsule-time{flex:none;font-variant-numeric:tabular-nums}
+.call-capsule-caption{position:relative;flex:1;min-inline-size:0;margin:0;overflow:hidden;white-space:nowrap}
+.call-capsule-caption.two{white-space:normal;overflow-wrap:anywhere;font:var(--font-control)/var(--line-control) var(--ui)}
+.call-capsule-body{padding:0 var(--space-2)}
+.call-capsule-who{color:var(--call-island-ink-soft)}
+.call-capsule-unsaid{color:var(--call-island-unsaid)}
+.call-capsule-measure{position:absolute;inset:0 0 auto;visibility:hidden;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
+.call-capsule-buttons{display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-2)}
+.call-capsule-gap{flex:1}
+.call-capsule button.call-capsule-button{--icon-button-size:34px;background:var(--call-island-button);color:var(--call-on-dark);cursor:default}
+.call-capsule button.call-capsule-button:is(:hover,:active):not(:disabled){background:var(--call-island-button);color:var(--call-on-dark)}
+.call-capsule button.call-capsule-button[aria-pressed=true]{background:var(--call-on-dark);color:var(--call-island)}
+.call-capsule button.call-capsule-button.hangup{background:var(--call-hangup)}

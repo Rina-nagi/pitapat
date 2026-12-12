@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { testElectron } from './test-electron.mjs';
+import { viteFileUrl } from './vite-file-url.mjs';
 
 const renderer = fileURLToPath(new URL('..', import.meta.url));
 const out = path.resolve(process.argv[2]); mkdirSync(out, { recursive: true });
@@ -123,7 +124,7 @@ check('no console errors',errors.length===0);console.log('PASS '+scene+': '+chec
 fs.writeFileSync(out+'/m-'+scene+'.json',JSON.stringify({scene,checks,errors},null,2));
 }catch(error){fs.writeFileSync(out+'/m-'+scene+'.json',JSON.stringify({scene,error:error.stack,lastScript,checks,errors},null,2));console.error(error);process.exitCode=1}finally{app.quit()}});`;
 try {
-  await build({ stdin: { contents: entry, loader: 'jsx', resolveDir: renderer }, bundle: true, format: 'esm', outdir: bundle, entryNames: 'app', loader: { '.ttf': 'file', '.otf': 'file', '.md': 'text' }, plugins: [{ name: 'devices-fixture', setup(builder) {
+  await build({ stdin: { contents: entry, loader: 'jsx', resolveDir: renderer }, bundle: true, format: 'esm', outdir: bundle, entryNames: 'app', loader: { '.ttf': 'file', '.otf': 'file', '.webp': 'file', '.md': 'text' }, plugins: [viteFileUrl, { name: 'devices-fixture', setup(builder) {
     builder.onResolve({ filter: /\/useCrew\.js$/ }, () => ({ path: 'crew', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/deviceClient\.js$/ }, () => ({ path: 'client', namespace: 'fixture' }));
     builder.onResolve({ filter: /\/useHomeGroup\.js$/ }, () => ({ path: 'home', namespace: 'fixture' }));

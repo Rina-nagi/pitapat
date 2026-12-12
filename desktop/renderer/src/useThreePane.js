@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import useOverlayDismiss from './useOverlayDismiss.js';
+import useOverlayDismiss, { restoreOverlayFocus } from './useOverlayDismiss.js';
 import { sidePanelWidth, subscribeSidePanel } from './SidePanel.jsx';
 import { NARROW_WINDOW, collapseBelow, navState, nextNav, threePaneStyle } from './threePaneLayout.js';
 
@@ -34,7 +34,10 @@ export default function useThreePane({ panelOpen, inspectorOpen, picks }) {
   const surface = useRef(null), trigger = useRef(null), room = useRef(null);
   const state = navState({ manual: nav.manual, tight });
   const floating = nav.floating && state === 'auto';
-  useEffect(() => { setNav(docked); }, [picks, right, tight]);
+  useEffect(() => {
+    if (floating && surface.current?.contains(document.activeElement)) restoreOverlayFocus(trigger.current);
+    setNav(docked);
+  }, [picks, right, tight]);
   useOverlayDismiss({ open: floating, surface, trigger, onClose: () => setNav(docked) });
   const toggle = () => setNav(nextNav({ state, manual: nav.manual, floating, unmanualState: navState({ manual: false, tight }) }));
   const reveal = () => setNav({ manual: false, floating: false });

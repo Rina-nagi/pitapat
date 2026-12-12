@@ -1,1 +1,1 @@
-import '../../kit/import/readClaudeWebExport.js';
+import '../../kit/import/readWebExport.js';

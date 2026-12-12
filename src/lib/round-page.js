@@ -3,6 +3,15 @@
 const { capabilitiesFor } = require('./runner-capabilities');
 const { archivedIds, candidateOf } = require('./round-eligibility');
 const { createParser } = require('./round-rows');
+const { pageLowerBound } = require('./round-history');
+
+function readPageRows(db, channel, runtime, from, limit) {
+  const bound = pageLowerBound(db, channel, runtime);
+  if (bound.id === null) return null;
+  return db.prepare(`SELECT id, content, metadata, ts, role FROM messages
+    WHERE channel = ? AND id >= ? ORDER BY id LIMIT ?`)
+    .all(channel, bound.reason ? from : Math.max(from, bound.id), limit);
+}
 
 function page({ manager, store, archive }, id, from, limit) {
   const cfg = manager.get(id);
@@ -18,8 +27,8 @@ function page({ manager, store, archive }, id, from, limit) {
   const blocked = runtime.retractionBlocked();
   if (blocked) return { reason: blocked, rounds: [] };
   const channel = `dm-${id}`;
-  const rows = store.db.prepare(`SELECT id, content, metadata, ts, role FROM messages
-    WHERE channel = ? AND id >= ? ORDER BY id LIMIT ?`).all(channel, from, limit);
+  const rows = readPageRows(store.db, channel, runtime, from, limit);
+  if (rows === null) return { rounds: [], next: null };
   let archived;
   try { archived = archivedIds(archive, id, rows.map(row => row.id)); }
   catch { return { reason: 'session_unavailable', rounds: [] }; }

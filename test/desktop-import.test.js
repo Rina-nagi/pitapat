@@ -7,8 +7,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ImportService = require('../desktop/main/ImportService');
 const { packageDirectory } = require('../src/lib/PiPackage');
-const readClaudeWebExport = require('../kit/import/readClaudeWebExport');
-const flattenClaudeWebConversation = require('../kit/import/flattenClaudeWebConversation');
+const readWebExport = require('../kit/import/readWebExport');
+const readWebExportConversation = require('../kit/import/readWebExportConversation');
 const readClaudeCodeConversation = require('../kit/import/readClaudeCodeConversation');
 const readPiConversation = require('../kit/import/readPiConversation');
 const buildCompressPrompt = require('../kit/import/buildCompressPrompt');
@@ -69,7 +69,7 @@ test('the picker and paged lists use the dialog, target window, and one Codex ho
   let dialogOptions;
   const emptyPage = { items: [], skippedFiles: 0, nextCursor: null };
   const kit = {
-    readClaudeWebExport: (...args) => { calls.push(['web', ...args]); return { total: 1, items: [] }; },
+    readWebExport: (...args) => { calls.push(['web', ...args]); return []; },
     listClaudeCodeSessions: (...args) => { calls.push(['claude', ...args]); return emptyPage; },
     listCodexSessions: (...args) => { calls.push(['codex', ...args]); return emptyPage; },
     listPiSessions: (...args) => { calls.push(['pi', ...args]); return emptyPage; },
@@ -86,24 +86,30 @@ test('the picker and paged lists use the dialog, target window, and one Codex ho
     dialog: {
       async showOpenDialog(options) {
         dialogOptions = options;
-        return { canceled: false, filePaths: ['/chosen/export.json'] };
+        return picked;
       },
     },
   });
 
-  assert.equal(await service.pickImportFile(), '/chosen/export.json');
+  let picked = { canceled: false, filePaths: ['/chosen/conversations-000.json', '/chosen/conversations-001.json'] };
+  assert.deepEqual(await service.pickImportFiles(), ['/chosen/conversations-000.json', '/chosen/conversations-001.json']);
   assert.equal(dialogOptions.title, '导入对话');
-  assert.deepEqual(dialogOptions.properties, ['openFile']);
-  assert.deepEqual(dialogOptions.filters, [{ name: 'JSON files', extensions: ['json'] }]);
+  assert.deepEqual(dialogOptions.properties, ['openFile', 'multiSelections']);
+  assert.deepEqual(dialogOptions.filters, [{ name: '聊天记录', extensions: ['json', 'jsonl', 'md', 'markdown', 'txt'] }]);
+  picked = { canceled: true, filePaths: [] };
+  assert.equal(await service.pickImportFiles(), null);
+  picked = { canceled: false, filePaths: [] };
+  assert.equal(await service.pickImportFiles(), null);
   const webExport = path.join(root, 'chosen-export.json');
   fs.writeFileSync(webExport, '[]');
-  assert.deepEqual(service.listWebConversations(webExport), { total: 1, items: [], nextCursor: null });
+  assert.deepEqual(service.listWebConversations([webExport]), { total: 0, items: [], nextCursor: null });
   assert.deepEqual(await service.listCliSessions('claude-code', 'claude', 10), emptyPage);
   assert.deepEqual(await service.listCliSessions('claude-code', 'pi', 0), emptyPage);
   assert.deepEqual(await service.listCliSessions('codex', 'pi', 30), emptyPage);
   assert.deepEqual(await service.listCliSessions('pi', 'pi', 40), emptyPage);
   assert.equal(calls[0][0], 'web');
   assert.equal(typeof calls[0][1], 'number');
+  assert.deepEqual(calls[0][2], { title: 'chosen-export', modifiedAt: fs.statSync(webExport).mtime.toISOString() });
   assert.deepEqual(calls.slice(1), [
     ['claude', ['/normalized/claude-home', path.join(root, '.claude')], { cursor: 10, limit: 10 }],
     ['claude', ['/normalized/claude-home', path.join(root, '.claude')], { cursor: 0, limit: 10 }],
@@ -163,12 +169,12 @@ test('the same web export is read and parsed once for every page until the file 
   }));
   fs.writeFileSync(file, JSON.stringify(conversations));
   const reads = [];
-  const kit = { readClaudeWebExport: (...args) => { reads.push(args); return readClaudeWebExport(...args); } };
+  const kit = { readWebExport: (...args) => { reads.push(args); return readWebExport(...args); } };
   const { service } = makeService({ root, kit, seats: { claude: { runner: 'claude', claudeHome: '/normalized/claude-home' } } });
 
-  const first = service.listWebConversations(file);
-  const second = service.listWebConversations(file, first.nextCursor);
-  const third = service.listWebConversations(file, second.nextCursor);
+  const first = service.listWebConversations([file]);
+  const second = service.listWebConversations([file], first.nextCursor);
+  const third = service.listWebConversations([file], second.nextCursor);
   assert.deepEqual([first.items.length, second.items.length, third.items.length], [10, 10, 5]);
   assert.equal(first.total, 25);
   assert.equal(third.nextCursor, null);
@@ -177,11 +183,14 @@ test('the same web export is read and parsed once for every page until the file 
 
   const changed = new Date(Date.now() + 5000);
   fs.utimesSync(file, changed, changed);
-  assert.equal(service.listWebConversations(file).items.length, 10);
+  assert.equal(service.listWebConversations([file]).items.length, 10);
   assert.equal(reads.length, 2);
 
-  assert.throws(() => service.listWebConversations(file, -1), TypeError);
-  assert.throws(() => service.listWebConversations(file, 'next'), TypeError);
+  assert.throws(() => service.listWebConversations([file], -1), TypeError);
+  assert.throws(() => service.listWebConversations([file], 'next'), TypeError);
+  for (const filePaths of [file, [], [''], null]) {
+    assert.throws(() => service.listWebConversations(filePaths), TypeError, JSON.stringify(filePaths));
+  }
 });
 
 function piSeats(root) {
@@ -195,14 +204,18 @@ function piSeats(root) {
 
 function webKit(reads, imported) {
   return {
-    readClaudeWebExport: (...args) => { reads.push(args); return readClaudeWebExport(...args); },
-    flattenClaudeWebConversation: (conversation) => [{ conversation }],
-    planImport: ([{ conversation }]) => ({ fits: true, uuid: conversation.uuid, filler: conversation.filler?.length }),
-    toPiSession: ([{ conversation }]) => {
-      imported.push(conversation);
+    readWebExport: (...args) => { reads.push(args); return readWebExport(...args); },
+    readWebExportConversation,
+    planImport: (messages) => ({ fits: true, said: messages.map((message) => message.text) }),
+    toPiSession: (messages) => {
+      imported.push(messages[0].text);
       return { sessionId: `session-${imported.length}`, path: '/unused' };
     },
   };
+}
+
+function saying(text) {
+  return [{ sender: 'human', created_at: '2026-01-01T00:00:01.000Z', content: [{ type: 'text', text }] }];
 }
 
 function countReads(t, file) {
@@ -211,7 +224,8 @@ function countReads(t, file) {
   const originalReadFile = fs.readFileSync;
   fs.readSync = (handle, buffer, ...rest) => {
     const count = originalRead.call(fs, handle, buffer, ...rest);
-    if (typeof rest[2] === 'number') counted.slices.push(count);
+    if (rest[2] === 0) counted.whole += 1;
+    else if (typeof rest[2] === 'number') counted.slices.push(count);
     return count;
   };
   fs.readFileSync = (target, ...rest) => {
@@ -235,7 +249,7 @@ test('choosing and importing a web conversation reads only its bytes after the l
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: `2026-01-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`,
     filler,
-    chat_messages: [],
+    chat_messages: saying(`conversation-${index}`),
   }));
   fs.writeFileSync(file, JSON.stringify(conversations));
   const reads = [];
@@ -243,14 +257,14 @@ test('choosing and importing a web conversation reads only its bytes after the l
   const counted = countReads(t, file);
   const { service } = makeService({ root, kit: webKit(reads, imported), seats: piSeats(root) });
 
-  service.listWebConversations(file);
+  service.listWebConversations([file]);
   assert.equal(counted.whole, 1);
   const chosen = await service.planImport({ source: 'web', filePath: file, uuid: 'conversation-7', windowId: 'pi' });
-  assert.deepEqual(chosen, { fits: true, uuid: 'conversation-7', filler: 20_000, compressCalls: 0, skipped: {} });
+  assert.deepEqual(chosen, { fits: true, said: ['conversation-7'], compressCalls: 0, skipped: {} });
   assert.equal(counted.whole, 1);
   assert.equal(counted.slices.length, 1);
   assert.deepEqual(await service.importConversation({ source: 'web', filePath: file, uuid: 'conversation-20', windowId: 'pi' }), { ok: true, sessionId: 'session-1', skipped: {} });
-  assert.deepEqual(imported.map((conversation) => conversation.uuid), ['conversation-20']);
+  assert.deepEqual(imported, ['conversation-20']);
   assert.equal(counted.whole, 1);
   assert.equal(counted.slices.length, 2);
   const size = fs.statSync(file).size;
@@ -266,7 +280,7 @@ test('choosing and importing a web conversation reads only its bytes after the l
 test('a web export changed after the list is read from the file the import opened, or refused, never imported as another conversation', async (t) => {
   const root = temporaryRoot(t);
   const file = path.join(root, 'export.json');
-  const conversation = (uuid, revision) => ({ uuid, name: `Conversation ${uuid}`, created_at: '2026-01-01T00:00:00.000Z', chat_messages: [], text: `${uuid}-${revision}` });
+  const conversation = (uuid, revision) => ({ uuid, name: `Conversation ${uuid}`, created_at: '2026-01-01T00:00:00.000Z', chat_messages: saying(`${uuid}-${revision}`) });
   const exportOf = (...items) => JSON.stringify(items);
   let revision = 0;
   const replaceFile = (content) => {
@@ -283,10 +297,10 @@ test('a web export changed after the list is read from the file the import opene
   const imported = [];
   const { service } = makeService({ root, kit: webKit(reads, imported), seats: piSeats(root) });
   const importA = () => service.importConversation({ source: 'web', filePath: file, uuid: 'A', windowId: 'pi' });
-  const lastImported = () => [imported.at(-1).uuid, imported.at(-1).text];
+  const lastImported = () => [imported.at(-1).split('-')[0], imported.at(-1)];
 
   fs.writeFileSync(file, exportOf(conversation('A', 1), conversation('B', 1)));
-  service.listWebConversations(file);
+  service.listWebConversations([file]);
   replaceFile(exportOf(conversation('B', 2), conversation('A', 2)));
   const originalOpen = fs.openSync;
   let afterOpen = null;
@@ -306,7 +320,7 @@ test('a web export changed after the list is read from the file the import opene
   assert.equal(reads.length, handleSeesRewrite ? 2 : 3);
 
   fs.utimesSync(file, 1000, 1000);
-  service.listWebConversations(file);
+  service.listWebConversations([file]);
   const listedCtime = fs.statSync(file).ctimeMs;
   do {
     fs.writeFileSync(file, exportOf(conversation('B', 4), conversation('A', 4)));
@@ -517,6 +531,38 @@ function realSeats(root) {
   };
 }
 
+function otherWebExports(root) {
+  const write = (name, content) => {
+    const file = path.join(root, name);
+    fs.writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content));
+    return file;
+  };
+  const gptMessage = (role, text) => ({ author: { role }, create_time: 1_767_225_600, content: { content_type: 'text', parts: [text] } });
+  return {
+    chatGpt: write('conversations-000.json', [{
+      id: 'gpt-one', title: 'GPT conversation', create_time: 1_767_225_600, current_node: 'a',
+      mapping: { q: { parent: null, message: gptMessage('user', 'HER-GPT') }, a: { parent: 'q', message: gptMessage('assistant', 'ANSWER-GPT') } },
+    }]),
+    deepSeek: write('deepseek.json', [{
+      id: 'deep-one', title: 'Deep conversation', inserted_at: '2026-01-01T00:00:00+08:00',
+      mapping: {
+        root: { parent: null, children: ['q'], message: null },
+        q: { parent: 'root', children: ['a'], message: { fragments: [{ type: 'REQUEST', content: 'HER-DEEP' }] } },
+        a: { parent: 'q', children: [], message: { fragments: [{ type: 'THINK', content: 'thinking' }, { type: 'RESPONSE', content: 'ANSWER-DEEP' }] } },
+      },
+    }]),
+    grok: write('backend.json', { conversations: [{
+      conversation: { id: 'grok-one', title: 'Grok conversation', create_time: '2026-01-01T00:00:00Z' },
+      responses: [
+        { response: { _id: 'q', sender: 'human', message: 'HER-GROK', create_time: '2026-01-01T00:00:01Z' } },
+        { response: { _id: 'a', parent_response_id: 'q', sender: 'assistant', message: 'ANSWER-GROK', create_time: '2026-01-01T00:00:02Z' } },
+      ],
+    }] }),
+    jsonl: write('chat lines.jsonl', '{"role":"user","content":"HER-LINE"}\n{"role":"assistant","content":"ANSWER-LINE"}\n'),
+    markdown: write('chat text.md', '**User:** HER-TEXT\n\n**Assistant:** ANSWER-TEXT\n'),
+  };
+}
+
 function exportWith(t, conversations) {
   const root = temporaryRoot(t);
   const file = path.join(root, 'conversations.json');
@@ -537,6 +583,7 @@ test('all four sources import into both window kinds and read back with her word
       { sender: 'assistant', created_at: '2026-01-01T00:00:02.000Z', content: [{ type: 'text', text: 'ANSWER-WEB' }] },
     ],
   }]));
+  const webFiles = otherWebExports(root);
   const claudeFile = path.join(root, 'claude-home', 'projects', 'project', 'source.jsonl');
   writeClaudeSession(claudeFile, ['HER-CLAUDE', 'ANSWER-CLAUDE']);
   const codexFile = path.join(root, '.codex', 'sessions', '2026', '01', '01', 'rollout-source.jsonl');
@@ -547,6 +594,11 @@ test('all four sources import into both window kinds and read back with her word
   const { service, requests } = makeService({ root, seats });
   const sources = [
     { source: 'web', marker: 'HER-WEB', args: { filePath: webExport, uuid: 'web-one' }, title: 'Web conversation' },
+    { source: 'web', marker: 'HER-GPT', args: { filePath: webFiles.chatGpt, uuid: 'gpt-one' }, title: 'GPT conversation' },
+    { source: 'web', marker: 'HER-DEEP', args: { filePath: webFiles.deepSeek, uuid: 'deep-one' }, title: 'Deep conversation' },
+    { source: 'web', marker: 'HER-GROK', args: { filePath: webFiles.grok, uuid: 'grok-one' }, title: 'Grok conversation' },
+    { source: 'web', marker: 'HER-LINE', args: { filePath: webFiles.jsonl, uuid: `${webFiles.jsonl}#0` }, title: 'chat lines' },
+    { source: 'web', marker: 'HER-TEXT', args: { filePath: webFiles.markdown, uuid: `${webFiles.markdown}#0` }, title: 'chat text' },
     { source: 'claude-code', marker: 'HER-CLAUDE', args: { path: claudeFile }, title: 'Claude title' },
     { source: 'codex', marker: 'HER-CODEX', args: { path: codexFile }, title: null },
     { source: 'pi', marker: 'HER-PI', args: { path: piFile }, title: 'Pi title' },
@@ -571,6 +623,74 @@ test('all four sources import into both window kinds and read back with her word
         `${source} → ${windowId} lost her answer`);
     }
   }
+});
+
+test('several chosen export files list as one newest-first page, each id once, and import from the file each came from', async (t) => {
+  const root = temporaryRoot(t);
+  const seats = realSeats(root);
+  const message = (role, text, time) => ({ author: { role }, create_time: time, content: { content_type: 'text', parts: [text] } });
+  const conversation = (id, updated, answers) => ({
+    id, title: `Title ${id}`, create_time: 1_767_225_600, update_time: updated, current_node: answers.at(-1)[0],
+    mapping: Object.fromEntries([
+      ['q', { parent: null, message: message('user', `QUESTION-${id}`, 1_767_225_601) }],
+      ...answers.map(([node, text]) => [node, { parent: 'q', message: message('assistant', text, 1_767_225_602) }]),
+    ]),
+  });
+  const first = path.join(root, 'conversations-000.json');
+  const second = path.join(root, 'conversations-001.json');
+  fs.writeFileSync(first, JSON.stringify([
+    conversation('old', 1_767_225_700, [['a', 'ANSWER-old']]),
+    conversation('shared', 1_767_225_800, [['a', 'STALE COPY']]),
+  ]));
+  fs.writeFileSync(second, JSON.stringify([
+    conversation('new', 1_767_226_000, [['a', 'REGENERATED AWAY'], ['b', 'ANSWER-new']]),
+    conversation('shared', 1_767_225_900, [['a', 'ANSWER-shared']]),
+  ]));
+  const notes = path.join(root, 'notes.md');
+  fs.writeFileSync(notes, '用户：QUESTION-notes\n助手：ANSWER-notes\n');
+  fs.utimesSync(notes, new Date('2025-06-01T00:00:00Z'), new Date('2025-06-01T00:00:00Z'));
+  const { service, requests } = makeService({ root, seats });
+
+  const listed = service.listWebConversations([first, second, notes]);
+  assert.deepEqual(listed.items.map((item) => [item.uuid, path.basename(item.filePath), item.messageCount]), [
+    ['new', 'conversations-001.json', 2],
+    ['shared', 'conversations-001.json', 2],
+    ['old', 'conversations-000.json', 2],
+    [`${notes}#0`, 'notes.md', 2],
+  ]);
+  assert.equal(listed.total, 4);
+  assert.equal(listed.items[3].title, 'notes');
+  for (const item of listed.items) {
+    const posts = requests.filter(({ method }) => method === 'POST').length;
+    const result = await service.importConversation({ source: 'web', windowId: 'pi', filePath: item.filePath, uuid: item.uuid });
+    assert.equal(result.ok, true, JSON.stringify(result));
+    const posted = requests.filter(({ method }) => method === 'POST')[posts];
+    assert.equal(posted.body.title, item.title);
+    const read = await readPiConversation(sessionFileNamed(root, posted.body.sessionId));
+    const name = item.uuid === `${notes}#0` ? 'notes' : item.uuid;
+    assert.deepEqual(read.messages.map(({ role, text }) => [role, text]), [['user', `QUESTION-${name}`], ['assistant', `ANSWER-${name}`]]);
+  }
+});
+
+test('one chosen file no reader recognizes lists nothing and names that file, CLI session files included', async (t) => {
+  const root = temporaryRoot(t);
+  const good = path.join(root, 'conversations.json');
+  fs.writeFileSync(good, JSON.stringify([{ uuid: 'web', name: 'Web', chat_messages: [] }]));
+  const claudeFile = path.join(root, 'claude', 'session.jsonl');
+  writeClaudeSession(claudeFile, ['question', 'answer']);
+  const codexFile = path.join(root, 'codex', 'rollout.jsonl');
+  writeCodexSession(codexFile, ['question', 'answer']);
+  const piFile = path.join(root, 'pi', 'pi-session.jsonl');
+  writePiSession(piFile, ['question', 'answer']);
+  const garbled = path.join(root, '乱码.txt');
+  fs.writeFileSync(garbled, '\u0000\u0001 not a dialogue');
+  const { service } = makeService({ root, seats: realSeats(root) });
+  for (const file of [claudeFile, codexFile, piFile, garbled]) {
+    assert.deepEqual(service.listWebConversations([good, file]), {
+      code: 'unsupported', error: `「${path.basename(file)}」这个文件的格式还不支持。`,
+    }, file);
+  }
+  assert.equal(service.listWebConversations([good]).total, 1);
 });
 
 test('a Claude Code source is copied into a new session and the original file keeps its bytes', async (t) => {
@@ -796,8 +916,8 @@ test('an explicit adoption rejection removes the session file written by that im
   const { root, file } = exportFile(t);
   const created = path.join(root, 'new-session.jsonl');
   const kit = {
-    readClaudeWebExport,
-    flattenClaudeWebConversation,
+    readWebExport,
+    readWebExportConversation,
     planImport: () => ({ fits: true, estimatedTokens: 1, keepFromIndex: 0, compressCount: 0, keepCount: 1 }),
     toPiSession() {
       fs.writeFileSync(created, 'new session');
@@ -831,8 +951,8 @@ test('a lost adoption response preserves the possibly mounted session file', asy
   const created = path.join(root, 'mounted-session.jsonl');
   let mountedSessionId = null;
   const kit = {
-    readClaudeWebExport,
-    flattenClaudeWebConversation,
+    readWebExport,
+    readWebExportConversation,
     planImport: () => ({ fits: true, estimatedTokens: 1, keepFromIndex: 0, compressCount: 0, keepCount: 1 }),
     toPiSession() {
       fs.writeFileSync(created, 'mounted session');
@@ -903,16 +1023,16 @@ test('preload forwards import commands and one removable event subscription', as
   };
   vm.runInNewContext(source, context);
 
-  await api.pickImportFile();
-  await api.listWebConversations('/export.json', 10);
+  await api.pickImportFiles();
+  await api.listWebConversations(['/export.json', '/more.jsonl'], 10);
   await api.listCliSessions('claude-code', 'architect', 20);
   await api.planImport({ source: 'web', windowId: 'architect', filePath: '/export.json', uuid: 'uuid' });
   await api.importConversation({ source: 'codex', windowId: 'architect' });
   await api.cancelImportCompression();
   await api.focusMainWindow();
   assert.deepEqual(invocations, [
-    ['import:pick-file'],
-    ['import:list-web', '/export.json', 10],
+    ['import:pick-files'],
+    ['import:list-web', ['/export.json', '/more.jsonl'], 10],
     ['import:list-cli', 'claude-code', 'architect', 20],
     ['import:plan', { source: 'web', windowId: 'architect', filePath: '/export.json', uuid: 'uuid' }],
     ['import:conversation', { source: 'codex', windowId: 'architect' }],
@@ -962,7 +1082,7 @@ test('desktop startup binds every import IPC call to one ImportService', async (
   }
   class FakeImports {
     constructor(options) { serviceOptions = options; }
-    pickImportFile() { return 'pick'; }
+    pickImportFiles() { return 'pick'; }
     listWebConversations(...args) { return ['web', ...args]; }
     listCliSessions(...args) { return ['cli', ...args]; }
     planImport(...args) { return ['plan', ...args]; }
@@ -999,6 +1119,7 @@ test('desktop startup binds every import IPC call to one ImportService', async (
   class FakeDeviceLoginLink {
     constructor(options) { deviceLoginLinkOptions = options; }
     open(...args) { return ['open-device-login-link', ...args]; }
+    openMcpAuthorization(...args) { return ['open-mcp-authorization', ...args]; }
   }
   class FakeKimiCuInstaller {
     install() { return 'install-kimi-cu'; }
@@ -1070,6 +1191,14 @@ test('desktop startup binds every import IPC call to one ImportService', async (
         constructor(options) { backendInstallerOptions = options; }
       };
       if (specifier === './registerDeviceHandlers') return require('../desktop/main/registerDeviceHandlers');
+      if (specifier === './registerLoginLinkHandlers') return require('../desktop/main/registerLoginLinkHandlers');
+      if (specifier === './registerProfileHandlers') return require('../desktop/main/registerProfileHandlers');
+      if (specifier === './registerCallHandlers') return require('../desktop/main/registerCallHandlers');
+      if (specifier === './openMicrophoneSettings') return require('../desktop/main/openMicrophoneSettings');
+      if (specifier === './microphoneAccess') return require('../desktop/main/microphoneAccess');
+      if (specifier === './CallWindow') return class { devicesChanged() {} hangUp() {} };
+      if (['./CallCapsule', './CallMini', './CallNotch'].includes(specifier)) return class {};
+      if (specifier === 'node:fs/promises' || specifier === 'node:child_process') return require(specifier);
       if (specifier === './ConversationExport') return class { export(_event, input) { return { ok: true, input }; } };
       if (specifier === './ImportService') return FakeImports;
       if (specifier === './PiCompressor') return FakePiCompressor;
@@ -1156,11 +1285,13 @@ test('desktop startup binds every import IPC call to one ImportService', async (
     'devices:install-backend', 'devices:upgrade-backend', 'devices:magpie-available', 'phone-door:get', 'phone-door:open', 'app-login-item:get', 'app-login-item:set', 'hub:get', 'hub:set', 'hub:retry',
     'device-link:create-code', 'device-link:cancel-member',
     'device-link:status', 'device-link:join', 'device-link:retry', 'device-link:leave',
-    'conversation:export', 'import:pick-file', 'import:list-web', 'import:list-cli',
+    'conversation:export', 'import:pick-files', 'import:list-web', 'import:list-cli',
     'import:plan', 'import:conversation', 'import:cancel-compression',
-    'login:open-device-link', 'app:focus-main-window', 'login:pick-directory', 'project:pick-directory',
+    'login:open-device-link', 'mcp:open-authorization', 'app:focus-main-window', 'login:pick-directory', 'project:pick-directory',
     'avatar:convert-image', 'profile:get', 'profile:set-name', 'profile:set-avatar', 'profile:clear-avatar',
     'profile:get-sidebar', 'profile:set-sidebar-name', 'profile:set-sidebar-avatar', 'profile:clear-sidebar-avatar', 'profile:set-sync',
+    'call:start', 'call:get', 'call:show', 'call:info', 'call:devices', 'call:connection', 'call:report', 'call:avatar',
+    'call:minimize', 'call:end', 'call:pick-background', 'call:microphone', 'call:open-microphone-settings', 'call:open-voice-settings',
     'phone-serve:status', 'phone-serve:enable',
     'kimi-cu:install', 'browser:get-state', 'browser:show', 'browser:hide',
     'browser:set-bounds', 'browser:capture-preview', 'browser:navigate', 'browser:back', 'browser:reload', 'browser:stop',
@@ -1184,6 +1315,9 @@ test('desktop startup binds every import IPC call to one ImportService', async (
   ]);
   assert.deepEqual((await handlers.get('login:open-device-link')('event', 'remote', 'https://x.test')).value, [
     'open-device-login-link', 'event', 'remote', 'https://x.test',
+  ]);
+  assert.deepEqual((await handlers.get('mcp:open-authorization')('event', 'notion', 'https://x.test')).value, [
+    'open-mcp-authorization', 'event', 'notion', 'https://x.test',
   ]);
   assert.equal(handlers.get('app:focus-main-window')('event', 'ignored'), undefined);  assert.deepEqual(focusCalls, process.platform === 'darwin'
     ? ['restore', 'app.show', 'window.show', 'app.focus', 'window.focus']

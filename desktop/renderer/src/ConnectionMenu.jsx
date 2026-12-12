@@ -6,7 +6,7 @@ import DeviceLinkPanel from './DeviceLinkPanel.jsx';
 import DeviceLinkLeaveDialog from './DeviceLinkLeaveDialog.jsx';
 import CancelMemberDialog from './CancelMemberDialog.jsx';
 import { connectionHealth, connectionSummary } from './deviceConnection.js';
-import useOverlayDismiss from './useOverlayDismiss.js';
+import useOverlayDismiss, { restoreOverlayFocus } from './useOverlayDismiss.js';
 import Tooltip from './Tooltip.jsx';
 import './connection-menu.css';
 
@@ -28,8 +28,9 @@ export default function ConnectionMenu({ devices, source, deviceClient, onSelect
   useEffect(() => { if (!active) { close(); setDialog(null); } }, [active]);
   useEffect(() => { if (open) surface.current?.querySelector('.connection-device-name:not(:disabled), .connection-add')?.focus({ preventScroll: true }); }, [open]);
   useOverlayDismiss({ open: open && active, surface, trigger, onClose: close });
-  const select = (id, section) => { close(); onSelect(id, section); };
-  const show = next => { close(); setDialog(next); };
+  const closeToTrigger = () => { restoreOverlayFocus(trigger.current); close(); };
+  const select = (id, section) => { closeToTrigger(); onSelect(id, section); };
+  const show = next => { closeToTrigger(); setDialog(next); };
   const finish = message => { setDialog(null); setNotice(message); setOpen(true); };
   return <div className="connection-menu">
     <Button ref={trigger} variant="row" className="connection-trigger" aria-label="连接菜单" aria-haspopup="true" aria-expanded={open} onClick={() => open ? close() : setOpen(true)}>

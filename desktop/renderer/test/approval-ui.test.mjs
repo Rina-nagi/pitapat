@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { controlNodes as nodes, controlReact, controlLoader } from './control-fixture.mjs';
+import { load as loadLive, mount } from './dom-harness.mjs';
 const require = createRequire(import.meta.url);
 const { buildSync } = require('esbuild');
 const codes = new Map();
@@ -68,7 +69,7 @@ test('pending/disconnected cards cannot answer twice and a failed save exposes r
 });
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-const settings = { name: 'Example', permissions: 'ask', localMcp: true, kimiCu: true, onClose() {} };
+const settings = { name: 'Example', permissions: 'ask', kimiCu: true, onClose() {} };
 
 for (const [label, props, expected] of [
   ['pi', { runner: 'pi', provider: 'kimi-coding', model: 'kimi-k3' }, 'pi · Kimi · kimi-k3'],
@@ -156,15 +157,15 @@ test('local KimiCU keeps its switch and missing local bridge is not a remote dev
 test('settings without mobile flag keep desktop DOM and immediate permission save', async () => {
   const calls = [], h = mounted('WindowSettings.jsx', { ...settings, transport: 'local', onSave: async value => calls.push(value) });
   const html = renderToStaticMarkup(h.render()); assert.equal(html, renderToStaticMarkup(h.render({ mobile: false })));
-  assert.match(html, /仅用于这个窗口/); assert.match(html, /kimi-cu-label/); assert.ok(h.button('换模型')); assert.equal(h.switch('local-mcp-label').type, 'button');
+  assert.match(html, /仅用于这个窗口/); assert.match(html, /kimi-cu-label/); assert.ok(h.button('换模型')); assert.doesNotMatch(html, /本机 MCP/);
   await h.switch('permission-label').props.onClick(); assert.equal(calls[0].permissions, 'never'); assert.equal(h.button('确定关闭'), undefined); h.close();
 });
 
-test('all three switches save their own setting; queued restart and never consequences are shown', async () => {
+test('both switches save their own setting; queued restart and never consequences are shown', async () => {
   const calls = []; const h = mounted('WindowSettings.jsx', { ...settings, onReadKimiCu: async () => ({ installed: true }), onSave: async value => { calls.push(value); return { restart: { queued: true } }; } });
   h.render(); await flush();
-  for (const id of ['permission-label', 'local-mcp-label', 'kimi-cu-label']) await h.switch(id).props.onClick();
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ permissions: 'never' }, { localMcp: false }, { kimiCu: false }]);
+  for (const id of ['permission-label', 'kimi-cu-label']) await h.switch(id).props.onClick();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ permissions: 'never' }, { kimiCu: false }]);
   assert.match(text(h.render()), /不经确认直接执行，包括发消息、改文件/);
   assert.match(text(h.render()), /等这一轮结束后生效/);
   assert.doesNotMatch(text(h.render()), /样例|还没接上|未安装/);
@@ -216,15 +217,15 @@ test('failed installation can be retried without claiming successful installatio
   await h.button('打开终端安装').props.onClick(); assert.equal(count, 2); assert.ok(h.button('未安装 · 安装')); h.close();
 });
 
-test('settings prevent concurrent saves and keep real values on MCP failure', async () => {
+test('settings prevent concurrent saves and keep real values on a failed switch save', async () => {
   let reject, count = 0;
-  const h = mounted('WindowSettings.jsx', { ...settings, onSave: () => { count++; return new Promise((_resolve, no) => reject = no); } });
+  const h = mounted('WindowSettings.jsx', { ...settings, onReadKimiCu: async () => ({ installed: true }), onSave: () => { count++; return new Promise((_resolve, no) => reject = no); } });
   h.render(); await flush();
-  const pending = h.switch('local-mcp-label').props.onClick();
+  const pending = h.switch('kimi-cu-label').props.onClick();
   await h.switch('permission-label').props.onClick(); assert.equal(count, 1);
-  assert.equal(h.switch('local-mcp-label').props.disabled, true);
+  assert.equal(h.switch('kimi-cu-label').props.disabled, true);
   reject(new Error('Disk full')); await pending;
-  assert.equal(h.switch('local-mcp-label').props['aria-checked'], true); assert.match(text(h.render()), /Disk full/);
+  assert.equal(h.switch('kimi-cu-label').props['aria-checked'], true); assert.match(text(h.render()), /Disk full/);
   h.close();
 });
 
@@ -325,9 +326,10 @@ test('Telegram pairing keeps the draft and validation state while retrying after
   assert.match(text(h.render()), /还是没连上/);
 });
 
-test('the sidebar row advertises pending requests and does not archive a waiting turn', () => {
-  const Row = load('WindowRow.jsx');
-  const html = renderToStaticMarkup(React.createElement(Row, { id: 'one', name: 'Example', displayName: 'Example', status: 'waiting_approval', approvalCount: 2 }));
+test('the sidebar row advertises pending requests and does not archive a waiting turn', async t => {
+  const view = await mount(React.createElement(loadLive('WindowRow.jsx'), { id: 'one', name: 'Example', displayName: 'Example', status: 'waiting_approval', approvalCount: 2 }));
+  t.after(() => view.unmount());
+  const html = view.container.innerHTML;
   assert.match(html, /Example有2个工具请求等你确认/); assert.match(html, /Needs approval · 2/);
   assert.match(html, /<button(?=[^>]*aria-description="等这只鼠忙完再归档")(?=[^>]*disabled="")/);
 });
@@ -406,7 +408,7 @@ const washRules = [
 
 test('wash controls follow supplied rules, fixed limits and availability without inspecting runner or model', async () => {
   for (const [i, washRule] of washRules.entries()) {
-    const h = mounted('WindowSettings.jsx', { ...settings, washRule, autoWash: { enabled: false, by: washRule.modes[0], limit: washRule.fixedLimit || 3 }, autoCompact: false, autoCompactAvailable: i === 3, context: { tokens: null }, compactions: 0 });
+    const h = mounted('WindowSettings.jsx', { ...settings, washRule, autoWash: { enabled: true, by: washRule.modes[0], limit: washRule.fixedLimit || 3 }, autoCompact: false, autoCompactAvailable: i === 3, context: { tokens: null }, compactions: 0 });
     h.render(); await flush();
     assert.equal(Boolean(h.switch('auto-wash-label')), i !== 5);
     assert.equal(Boolean(h.switch('auto-compact-label')), i === 3);
@@ -420,21 +422,65 @@ test('wash controls follow supplied rules, fixed limits and availability without
 });
 
 test('wash mode selection uses the chosen unit and writes token limits in tokens, not k', async () => {
-  const calls = [], h = mounted('WindowSettings.jsx', { ...settings, washRule: washRules[3], autoWash: { enabled: false, by: 'tokens', limit: 300000 }, onSave: async v => { calls.push(v); return v; } });
+  const calls = [], h = mounted('WindowSettings.jsx', { ...settings, washRule: washRules[3], autoWash: { enabled: true, by: 'tokens', limit: 300000 }, onSave: async v => { calls.push(v); return v; } });
   const field = id => nodes(h.render()).find(n => n.props?.id === id);
   h.render(); await flush(); assert.equal(field('auto-wash-limit').props.value, '300');
   field('auto-wash-limit').props.onChange({ target: { value: '245.5' } });
   await h.button('保存洗脸阈值').props.onClick();
-  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { autoWash: { enabled: false, by: 'tokens', limit: 245500 } });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { autoWash: { enabled: true, by: 'tokens', limit: 245500 } });
   field('auto-wash-mode').props.onChange({ target: { value: 'compactions' } });
   assert.equal(field('auto-wash-limit').props.value, '');
   assert.equal(h.button('保存洗脸阈值').props.disabled, true);
   field('auto-wash-limit').props.onChange({ target: { value: '2' } });
-  await h.switch('auto-wash-label').props.onClick();
+  await h.button('保存洗脸阈值').props.onClick();
   assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { autoWash: { enabled: true, by: 'compactions', limit: 2 } });
   field('auto-wash-limit').props.onChange({ target: { value: '2.5' } });
   assert.equal(h.button('保存洗脸阈值').props.disabled, true);
   h.close();
+});
+
+test('automatic wash hides its settings when off and restores them only after enabling on desktop and mobile', async () => {
+  for (const mobile of [false, true]) for (const washRule of [washRules[0], washRules[3]]) {
+    const calls = [], autoWash = { enabled: false, by: 'tokens', limit: washRule.fixedLimit ?? 300000 };
+    const h = mounted('WindowSettings.jsx', { ...settings, mobile, washRule, autoWash, onSave: async value => { calls.push(value); return value; } });
+    const controls = () => nodes(h.render()).find(n => n.props.className === 'auto-wash-controls');
+    h.render(); await flush();
+    assert.equal(controls(), undefined); assert.doesNotMatch(text(h.render()), /当前固定为/);
+    assert.equal(h.switch('auto-wash-label').props.disabled, false);
+    await h.switch('auto-wash-label').props.onClick();
+    assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { autoWash: { ...autoWash, enabled: true } });
+    assert.equal(controls(), undefined);
+    h.render({ autoWash: { ...autoWash, enabled: true } });
+    assert.ok(controls()); if (washRule.fixedLimit) assert.match(text(h.render()), /当前固定为/);
+    await h.switch('auto-wash-label').props.onClick();
+    assert.equal(calls.at(-1).autoWash.enabled, false);
+    h.render({ autoWash }); assert.equal(controls(), undefined); assert.doesNotMatch(text(h.render()), /当前固定为/);
+    h.close();
+  }
+});
+
+test('missing wash threshold opens an unsaved setup, supports cancellation, and enables only on a valid successful save', async () => {
+  for (const mobile of [false, true]) {
+    const calls = [], autoWash = { enabled: false, by: 'tokens', limit: null }; let reject = true;
+    const h = mounted('WindowSettings.jsx', { ...settings, mobile, washRule: washRules[3], autoWash,
+      onSave: async value => { calls.push(value); if (reject) throw Error('保存失败'); return value; } });
+    const field = () => nodes(h.render()).find(n => n.props.id === 'auto-wash-limit'), save = () => h.button(mobile ? '保存' : '保存洗脸阈值');
+    h.render(); await flush(); assert.equal(field(), undefined); assert.equal(h.switch('auto-wash-label').props.disabled, false);
+    await h.switch('auto-wash-label').props.onClick();
+    assert.equal(field().props.value, ''); assert.equal(save().props.disabled, true); assert.equal(calls.length, 0);
+    field().props.onChange({ target: { value: '123' } });
+    await h.switch('auto-wash-label').props.onClick();
+    assert.equal(field(), undefined); assert.equal(calls.length, 0);
+    await h.switch('auto-wash-label').props.onClick();
+    assert.equal(field().props.value, ''); assert.equal(calls.length, 0);
+    field().props.onChange({ target: { value: '200' } }); await save().props.onClick();
+    assert.equal(field().props.value, '200'); assert.match(text(h.render()), /保存失败/); assert.doesNotMatch(text(h.render()), /已保存/);
+    reject = false; await save().props.onClick();
+    assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { autoWash: { enabled: true, by: 'tokens', limit: 200000 } });
+    h.render({ autoWash: calls.at(-1).autoWash }); await h.switch('auto-wash-label').props.onClick();
+    assert.equal(calls.at(-1).autoWash.enabled, false);
+    h.render({ autoWash: calls.at(-1).autoWash }); assert.equal(field(), undefined); h.close();
+  }
 });
 
 test('rejected automatic settings preserve switches and show server reason without saved status', async () => {

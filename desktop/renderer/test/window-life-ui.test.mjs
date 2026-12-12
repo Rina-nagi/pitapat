@@ -45,7 +45,7 @@ function harness() {
   };
   hooks.useLayoutEffect = hooks.useEffect;
   const crew = {
-    agents: { companion: { id: 'companion', displayName: '测试鼠', transport: 'local', runner: 'claude', permissions: 'ask', localMcp: true, kimiCu: false, launchReady: true, compactKind: 'companion', lifetick: true, wakeMessage: '看看花' } },
+    agents: { companion: { id: 'companion', displayName: '测试鼠', transport: 'local', runner: 'claude', permissions: 'ask', kimiCu: false, launchReady: true, compactKind: 'companion', lifetick: true, wakeMessage: '看看花' } },
     rooms: { companion: { messages: [], state: 'idle' } }, avatars: {}, quotas: {}, group: [], orders: [], workspaces: [],
     sessions: { companion: { current: 'supplier-one', currentLocalSessionId: 'local-one', nextCursor: null, sessions: [{ sessionId: 'supplier-one', localSessionId: 'local-one', title: '旧会话', runner: 'claude', lastActiveAt: 1 }] } },
     transport: 'ready', notice: '', setNotice() {}, loadSessions() {}, changeSession: async (...args) => { calls.push(args); return true; },
